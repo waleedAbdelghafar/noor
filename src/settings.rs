@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Settings {
+    pub gov: String,
     pub city: String,
     pub method: String,
     pub asr_hanafi: bool,
@@ -15,7 +16,8 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            city: "القاهرة".to_string(),
+            gov: "القاهرة".to_string(),
+            city: "شمالية".to_string(),
             method: "egypt".to_string(),
             asr_hanafi: false,
             hijri_adjust: 0,

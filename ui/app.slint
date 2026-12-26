@@ -820,8 +820,11 @@ export component App inherits Window {
     in-out property <[DhikrRow]> dhikr: [];
 
     // الإعدادات
-    in-out property <[string]> city-list: [];
-    in-out property <string> city-search: "";
+    in-out property <[string]> picker-list: [];
+    in-out property <[string]> picker-meta: [];
+    in-out property <string> picker-search: "";
+    in-out property <int> picker-level: 0;
+    in-out property <string> picker-title: "المحافظة";
     in-out property <bool> city-picker: false;
     in-out property <string> city-label: "";
     in-out property <[string]> methods: [];
@@ -844,8 +847,9 @@ export component App inherits Window {
     callback filter-cats(string);
     callback open-city();
     callback close-city();
-    callback filter-cities(string);
-    callback pick-city(int);
+    callback filter-places(string);
+    callback pick-place(int);
+    callback picker-back();
     callback open-method();
     callback close-method();
     callback pick-method(int);
@@ -1132,7 +1136,7 @@ export component App inherits Window {
         }
     }
 
-    // ---------------- اختيار المدينة ----------------
+    // ---------------- اختيار المحافظة والمدينة ----------------
     if root.city-picker: Rectangle {
         x: 0px;
         y: 0px;
@@ -1141,9 +1145,9 @@ export component App inherits Window {
         background: #00000066;
         TouchArea { clicked => { root.close-city(); } }
         Rectangle {
-            y: root.height - 560px;
+            y: root.height - 620px;
             width: root.width;
-            height: 560px;
+            height: 620px;
             border-radius: 26px;
             background: T.card;
             VerticalLayout {
@@ -1158,14 +1162,32 @@ export component App inherits Window {
                     border-radius: 2px;
                     background: T.line;
                 }
-                Text {
-                    text: "اختر المدينة";
-                    font-family: T.ui;
-                    font-size: 17px;
-                    font-weight: 700;
-                    color: T.text;
-                    horizontal-alignment: right;
-                    height: 24px;
+                HorizontalLayout {
+                    alignment: space-between;
+                    spacing: 8px;
+                    Text {
+                        text: root.picker-level == 1 ? "اختر مدينة" : "اختر محافظة";
+                        font-family: T.ui;
+                        font-size: 11px;
+                        color: T.dim;
+                        vertical-alignment: center;
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Text {
+                            text: root.picker-title;
+                            font-family: T.ui;
+                            font-size: 17px;
+                            font-weight: 700;
+                            color: T.text;
+                            vertical-alignment: center;
+                            horizontal-alignment: right;
+                        }
+                        if root.picker-level == 1: RoundButton {
+                            label: "→";
+                            clicked => { root.picker-back(); }
+                        }
+                    }
                 }
                 Rectangle {
                     height: 42px;
@@ -1178,25 +1200,37 @@ export component App inherits Window {
                         x: 10px;
                         width: parent.width - 20px;
                         height: parent.height;
-                        text <=> root.city-search;
-                        placeholder-text: "ابحث عن مدينة";
+                        text <=> root.picker-search;
+                        placeholder-text: "ابحث بالاسم";
                         font-family: T.ui;
                         font-size: 14px;
-                        edited(t) => { root.filter-cities(t); }
+                        edited(t) => { root.filter-places(t); }
                     }
                 }
                 ListView {
-                    for c[i] in root.city-list: Rectangle {
-                        height: 48px;
-                        Text {
-                            text: c;
-                            font-family: T.ui;
-                            font-size: 15px;
-                            color: T.text;
-                            vertical-alignment: center;
-                            horizontal-alignment: right;
+                    for c[i] in root.picker-list: Rectangle {
+                        height: 54px;
+                        HorizontalLayout {
+                            alignment: space-between;
+                            spacing: 8px;
+                            Text {
+                                text: root.picker-meta[i];
+                                font-family: T.ui;
+                                font-size: 11px;
+                                color: T.dim;
+                                vertical-alignment: center;
+                                horizontal-alignment: left;
+                            }
+                            Text {
+                                text: c;
+                                font-family: T.ui;
+                                font-size: 15px;
+                                color: T.text;
+                                vertical-alignment: center;
+                                horizontal-alignment: right;
+                            }
                         }
-                        TouchArea { clicked => { root.pick-city(i); } }
+                        TouchArea { clicked => { root.pick-place(i); } }
                     }
                 }
             }

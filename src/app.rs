@@ -1,7 +1,7 @@
 //! UI state and the wiring between Slint and the Rust core.
 
 use crate::{
-    cities, data, hijri, prayer,
+    data, hijri, places, prayer,
     settings::{self, Settings},
     App, AyahRow, CatRow, DhikrRow, PrayerRow, SurahRow, TabRow,
 };
@@ -28,10 +28,6 @@ pub fn ar(s: impl AsRef<str>) -> String {
             _ => c,
         })
         .collect()
-}
-
-fn tz_of(city: &cities::City) -> chrono_tz::Tz {
-    city.tz.parse().unwrap_or(chrono_tz::Africa::Cairo)
 }
 
 /// 14.25 -> "٢:١٥ م"
@@ -79,8 +75,11 @@ pub struct Core {
     pub adhkar: data::Adhkar,
     pub surah_rows: Vec<SurahRow>,
     pub cat_rows: Vec<CatRow>,
-    pub city_names: Vec<String>,
-    pub city_view: Vec<String>,
+    pub places: places::Places,
+    pub gov_view: Vec<(String, String)>,
+    pub place_view: Vec<usize>,
+    pub picker_level: i32,
+    pub cur_gov: String,
     pub counts: Vec<u32>,
     pub chapter: usize,
     pub times: prayer::Times,
@@ -119,10 +118,10 @@ impl Core {
             })
             .collect();
 
-        let city_names: Vec<String> = cities::CITIES
-            .iter()
-            .map(|c| format!("{} — {}", c.name, c.country))
-            .collect();
+        let places = places::Places::load();
+        let gov_view = places.govs();
+        let cur_gov = settings.gov.clone();
+        let place_view = places.in_gov(&cur_gov);
 
         Core {
             dir,
@@ -131,17 +130,17 @@ impl Core {
             adhkar,
             surah_rows,
             cat_rows,
-            city_names: city_names.clone(),
-            city_view: city_names,
+            places,
+            gov_view,
+            place_view,
+            picker_level: 0,
+            cur_gov,
             counts: Vec::new(),
             chapter: 0,
             times: prayer::Times::default(),
         }
     }
 
-    fn city(&self) -> &'static cities::City {
-        cities::find(&self.settings.city)
-    }
 }
 
 fn build_dhikr_rows(chapter: &data::AdhkarChapter, counts: &[u32]) -> Vec<DhikrRow> {
@@ -169,13 +168,17 @@ fn build_dhikr_rows(chapter: &data::AdhkarChapter, counts: &[u32]) -> Vec<DhikrR
 
 fn refresh_home(ui: &App, core: &Rc<RefCell<Core>>) {
     let c = core.borrow();
-    let city = c.city();
-    let tz = tz_of(city);
+    let place = c.places.find(&c.settings.gov, &c.settings.city);
+    let (lat, lon, city_label, gov_label) = match place {
+        Some(p) => (p.lat, p.lon, p.city.clone(), p.gov.clone()),
+        None => (30.0444, 31.2357, c.settings.city.clone(), c.settings.gov.clone()),
+    };
+    let tz: chrono_tz::Tz = places::TZ.parse().unwrap_or(chrono_tz::Africa::Cairo);
     let now = chrono::Utc::now().with_timezone(&tz);
     let (y, mo, d) = (now.year(), now.month(), now.day());
     let offset = now.offset().fix().local_minus_utc() as f64 / 3600.0;
     let method = prayer::method(&c.settings.method);
-    let times = prayer::compute(y, mo, d, city.lat, city.lon, offset, method, c.settings.asr_hanafi);
+    let times = prayer::compute(y, mo, d, lat, lon, offset, method, c.settings.asr_hanafi);
 
     let now_h = now.hour() as f64 + now.minute() as f64 / 60.0 + now.second() as f64 / 3600.0;
     let (next_name, next_hour, left) = prayer::next_prayer(&times, now_h);
@@ -217,10 +220,10 @@ fn refresh_home(ui: &App, core: &Rc<RefCell<Core>>) {
         ar(y.to_string())
     )));
 
-    ui.set_city_name(SharedString::from(city.name));
+    ui.set_city_name(SharedString::from(city_label.clone()));
     ui.set_calc_note(SharedString::from(format!(
-        "المواقيت محسوبة لـ {} · {}",
-        city.name, method.name
+        "المواقيت محسوبة لـ {} — {} · {}",
+        city_label, gov_label, method.name
     )));
 
     let s = c.settings.last_surah.clamp(1, 114);
@@ -336,18 +339,72 @@ fn filter_cats(ui: &App, core: &Rc<RefCell<Core>>, text: &str) {
     ui.set_cats(ModelRc::from(Rc::new(VecModel::from(rows))));
 }
 
-fn filter_cities(ui: &App, core: &Rc<RefCell<Core>>, text: &str) {
+fn show_govs(ui: &App, core: &Rc<RefCell<Core>>) {
+    let c = core.borrow();
+    let names: Vec<SharedString> = c
+        .gov_view
+        .iter()
+        .map(|(g, _)| SharedString::from(g.as_str()))
+        .collect();
+    let metas: Vec<SharedString> = c
+        .gov_view
+        .iter()
+        .map(|(_, r)| SharedString::from(r.as_str()))
+        .collect();
+    ui.set_picker_list(ModelRc::from(Rc::new(VecModel::from(names))));
+    ui.set_picker_meta(ModelRc::from(Rc::new(VecModel::from(metas))));
+}
+
+fn show_places(ui: &App, core: &Rc<RefCell<Core>>) {
+    let c = core.borrow();
+    let names: Vec<SharedString> = c
+        .place_view
+        .iter()
+        .filter_map(|i| c.places.all.get(*i))
+        .map(|p| SharedString::from(p.city.as_str()))
+        .collect();
+    let metas: Vec<SharedString> = c
+        .place_view
+        .iter()
+        .filter_map(|i| c.places.all.get(*i))
+        .map(|p| SharedString::from(p.gov.as_str()))
+        .collect();
+    ui.set_picker_list(ModelRc::from(Rc::new(VecModel::from(names))));
+    ui.set_picker_meta(ModelRc::from(Rc::new(VecModel::from(metas))));
+}
+
+fn filter_places(ui: &App, core: &Rc<RefCell<Core>>, text: &str) {
     let mut c = core.borrow_mut();
-    let q = text.trim();
-    let rows: Vec<String> = if q.is_empty() {
-        c.city_names.clone()
+    let q = text.trim().to_string();
+    if c.picker_level == 0 {
+        let all = c.places.govs();
+        c.gov_view = if q.is_empty() {
+            all
+        } else {
+            all.into_iter()
+                .filter(|(g, r)| g.contains(&q) || r.contains(&q))
+                .collect()
+        };
+        drop(c);
+        show_govs(ui, core);
     } else {
-        c.city_names.iter().filter(|n| n.contains(q)).cloned().collect()
-    };
-    c.city_view = rows.clone();
-    ui.set_city_list(ModelRc::from(Rc::new(VecModel::from(
-        rows.iter().map(|s| SharedString::from(s.as_str())).collect::<Vec<_>>(),
-    ))));
+        let gov = c.cur_gov.clone();
+        let all = c.places.in_gov(&gov);
+        let names: Vec<String> = all
+            .iter()
+            .filter_map(|i| c.places.all.get(*i))
+            .map(|p| p.city.clone())
+            .collect();
+        let keep: Vec<usize> = all
+            .into_iter()
+            .zip(names)
+            .filter(|(_, n)| q.is_empty() || n.contains(&q))
+            .map(|(i, _)| i)
+            .collect();
+        c.place_view = keep;
+        drop(c);
+        show_places(ui, core);
+    }
 }
 
 /// Builds the UI state and wires every callback.
@@ -382,12 +439,19 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
             .collect();
         ui.set_quick(ModelRc::from(Rc::new(VecModel::from(quick))));
 
-        ui.set_city_list(ModelRc::from(Rc::new(VecModel::from(
-            c.city_names
+        ui.set_picker_list(ModelRc::from(Rc::new(VecModel::from(
+            c.gov_view
                 .iter()
-                .map(|s| SharedString::from(s.as_str()))
+                .map(|(g, _)| SharedString::from(g.as_str()))
                 .collect::<Vec<_>>(),
         ))));
+        ui.set_picker_meta(ModelRc::from(Rc::new(VecModel::from(
+            c.gov_view
+                .iter()
+                .map(|(_, r)| SharedString::from(r.as_str()))
+                .collect::<Vec<_>>(),
+        ))));
+        ui.set_picker_title(SharedString::from("المحافظة"));
         ui.set_methods(ModelRc::from(Rc::new(VecModel::from(
             prayer::METHODS
                 .iter()
@@ -395,7 +459,10 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                 .collect::<Vec<_>>(),
         ))));
 
-        ui.set_city_label(SharedString::from(c.settings.city.clone()));
+        ui.set_city_label(SharedString::from(format!(
+            "{} — {}",
+            c.settings.city, c.settings.gov
+        )));
         ui.set_method_label(SharedString::from(prayer::method(&c.settings.method).name));
         ui.set_asr_hanafi(c.settings.asr_hanafi);
         ui.set_q_font(c.settings.quran_font_size);
@@ -515,10 +582,18 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
         });
     }
     {
+        let core = core.clone();
         let weak = ui.as_weak();
         ui.on_open_city(move || {
             if let Some(ui) = weak.upgrade() {
-                ui.set_city_search(SharedString::from(""));
+                {
+                    let mut c = core.borrow_mut();
+                    c.picker_level = 0;
+                    c.gov_view = c.places.govs();
+                }
+                ui.set_picker_search(SharedString::from(""));
+                ui.set_picker_title(SharedString::from("المحافظة"));
+                show_govs(&ui, &core);
                 ui.set_city_picker(true);
             }
         });
@@ -534,33 +609,74 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
     {
         let core = core.clone();
         let weak = ui.as_weak();
-        ui.on_filter_cities(move |t| {
+        ui.on_filter_places(move |t| {
             if let Some(ui) = weak.upgrade() {
-                filter_cities(&ui, &core, &t);
+                filter_places(&ui, &core, &t);
             }
         });
     }
     {
         let core = core.clone();
         let weak = ui.as_weak();
-        ui.on_pick_city(move |i| {
+        ui.on_picker_back(move || {
             if let Some(ui) = weak.upgrade() {
-                let chosen = {
-                    let c = core.borrow();
-                    c.city_view.get(i.max(0) as usize).cloned()
-                };
-                if let Some(label) = chosen {
-                    let name = label.split(" — ").next().unwrap_or(&label).to_string();
-                    {
-                        let mut c = core.borrow_mut();
-                        c.settings.city = name;
-                        c.settings.save(&c.dir);
+                {
+                    let mut c = core.borrow_mut();
+                    c.picker_level = 0;
+                }
+                ui.set_picker_search(SharedString::from(""));
+                ui.set_picker_title(SharedString::from("المحافظة"));
+                show_govs(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_pick_place(move |i| {
+            if let Some(ui) = weak.upgrade() {
+                let level = core.borrow().picker_level;
+                if level == 0 {
+                    let gov = core
+                        .borrow()
+                        .gov_view
+                        .get(i.max(0) as usize)
+                        .map(|(g, _)| g.clone());
+                    if let Some(gov) = gov {
+                        {
+                            let mut c = core.borrow_mut();
+                            c.cur_gov = gov.clone();
+                            c.picker_level = 1;
+                            c.place_view = c.places.in_gov(&gov);
+                        }
+                        ui.set_picker_search(SharedString::from(""));
+                        ui.set_picker_title(SharedString::from(gov));
+                        show_places(&ui, &core);
                     }
-                    ui.set_city_label(SharedString::from(
-                        core.borrow().settings.city.clone(),
-                    ));
-                    ui.set_city_picker(false);
-                    refresh_home(&ui, &core);
+                } else {
+                    let chosen = {
+                        let c = core.borrow();
+                        c.place_view
+                            .get(i.max(0) as usize)
+                            .and_then(|idx| c.places.all.get(*idx))
+                            .map(|p| (p.gov.clone(), p.city.clone()))
+                    };
+                    if let Some((gov, city)) = chosen {
+                        {
+                            let mut c = core.borrow_mut();
+                            c.settings.gov = gov;
+                            c.settings.city = city;
+                            c.settings.save(&c.dir);
+                        }
+                        let label = format!(
+                            "{} — {}",
+                            core.borrow().settings.city,
+                            core.borrow().settings.gov
+                        );
+                        ui.set_city_label(SharedString::from(label));
+                        ui.set_city_picker(false);
+                        refresh_home(&ui, &core);
+                    }
                 }
             }
         });

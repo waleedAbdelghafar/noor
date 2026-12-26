@@ -4,7 +4,7 @@
 //! (Slint). Data files are compiled into the binary.
 
 pub mod app;
-pub mod cities;
+pub mod places;
 pub mod data;
 pub mod hijri;
 pub mod prayer;

@@ -17,3 +17,9 @@
 
 - Amiri وAmiri Quran — https://github.com/aliftype/amiri — رخصة SIL Open Font License 1.1.
 - Tajawal — https://github.com/google/fonts/tree/main/ofl/tajawal — رخصة SIL Open Font License 1.1.
+
+## المحافظات والمدن
+
+- القائمة (المحافظات والمراكز والأحياء) من قائمة المستخدم نفسه، مرتبة حسب الأقاليم السبعة.
+- الإحداثيات: GeoNames (https://www.geonames.org) رخصة CC-BY 4.0، وOpenStreetMap/Nominatim (https://www.openstreetmap.org) رخصة ODbL.
+- ٨ مناطق (أحياء القاهرة الأربعة، جنوب وغرب بورسعيد، الطود، نصر النوبة) على مركز الحي/المنطقة تقريباً.
