@@ -2060,8 +2060,7 @@ export component App inherits Window {
                     viewport-height: self.height;
                     content-width: self.width;
                     content-height: max(self.viewport-height, dhikr-card.height + 24px);
-                    if root.dhikr-has: Rectangle {
-                        id := dhikr-card;
+                    if root.dhikr-has: dhikr-card := Rectangle {
                         x: 14px;
                         y: max(12px, (dhikr-page.viewport-height - self.height) / 2);
                         width: dhikr-page.viewport-width - 28px;
