@@ -137,7 +137,7 @@ jobs:
             # tab: الإعدادات
             adb shell input tap 166 2230; sleep 4; adb exec-out screencap -p > shots/06-settings.png
             # city row
-            adb shell input tap 540 345; sleep 4; adb exec-out screencap -p > shots/07-city.png
+            adb shell input tap 540 452; sleep 5; adb exec-out screencap -p > shots/07-city.png
             adb logcat -d > logcat.txt
             grep -i -E "FATAL|AndroidRuntime|dlopen|libnoor|slint" logcat.txt | tail -60 || true
 
