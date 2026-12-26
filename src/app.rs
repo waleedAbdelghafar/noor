@@ -218,6 +218,18 @@ const CAT_ICONS: [i32; 134] = [
     47, 47, 6, 17,
 ];
 
+/// كيف تشعر الآن → باب الذكر المناسب
+const MOODS: [(&str, &str); 8] = [
+    ("حزين أو مهموم", "دعاء الهم والحزن"),
+    ("قلق أو خايف", "دعاء الكرب"),
+    ("تعبان أو مريض", "الدعاء للمريض في عيادته"),
+    ("غضبان", "دعاء الغضب"),
+    ("محتاج رزق أو عليه دين", "الدعاء قضاء الدين"),
+    ("مش قادر أنام", "أذكار النوم"),
+    ("حاسس إن الدنيا ضيقة", "دعاء من استصعب عليه أمر"),
+    ("ممتن وحابب تحمد", "فضل التسبيح والتحميد ، والتهليل ، والتكبير"),
+];
+
 /// أيقونة كل باب: لكل ذكر أيقونته الخاصة
 fn icon_for(idx: usize) -> i32 {
     *CAT_ICONS.get(idx).unwrap_or(&6)
@@ -448,6 +460,11 @@ fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
             })
             .collect();
         ui.set_hadith_rows(ModelRc::from(Rc::new(VecModel::from(hadiths))));
+        ui.set_moods(ModelRc::from(Rc::new(VecModel::from(
+            MOODS.iter()
+                .map(|(m, _)| SharedString::from(*m))
+                .collect::<Vec<_>>(),
+        ))));
     }
     ui.set_salawat_sound(s.salawat_sound);
     ui.set_quiet_from_text(SharedString::from(clock(s.salawat_quiet_from)));
@@ -1112,6 +1129,43 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
         ui.on_open_names(move || {
             if let Some(ui) = weak.upgrade() {
                 ui.set_names_open(true);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_open_mood(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_mood_open(true);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_close_mood(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_mood_open(false);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_pick_mood(move |i| {
+            if let Some(ui) = weak.upgrade() {
+                let idx = MOODS
+                    .get(i.max(0) as usize)
+                    .and_then(|(_, title)| {
+                        core.borrow()
+                            .adhkar
+                            .chapters
+                            .iter()
+                            .position(|c| c.title.trim() == *title)
+                    });
+                if let Some(ch) = idx {
+                    ui.set_mood_open(false);
+                    open_chapter(&ui, &core, ch);
+                }
             }
         });
     }
