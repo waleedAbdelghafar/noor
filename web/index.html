@@ -57,6 +57,9 @@
           { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
         );
       };
+      window.noor_gps_failed = function () {
+        return window.__gps.state === "denied" || window.__gps.state === "unsupported" || window.__gps.state === "error";
+      };
       window.noor_gps_take = function () {
         const f = window.__gps.fix;
         window.__gps.fix = null;
@@ -76,10 +79,10 @@
       });
     </script>
     <script type="module">
-      import init from "./noor.js?v=5";
+      import init from "./noor.js?v=6";
       // Slint ياخد canvas بالـ id ولازم يبقى موجود في الصفحة قبل التشغيل.
       // بنحمّل الـ wasm بعنوان فيه رقم النسخة عشان المتصفح ما يستخدمش نسخة قديمة من الكاش
-      init("./noor_bg.wasm?v=5").then(() => {
+      init("./noor_bg.wasm?v=6").then(() => {
         const boot = document.getElementById("boot");
         if (boot) boot.remove();
         fitApp();

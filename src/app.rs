@@ -1305,6 +1305,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                         }
                         let fix = adhan::loc_fix();
                         let mut done = false;
+                        let failed = adhan::loc_failed();
                         if let Some((lat, lon)) = parse_fix(&fix) {
                             let placed = {
                                 let mut c = core2.borrow_mut();
@@ -1328,7 +1329,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                             adhan::loc_clear();
                             done = true;
                         }
-                        if done || ticks >= 32 {
+                        if done || failed || ticks >= 32 {
                             if !done {
                                 if let Some(ui2) = weak2.upgrade() {
                                     ui2.set_locate_msg(SharedString::from("معرفناش نحدد موقعك. اختار مدينتك من القايمة."));
