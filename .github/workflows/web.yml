@@ -29,13 +29,16 @@ jobs:
           key: wasm
 
       - name: Build the wasm module
-        run: cargo build --profile wasm-release --target wasm32-unknown-unknown --lib
+        run: |
+          # a cached artifact from an older wasm-bindgen must not be reused
+          rm -rf target/wasm32-unknown-unknown
+          cargo build --profile wasm-release --target wasm32-unknown-unknown --lib
 
       - name: Bind the module to JavaScript
         run: |
           WB=$(awk '/^name = "wasm-bindgen"$/{getline; gsub(/[" ]/,""); sub("version=",""); print; exit}' Cargo.lock)
           echo "wasm-bindgen crate version: $WB"
-          cargo install wasm-bindgen-cli --version "$WB" --locked
+          cargo install wasm-bindgen-cli --version "$WB" --locked --force
           wasm-bindgen --target web --out-dir pkg --out-name noor \
             target/wasm32-unknown-unknown/wasm-release/noor.wasm
 
