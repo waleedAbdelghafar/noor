@@ -2845,6 +2845,32 @@ export component App inherits Window {
                     }
                 }
             }
+            if root.fav-rows.length == 0: VerticalLayout {
+                alignment: center;
+                spacing: 8px;
+                Text {
+                    text: "☆";
+                    font-family: T.ui;
+                    font-size: 40px;
+                    color: T.dim;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: "لسه مفيش أذكار في المفضلة";
+                    font-family: T.ui;
+                    font-size: 15px;
+                    font-weight: 700;
+                    color: T.text;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: "دوس على النجمة جنب أي ذكر وهتلاقيه هنا";
+                    font-family: T.ui;
+                    font-size: 12px;
+                    color: T.dim;
+                    horizontal-alignment: center;
+                }
+            }
             ListView {
                 for f[i] in root.fav-rows: Rectangle {
                     height: 96px;
