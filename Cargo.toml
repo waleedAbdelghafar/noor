@@ -30,6 +30,10 @@ jni = "0.21"
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2"
 
+[profile.wasm-release]
+inherits = "release"
+panic = "unwind"
+
 [profile.release]
 opt-level = "z"
 lto = "thin"
