@@ -141,6 +141,9 @@ mod android {
             return None;
         }
         let vm = unsafe { jni::JavaVM::from_raw(vm_ptr.cast()) }.ok()?;
+        // the wrapper is tiny and the JVM outlives us; leaking it gives the env a
+        // 'static lifetime without holding a guard across the JNI calls
+        let vm: &'static jni::JavaVM = Box::leak(Box::new(vm));
         let env: jni::JNIEnv<'static> = vm.attach_current_thread_permanently().ok()?;
         let activity = unsafe { jni::objects::JObject::from_raw(act_ptr.cast()) };
         Some((env, activity))
