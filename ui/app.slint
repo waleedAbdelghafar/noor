@@ -427,12 +427,16 @@ component HomeView inherits Rectangle {
                         HorizontalLayout {
                             spacing: 8px;
                             alignment: end;
-                            Rectangle {
-                                width: 30px;
-                                height: 30px;
-                                border-radius: 15px;
-                                background: T.green-soft;
-                                IconMosque { x: 3px; y: 3px; sz: 24px; tint: T.green; }
+                            // الأيقونة في نص ارتفاع الكارت بالظبط
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 30px;
+                                    height: 30px;
+                                    border-radius: 15px;
+                                    background: T.green-soft;
+                                    IconMosque { x: 3px; y: 3px; sz: 24px; tint: T.green; }
+                                }
                             }
                             Text {
                                 text: "اتجاه القبلة";
