@@ -161,6 +161,10 @@ jobs:
             # tab: الأذكار
             adb shell input tap 324 2230; sleep 4; adb exec-out screencap -p > shots/04-adhkar.png
             # first adhkar chapter
+            adb shell input tap 285 676; sleep 5; adb exec-out screencap -p > shots/21-names.png
+            adb shell input tap 60 120; sleep 3
+            adb shell input tap 796 676; sleep 5; adb exec-out screencap -p > shots/22-nawawi.png
+            adb shell input tap 60 120; sleep 3
             adb shell input tap 540 750; sleep 5; adb exec-out screencap -p > shots/05-chapter.png
             adb shell input tap 540 1200; sleep 3; adb exec-out screencap -p > shots/19-dhikr-done.png
             adb shell input tap 540 1200; sleep 3; adb exec-out screencap -p > shots/19b-dhikr-next.png
