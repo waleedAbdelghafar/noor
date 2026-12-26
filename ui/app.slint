@@ -772,6 +772,7 @@ component AdhkarView inherits Rectangle {
     in property <[FeatRow]> feats;
     in property <string> fav-count;
     callback open-favs();
+    callback unfav(int);
     in-out property <string> a-search;
     callback open-cat(int);
     callback filter-cats(string);
