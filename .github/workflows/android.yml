@@ -29,13 +29,19 @@ jobs:
       - name: Install cargo-apk2
         run: cargo install cargo-apk2 --locked
 
-      - name: Create signing key
+      - name: Install the release signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.NOOR_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.NOOR_KEYSTORE_PASSWORD }}
+          KEYSTORE_ALIAS: ${{ secrets.NOOR_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.NOOR_KEY_PASSWORD }}
         run: |
-          keytool -genkeypair -v -keystore "$RUNNER_TEMP/noor.keystore" -alias noor \
-            -keyalg RSA -keysize 2048 -validity 10000 -storepass noorstore -keypass noorstore \
-            -dname "CN=Noor, O=Noor, C=EG"
-          echo "CARGO_APK_RELEASE_KEYSTORE=$RUNNER_TEMP/noor.keystore" >> "$GITHUB_ENV"
-          echo "CARGO_APK_RELEASE_KEYSTORE_PASSWORD=noorstore" >> "$GITHUB_ENV"
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::NOOR_KEYSTORE_BASE64 secret is missing"; exit 1; fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/noor-release.keystore"
+          echo "CARGO_APK_RELEASE_KEYSTORE=$RUNNER_TEMP/noor-release.keystore" >> "$GITHUB_ENV"
+          echo "CARGO_APK_RELEASE_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "CARGO_APK_RELEASE_KEY_ALIAS=$KEYSTORE_ALIAS" >> "$GITHUB_ENV"
+          echo "CARGO_APK_RELEASE_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Build APK
         env:
@@ -49,6 +55,7 @@ jobs:
           f=$(ls -t $(find target -name "*.apk" -type f) | head -1)
           echo "apk: $f"
           cp "$f" out/noor-arm64.apk
+          "$ANDROID_SDK_ROOT/build-tools/34.0.0/apksigner" verify --print-certs out/noor-arm64.apk | head -4
           "$ANDROID_SDK_ROOT/build-tools/34.0.0/aapt2" dump badging out/noor-arm64.apk | head -3
           "$ANDROID_SDK_ROOT/build-tools/34.0.0/aapt2" dump badging out/noor-arm64.apk | grep -q "targetSdkVersion:'34'" || { echo "MISSING targetSdkVersion"; exit 1; }
           ls -la out/
@@ -80,13 +87,19 @@ jobs:
       - name: Install cargo-apk2
         run: cargo install cargo-apk2 --locked
 
-      - name: Create signing key
+      - name: Install the release signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.NOOR_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.NOOR_KEYSTORE_PASSWORD }}
+          KEYSTORE_ALIAS: ${{ secrets.NOOR_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.NOOR_KEY_PASSWORD }}
         run: |
-          keytool -genkeypair -v -keystore "$RUNNER_TEMP/noor.keystore" -alias noor \
-            -keyalg RSA -keysize 2048 -validity 10000 -storepass noorstore -keypass noorstore \
-            -dname "CN=Noor, O=Noor, C=EG"
-          echo "CARGO_APK_RELEASE_KEYSTORE=$RUNNER_TEMP/noor.keystore" >> "$GITHUB_ENV"
-          echo "CARGO_APK_RELEASE_KEYSTORE_PASSWORD=noorstore" >> "$GITHUB_ENV"
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::NOOR_KEYSTORE_BASE64 secret is missing"; exit 1; fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/noor-release.keystore"
+          echo "CARGO_APK_RELEASE_KEYSTORE=$RUNNER_TEMP/noor-release.keystore" >> "$GITHUB_ENV"
+          echo "CARGO_APK_RELEASE_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "CARGO_APK_RELEASE_KEY_ALIAS=$KEYSTORE_ALIAS" >> "$GITHUB_ENV"
+          echo "CARGO_APK_RELEASE_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Build APK for the emulator
         env:
