@@ -2665,9 +2665,8 @@ export component App inherits Window {
                     spacing: 6px;
                     Text {
                         text: root.qibla-verse;
-                        font-family: T.ui;
-                        font-size: 15px;
-                        font-weight: 700;
+                        font-family: T.quran;
+                        font-size: 17px;
                         color: T.text;
                         wrap: word-wrap;
                         horizontal-alignment: center;
@@ -2693,7 +2692,7 @@ export component App inherits Window {
                         border-radius: 150px;
                         background: T.card;
                         border-width: 2px;
-                        border-color: T.line;
+                        border-color: T.gold;
                         // نقاط التدريج
                         for t in root.qibla-ticks: Rectangle {
                             x: (t.x - 1.5) * 1px;
@@ -2701,7 +2700,7 @@ export component App inherits Window {
                             width: t.big ? 4px : 2px;
                             height: t.big ? 4px : 2px;
                             border-radius: 2px;
-                            background: t.big ? T.gold : T.line;
+                            background: t.big ? T.green : T.dim;
                         }
                         // الجهات
                         Text { text: "ش"; x: 0px; y: 10px; width: parent.width; horizontal-alignment: center; font-family: T.ui; font-size: 13px; font-weight: 700; color: T.green; }
