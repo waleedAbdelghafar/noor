@@ -19,11 +19,8 @@ jobs:
           key: android
 
       - uses: android-actions/setup-android@v3
-
-      - name: Install NDK and build tools
-        run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "ndk;27.2.12479018" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+        with:
+          packages: "platform-tools platforms;android-34 build-tools;34.0.0 ndk;27.2.12479018"
 
       - name: Install cargo-apk2
         run: cargo install cargo-apk2 --locked
