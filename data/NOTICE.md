@@ -29,6 +29,11 @@
 كلها من Wikimedia Commons، محوّلة إلى MP3 (أحادية، ٤٨ كيلوبت) ومقطوعة على ٣:٣٠ دقيقة كحد أقصى:
 
 1. adhan_1 — «Adhan, Great Mosque of Mecca (Jan 21, 2013)» — Seyfula Islam — CC BY 3.0
+   adhan_sobhi — «Islam Sobhi - Adhan» (إسلام صبحي), 2:53, taken byte-for-byte from
+   the APK com.seef.azkarallah 2.3 that the app owner sent (res/raw/adhan.mp3,
+   ID3 source: One Ummah, youtube.com/watch?v=hKPcNh7WHoM). It is not openly
+   licensed; it is included because the app owner asked for it, for his own phone
+   only — not for publishing or distribution.
 2. adhan_nabawi — «سامي ديولي» from the collection «Azaan of World Mosques»
    (archive.org item `azaan-of-world-mosques-english`,
    https://archive.org/details/azaan-of-world-mosques-english), published by
@@ -39,9 +44,7 @@
    Cut: leading 3.1 s of silence removed; 3:38 remains.
    (The previous «الحرم المكي — المغرب» recording was removed so the list carries
    one Makkah entry only.)
-3. adhan_3 — «Adhan in Shalqar mosque» — Esetok — CC BY-SA 4.0
 4. adhan_4 — «Call to prayer by Sabah Fakhry» — Public domain
-5. adhan_5 — «Islamic call to worship» — Mahfoudou — CC BY-SA 4.0
 6. adhan_6 — «Llamada a oración Mezquita Hassan II» — Fraguando — CC BY-SA 4.0
 7. adhan_7 — «The Adhan - Muslim Call to Prayer» — Atcovi — CC0
 8. adhan_mishary — «Adhan Mishary Rashid» — archive.org item `AdhanMisharyRashid`

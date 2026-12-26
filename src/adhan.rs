@@ -3,15 +3,14 @@
 use crate::{places, prayer, settings::Settings};
 use chrono::{Datelike, Offset, TimeZone};
 
-pub const VOICES: [(&str, &str); 10] = [
+pub const VOICES: [(&str, &str); 9] = [
     ("adhan_mishary", "مشاري راشد العفاسي"),
+    ("adhan_sobhi", "إسلام صبحي"),
     ("adhan_minshawi", "محمد صديق المنشاوي"),
     ("adhan_sohagy", "محمد عبد الرؤوف السوهاجي — مسجد النور بالعباسية"),
     ("adhan_1", "الحرم المكي"),
     ("adhan_nabawi", "الحرم النبوي — سامي ديولي"),
-    ("adhan_3", "مسجد شلقار — كازاخستان"),
     ("adhan_4", "الشيخ صباح فخري — حلب"),
-    ("adhan_5", "أذان مغربي"),
     ("adhan_6", "مسجد الحسن الثاني — الدار البيضاء"),
     ("adhan_7", "أذان — عاقب عزيز"),
 ];
