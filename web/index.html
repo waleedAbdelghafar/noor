@@ -76,9 +76,10 @@
       });
     </script>
     <script type="module">
-      import init from "./noor.js?v=4";
+      import init from "./noor.js?v=5";
       // Slint ياخد canvas بالـ id ولازم يبقى موجود في الصفحة قبل التشغيل.
-      init().then(() => {
+      // بنحمّل الـ wasm بعنوان فيه رقم النسخة عشان المتصفح ما يستخدمش نسخة قديمة من الكاش
+      init("./noor_bg.wasm?v=5").then(() => {
         const boot = document.getElementById("boot");
         if (boot) boot.remove();
         fitApp();
