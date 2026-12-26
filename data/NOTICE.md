@@ -70,3 +70,10 @@ hosting does not itself grant a licence; they are included because the app owner
 asked for these specific recitations for his own app.
 
 ملفات CC BY-SA تبقى على نفس الرخصة (share-alike) مع ذكر المصدر والمؤلف.
+
+## أيقونات أزرار الأذكار
+
+Material Icons (Google), رخصة Apache-2.0 — https://github.com/google/material-design-icons
+
+الأيقونات المستخدمة: menu_book، wb_sunny، nights_stay، wb_twilight، self_improvement، mosque.
+مساراتها محوّلة إلى أشكال داخل `ui/icons.slint`، بلون واحد من ألوان نور. لا يوجد أي رسم مأخوذ من التطبيق الأصلي.
