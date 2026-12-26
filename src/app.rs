@@ -436,6 +436,11 @@ fn toast(ui: &App, text: &str) {
 }
 
 fn open_surah(ui: &App, core: &Rc<RefCell<Core>>, n: u32) {
+    open_surah_from(ui, core, n, 1);
+}
+
+/// يفتح السورة من آية معيّنة — «متابعة القراءة» تبدأ من الآية اللي وقف عندها
+fn open_surah_from(ui: &App, core: &Rc<RefCell<Core>>, n: u32, from_ayah: u32) {
     let mut c = core.borrow_mut();
     let n = n.clamp(1, 114);
     let surah = match c.quran.surahs.get(n as usize - 1) {
@@ -451,8 +456,9 @@ fn open_surah(ui: &App, core: &Rc<RefCell<Core>>, n: u32) {
         .and_then(|v| v.first())
         .cloned()
         .unwrap_or_default();
+    let from = (from_ayah.max(1) as usize).min(ayahs.len().max(1));
     let mut rows: Vec<AyahRow> = Vec::with_capacity(ayahs.len() + 1);
-    if n != 1 && n != 9 {
+    if n != 1 && n != 9 && from == 1 {
         rows.push(AyahRow {
             text: basmala.clone().into(),
             centered: true,
@@ -465,7 +471,7 @@ fn open_surah(ui: &App, core: &Rc<RefCell<Core>>, n: u32) {
     } else {
         0
     };
-    for (i, t) in ayahs.iter().enumerate() {
+    for (i, t) in ayahs.iter().enumerate().skip(from - 1) {
         let mut text = t.clone();
         if i == 0 && n != 1 && n != 9 {
             if let Some(rest) = text.strip_prefix(basmala.as_str()) {
@@ -491,7 +497,7 @@ fn open_surah(ui: &App, core: &Rc<RefCell<Core>>, n: u32) {
     ui.set_reader_open(true);
     if c.settings.last_surah != n {
         c.settings.last_surah = n;
-        c.settings.last_ayah = 1;
+        c.settings.last_ayah = from_ayah.max(1);
         c.settings.save(&c.dir);
     }
 }
@@ -1196,8 +1202,11 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
         let weak = ui.as_weak();
         ui.on_resume(move || {
             if let Some(ui) = weak.upgrade() {
-                let n = core.borrow().settings.last_surah.clamp(1, 114);
-                open_surah(&ui, &core, n);
+                let (n, a) = {
+                    let c = core.borrow();
+                    (c.settings.last_surah.clamp(1, 114), c.settings.last_ayah.max(1))
+                };
+                open_surah_from(&ui, &core, n, a);
             }
         });
     }
