@@ -122,6 +122,7 @@ impl Core {
                 idx: i as i32,
                 name: c.title.clone().into(),
                 meta: format!("{} ذكر", ar(c.items.len().to_string())).into(),
+                icon: icon_for(&c.title),
             })
             .collect();
 
@@ -179,6 +180,20 @@ impl Core {
         }
     }
 
+}
+
+/// أيقونة الباب حسب اسمه
+fn icon_for(title: &str) -> i32 {
+    let t = title.trim();
+    match t {
+        "أذكار الصباح" => 1,
+        "أذكار المساء" => 2,
+        "أذكار النوم" => 3,
+        "أذكار الاستيقاظ من النوم" => 4,
+        "الأذكار بعد السلام من الصلاة" => 5,
+        "دعاء الهم والحزن" => 6,
+        _ => 0,
+    }
 }
 
 fn fav_key(chapter: usize, item: usize) -> String {
@@ -741,6 +756,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                 idx: i as i32,
                 name: ch.title.clone().into(),
                 meta: format!("{} ذكر", ar(ch.items.len().to_string())).into(),
+                icon: icon_for(&ch.title),
             })
             .collect();
         ui.set_quick(ModelRc::from(Rc::new(VecModel::from(quick))));

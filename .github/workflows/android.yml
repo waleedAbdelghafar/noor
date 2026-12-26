@@ -175,7 +175,9 @@ jobs:
             adb shell input tap 540 452; sleep 5; adb exec-out screencap -p > shots/07-governorates.png
             adb shell input tap 540 1600; sleep 5; adb exec-out screencap -p > shots/08-alexandria.png
             adb shell input tap 540 760; sleep 5; adb exec-out screencap -p > shots/09-settings-alex.png
-            adb shell input tap 972 2230; sleep 5; adb exec-out screencap -p > shots/10-home-alex.png
+            adb shell am force-stop com.waleed.noor; sleep 1
+            adb shell monkey -p com.waleed.noor -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 6
+            adb exec-out screencap -p > shots/10-home-alex.png
             # --- picker: Red Sea (scroll to the end of the list) ---
             adb shell input tap 108 2230; sleep 3
             adb shell input tap 540 452; sleep 4

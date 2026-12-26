@@ -30,7 +30,7 @@ export global T {
 export struct PrayerRow { name: string, time: string, active: bool }
 export struct SurahRow { n: int, num: string, name: string, meta: string }
 export struct AyahRow { text: string, centered: bool, num: int, marked: bool }
-export struct CatRow { idx: int, name: string, meta: string }
+export struct CatRow { idx: int, name: string, meta: string, icon: int }
 export struct FeatRow { idx: int, name: string, meta: string, icon: int }
 export struct FavRow { text: string, source: string, chapter: int }
 export struct TickRow { x: float, y: float, big: bool }
@@ -139,6 +139,7 @@ component SettingsRow inherits Rectangle {
 component QuickCard inherits Rectangle {
     in property <string> title;
     in property <string> meta;
+    in property <int> icon: 0;
     callback clicked();
 
     height: 88px;
@@ -171,10 +172,17 @@ component QuickCard inherits Rectangle {
             }
         }
         Rectangle {
-            width: 4px;
-            height: 32px;
-            border-radius: 2px;
+            width: 36px;
+            height: 36px;
+            border-radius: 18px;
             background: T.green-soft;
+            if root.icon == 1: IconSun { x: 6px; y: 6px; sz: 24px; tint: T.green; }
+            if root.icon == 2: IconMoon { x: 6px; y: 6px; sz: 24px; tint: T.green; }
+            if root.icon == 3: IconMoon { x: 6px; y: 6px; sz: 24px; tint: T.green; }
+            if root.icon == 4: IconDawn { x: 6px; y: 6px; sz: 24px; tint: T.green; }
+            if root.icon == 5: IconMosque { x: 6px; y: 6px; sz: 24px; tint: T.green; }
+            if root.icon == 6: IconCalm { x: 6px; y: 6px; sz: 24px; tint: T.green; }
+            if root.icon == 0: IconBook { x: 6px; y: 6px; sz: 24px; tint: T.green; }
         }
     }
     TouchArea { clicked => { root.clicked(); } }
@@ -452,11 +460,13 @@ component HomeView inherits Rectangle {
                         if root.quick.length > 1: QuickCard {
                             title: root.quick[1].name;
                             meta: root.quick[1].meta;
+                            icon: root.quick[1].icon;
                             clicked => { root.quick-open(root.quick[1].idx); }
                         }
                         if root.quick.length > 0: QuickCard {
                             title: root.quick[0].name;
                             meta: root.quick[0].meta;
+                            icon: root.quick[0].icon;
                             clicked => { root.quick-open(root.quick[0].idx); }
                         }
                     }
@@ -464,11 +474,13 @@ component HomeView inherits Rectangle {
                         if root.quick.length > 3: QuickCard {
                             title: root.quick[3].name;
                             meta: root.quick[3].meta;
+                            icon: root.quick[3].icon;
                             clicked => { root.quick-open(root.quick[3].idx); }
                         }
                         if root.quick.length > 2: QuickCard {
                             title: root.quick[2].name;
                             meta: root.quick[2].meta;
+                            icon: root.quick[2].icon;
                             clicked => { root.quick-open(root.quick[2].idx); }
                         }
                     }
