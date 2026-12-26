@@ -31,7 +31,9 @@ pub fn plan(settings: &Settings, lat: f64, lon: f64) -> String {
     for day in 0..7i64 {
         let date = now.date_naive() + chrono::Duration::days(day);
         let (y, mo, d) = (date.year(), date.month(), date.day());
-        let offset = tz.offset_from_local_date(&date)
+        let offset = tz
+            .offset_from_local_date(&date)
+            .single()
             .map(|o| o.fix().local_minus_utc() as f64 / 3600.0)
             .unwrap_or(2.0);
         let times = prayer::compute(y, mo, d, lat, lon, offset, method, settings.asr_hanafi);
