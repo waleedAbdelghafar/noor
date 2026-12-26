@@ -40,6 +40,28 @@
       window.addEventListener("resize", fitApp);
       window.addEventListener("orientationchange", fitApp);
       document.addEventListener("DOMContentLoaded", fitApp);
+      // الموقع الجغرافي: المتصفح بيسأل الإذن، والتطبيق بياخد النتيجة من هنا
+      window.__gps = { state: "idle", fix: null };
+      window.noor_gps_request = function () {
+        if (!navigator.geolocation) { window.__gps.state = "unsupported"; return; }
+        if (window.__gps.state === "denied") { return; }
+        window.__gps.state = "asking";
+        navigator.geolocation.getCurrentPosition(
+          function (pos) {
+            window.__gps.fix = pos.coords.latitude.toFixed(6) + "," + pos.coords.longitude.toFixed(6);
+            window.__gps.state = "granted";
+          },
+          function (err) {
+            window.__gps.state = (err && err.code === 1) ? "denied" : "error";
+          },
+          { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
+        );
+      };
+      window.noor_gps_take = function () {
+        const f = window.__gps.fix;
+        window.__gps.fix = null;
+        return f;
+      };
       window.__errs = [];
       const _oe = console.error;
       console.error = function () {

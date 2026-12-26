@@ -345,18 +345,21 @@ pub fn preview(_voice: &str) {}
 #[cfg(not(target_os = "android"))]
 pub fn vibrate(_ms: i64) {}
 
-#[cfg(not(target_os = "android"))]
+#[cfg(target_arch = "wasm32")]
+pub use crate::web::{loc_fix, loc_has_permission, loc_request, loc_start};
+
+#[cfg(not(any(target_os = "android", target_arch = "wasm32")))]
 pub fn loc_request() {}
 
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_arch = "wasm32")))]
 pub fn loc_has_permission() -> bool {
     false
 }
 
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_arch = "wasm32")))]
 pub fn loc_start() {}
 
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_arch = "wasm32")))]
 pub fn loc_fix() -> String {
     String::new()
 }

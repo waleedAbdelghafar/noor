@@ -11,6 +11,8 @@ pub mod hijri;
 pub mod prayer;
 pub mod settings;
 pub mod tasbih;
+#[cfg(target_arch = "wasm32")]
+pub mod web;
 
 slint::include_modules!();
 
