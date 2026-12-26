@@ -2058,7 +2058,8 @@ export component App inherits Window {
                 Flickable {
                     content-width: self.width;
                     content-height: max(dhikr-page-box.height, dhikr-card.height + 24px);
-                    if root.dhikr-has: dhikr-card := Rectangle {
+                    dhikr-card := Rectangle {
+                        visible: root.dhikr-has;
                         x: 14px;
                         y: max(12px, (dhikr-page-box.height - self.height) / 2);
                         width: dhikr-page-box.width - 28px;
@@ -2123,10 +2124,7 @@ export component App inherits Window {
                 background: T.card;
                 HorizontalLayout {
                     alignment: space-between;
-                    padding-left: 14px;
-                    padding-right: 14px;
-                    padding-top: 10px;
-                    padding-bottom: 10px;
+                    padding: 10px;
                     spacing: 10px;
                     Rectangle {
                         width: prev-txt.preferred-width + 34px;
