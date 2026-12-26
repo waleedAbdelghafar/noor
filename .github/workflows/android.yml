@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 env:
-  NDK_VERSION: "27.2.12479018"
+  NDK_VERSION: "30.0.16248370"
 
 jobs:
   apk:
@@ -41,6 +41,7 @@ jobs:
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ env.NDK_VERSION }}
           ANDROID_NDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ env.NDK_VERSION }}
+          RUSTFLAGS: "-C link-arg=-static-libstdc++"
         run: |
           cargo apk2 build --lib --release --target aarch64-linux-android \
             || cargo apk2 build --lib --target aarch64-linux-android
@@ -89,6 +90,7 @@ jobs:
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ env.NDK_VERSION }}
           ANDROID_NDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ env.NDK_VERSION }}
+          RUSTFLAGS: "-C link-arg=-static-libstdc++"
         run: |
           cargo apk2 build --lib --release --target x86_64-linux-android \
             || cargo apk2 build --lib --target x86_64-linux-android
