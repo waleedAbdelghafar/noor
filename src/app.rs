@@ -3,7 +3,8 @@
 use crate::{
     adhan, data, hijri, places, prayer, tasbih,
     settings::{self, Settings},
-    App, AyahRow, CatPair, CatRow, DhikrRow, FavRow, FeatRow, PrayerRow, SurahRow, TabRow, TickRow,
+    App, AyahRow, CatPair, CatRow, DhikrRow, FavRow, FeatRow, HadithRow, NameRow, PrayerRow,
+    SurahRow, TabRow, TickRow,
 };
 use chrono::{Datelike, Offset, TimeZone, Timelike};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
@@ -429,6 +430,25 @@ fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
         SharedString::from("نص ساعة"),
         SharedString::from("ساعة"),
     ]))));
+    {
+        let names: Vec<NameRow> = data::names_of_allah()
+            .into_iter()
+            .map(|x| NameRow {
+                name: x.name.into(),
+                meaning: x.meaning.into(),
+                n: SharedString::from(ar(x.n.to_string())),
+            })
+            .collect();
+        ui.set_name_rows(ModelRc::from(Rc::new(VecModel::from(names))));
+        let hadiths: Vec<HadithRow> = data::nawawi()
+            .into_iter()
+            .map(|x| HadithRow {
+                n: SharedString::from(format!("الحديث {}", ar(x.n.to_string()))),
+                text: x.text.into(),
+            })
+            .collect();
+        ui.set_hadith_rows(ModelRc::from(Rc::new(VecModel::from(hadiths))));
+    }
     ui.set_salawat_sound(s.salawat_sound);
     ui.set_quiet_from_text(SharedString::from(clock(s.salawat_quiet_from)));
     ui.set_quiet_to_text(SharedString::from(clock(s.salawat_quiet_to)));
@@ -1084,6 +1104,38 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                 };
                 ui.set_favs_open(false);
                 open_chapter_at(&ui, &core, ch, it);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_open_names(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_names_open(true);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_close_names(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_names_open(false);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_open_nawawi(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_nawawi_open(true);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_close_nawawi(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_nawawi_open(false);
             }
         });
     }

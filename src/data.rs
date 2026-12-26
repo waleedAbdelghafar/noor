@@ -70,3 +70,24 @@ impl Adhkar {
         Adhkar { chapters }
     }
 }
+
+#[derive(Deserialize, Clone)]
+pub struct NameOfAllah {
+    pub n: u32,
+    pub name: String,
+    pub meaning: String,
+}
+
+pub fn names_of_allah() -> Vec<NameOfAllah> {
+    serde_json::from_str(include_str!("../data/names.json")).unwrap_or_default()
+}
+
+#[derive(Deserialize, Clone)]
+pub struct Hadith {
+    pub n: u32,
+    pub text: String,
+}
+
+pub fn nawawi() -> Vec<Hadith> {
+    serde_json::from_str(include_str!("../data/nawawi.json")).unwrap_or_default()
+}
