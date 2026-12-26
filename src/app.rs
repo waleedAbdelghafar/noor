@@ -6,7 +6,7 @@ use crate::{
     App, AyahRow, CatRow, DhikrRow, FavRow, FeatRow, PrayerRow, SurahRow, TabRow, TickRow,
 };
 use chrono::{Datelike, Offset, TimeZone, Timelike};
-use slint::{ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
