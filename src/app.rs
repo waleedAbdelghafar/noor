@@ -333,6 +333,11 @@ fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
     ui.set_tasbih_week_done(ModelRc::from(Rc::new(VecModel::from(done))));
     ui.set_tasbih_vibrate(s.tasbih_vibrate);
     ui.set_tasbih_remind(s.tasbih_remind);
+    ui.set_salawat_on(s.salawat_on);
+    ui.set_salawat_interval(s.salawat_interval as i32);
+    ui.set_salawat_intervals(ModelRc::from(Rc::new(VecModel::from(vec![
+        5i32, 10, 15, 30, 60,
+    ]))));
 }
 
 fn toast(ui: &App, text: &str) {
@@ -1164,6 +1169,41 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                     c.settings.save(&c.dir);
                 }
                 push_tasbih(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_salawat_toggle(move || {
+            if let Some(ui) = weak.upgrade() {
+                {
+                    let mut c = core.borrow_mut();
+                    c.settings.salawat_on = !c.settings.salawat_on;
+                    c.settings.save(&c.dir);
+                    c.last_plan.clear();
+                }
+                push_tasbih(&ui, &core);
+                refresh_home(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_salawat_pick(move |i| {
+            if let Some(ui) = weak.upgrade() {
+                const OPTS: [u32; 5] = [5, 10, 15, 30, 60];
+                {
+                    let mut c = core.borrow_mut();
+                    if let Some(v) = OPTS.get(i.max(0) as usize) {
+                        c.settings.salawat_interval = *v;
+                        c.settings.save(&c.dir);
+                        c.last_plan.clear();
+                    }
+                }
+                push_tasbih(&ui, &core);
+                refresh_home(&ui, &core);
             }
         });
     }

@@ -63,6 +63,19 @@ pub fn plan(settings: &Settings, lat: f64, lon: f64) -> String {
             }
         }
     }
+    if settings.salawat_on {
+        let step = settings.salawat_interval.max(5) as i64;
+        let start = now.timestamp_millis();
+        let mut t = start + step * 60_000;
+        let end = start + 12 * 60 * 60 * 1000;
+        while t <= end && out.len() < 400 {
+            out.push(format!(
+                "{{\"at\":{},\"voice\":\"adhan_salawat\",\"label\":\"الصلاة على النبي ﷺ\",\"kind\":\"salawat\"}}",
+                t
+            ));
+            t += step * 60_000;
+        }
+    }
     format!("[{}]", out.join(","))
 }
 

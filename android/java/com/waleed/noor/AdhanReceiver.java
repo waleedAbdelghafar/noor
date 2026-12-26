@@ -13,6 +13,7 @@ public class AdhanReceiver extends BroadcastReceiver {
         if (intent != null) {
             svc.putExtra("voice", intent.getStringExtra("voice"));
             svc.putExtra("label", intent.getStringExtra("label"));
+            svc.putExtra("kind", intent.getStringExtra("kind"));
         }
         try {
             if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(svc);

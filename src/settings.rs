@@ -33,6 +33,14 @@ pub struct Settings {
     pub tasbih_vibrate: bool,
     #[serde(default)]
     pub tasbih_remind: bool,
+    #[serde(default)]
+    pub salawat_on: bool,
+    #[serde(default = "salawat_default_interval")]
+    pub salawat_interval: u32,
+}
+
+fn salawat_default_interval() -> u32 {
+    15
 }
 
 fn tasbih_default_target() -> u32 {
@@ -67,6 +75,8 @@ impl Default for Settings {
             tasbih_days: Vec::new(),
             tasbih_vibrate: true,
             tasbih_remind: false,
+            salawat_on: false,
+            salawat_interval: 15,
         }
     }
 }

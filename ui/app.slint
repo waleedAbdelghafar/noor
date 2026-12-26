@@ -647,8 +647,13 @@ component TasbihView inherits Rectangle {
     in property <bool> remind-on;
     in property <bool> toast-on;
     in property <string> toast-text;
+    in property <bool> salawat-on;
+    in property <int> salawat-interval;
+    in property <[int]> salawat-intervals;
 
     callback tap-counter();
+    callback toggle-salawat();
+    callback pick-salawat(int);
     callback pick-dhikr(int);
     callback pick-target(int);
     callback pick-goal(int);
@@ -911,6 +916,54 @@ component TasbihView inherits Rectangle {
                     }
                 }
 
+                Rectangle {
+                    border-radius: 18px;
+                    background: T.card;
+                    border-width: 1px;
+                    border-color: T.line;
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 8px;
+                        HorizontalLayout {
+                            alignment: space-between;
+                            spacing: 8px;
+                            Rectangle {
+                                width: 48px;
+                                height: 28px;
+                                border-radius: 14px;
+                                background: root.salawat-on ? T.green : T.line;
+                                Rectangle {
+                                    x: root.salawat-on ? 22px : 2px;
+                                    y: 2px;
+                                    width: 24px;
+                                    height: 24px;
+                                    border-radius: 12px;
+                                    background: #FFFFFF;
+                                    animate x { duration: 140ms; }
+                                }
+                                TouchArea { clicked => { root.toggle-salawat(); } }
+                            }
+                            Text {
+                                text: "الصلاة على النبي ﷺ بالصوت";
+                                font-family: T.ui;
+                                font-size: 13px;
+                                font-weight: 600;
+                                color: T.text;
+                                vertical-alignment: center;
+                                horizontal-alignment: right;
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            for v[i] in root.salawat-intervals: Chip {
+                                label: "\\{v} د";
+                                active: root.salawat-interval == v;
+                                clicked => { root.pick-salawat(i); }
+                            }
+                        }
+                    }
+                }
                 Text {
                     text: root.total-text;
                     font-family: T.ui;
@@ -1234,6 +1287,9 @@ export component App inherits Window {
     in-out property <bool> tasbih-toast-on: false;
     in-out property <string> tasbih-toast-text: "";
     in-out property <bool> goal-open: false;
+    in-out property <bool> salawat-on: false;
+    in-out property <int> salawat-interval: 15;
+    in-out property <[int]> salawat-intervals: [];
     in-out property <int> goal-edit: 100;
 
     callback go-tab(int);
@@ -1276,6 +1332,8 @@ export component App inherits Window {
     callback tasbih-vibrate-toggle();
     callback tasbih-remind-toggle();
     callback tasbih-reset();
+    callback salawat-toggle();
+    callback salawat-pick(int);
     callback resume();
     callback quick-open(int);
 
@@ -1333,6 +1391,11 @@ export component App inherits Window {
                 toggle-vibrate() => { root.tasbih-vibrate-toggle(); }
                 toggle-remind() => { root.tasbih-remind-toggle(); }
                 reset() => { root.tasbih-reset(); }
+                salawat-on: root.salawat-on;
+                salawat-interval: root.salawat-interval;
+                salawat-intervals: root.salawat-intervals;
+                toggle-salawat() => { root.salawat-toggle(); }
+                pick-salawat(i) => { root.salawat-pick(i); }
             }
             if root.tab == 3: SettingsView {
                 city-label: root.city-label;
