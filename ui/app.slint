@@ -110,6 +110,50 @@ component SettingsRow inherits Rectangle {
 }
 
 // ---------------------------------------------------------------- الرئيسية
+component QuickCard inherits Rectangle {
+    in property <string> title;
+    in property <string> meta;
+    callback clicked();
+
+    height: 88px;
+    border-radius: 16px;
+    background: T.card;
+    border-width: 1px;
+    border-color: T.line;
+    HorizontalLayout {
+        alignment: start;
+        padding: 12px;
+        spacing: 8px;
+        Rectangle {
+            width: 4px;
+            height: 32px;
+            border-radius: 2px;
+            background: T.green-soft;
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            Text {
+                text: root.title;
+                font-family: T.ui;
+                font-size: 14px;
+                font-weight: 700;
+                color: T.text;
+                horizontal-alignment: right;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.meta;
+                font-family: T.ui;
+                font-size: 11px;
+                color: T.dim;
+                horizontal-alignment: right;
+            }
+        }
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
 component HomeView inherits Rectangle {
     in property <string> city-name;
     in property <string> hijri;
@@ -334,50 +378,32 @@ component HomeView inherits Rectangle {
                     horizontal-alignment: right;
                     height: 22px;
                 }
-                for q[i] in root.quick: Rectangle {
-                    height: 62px;
-                    border-radius: 16px;
-                    background: T.card;
-                    border-width: 1px;
-                    border-color: T.line;
-                    HorizontalLayout {
-                        alignment: space-between;
-                        padding: 12px;
-                        spacing: 10px;
-                        Text {
-                            text: "‹";
-                            font-family: T.ui;
-                            font-size: 18px;
-                            color: T.gold;
-                            vertical-alignment: center;
+                GridLayout {
+                    spacing: 10px;
+                    Row {
+                        if root.quick.length > 1: QuickCard {
+                            title: root.quick[1].name;
+                            meta: root.quick[1].meta;
+                            clicked => { root.quick-open(root.quick[1].idx); }
                         }
-                        VerticalLayout {
-                            alignment: center;
-                            spacing: 1px;
-                            Text {
-                                text: q.name;
-                                font-family: T.ui;
-                                font-size: 15px;
-                                font-weight: 700;
-                                color: T.text;
-                                horizontal-alignment: right;
-                            }
-                            Text {
-                                text: q.meta;
-                                font-family: T.ui;
-                                font-size: 11px;
-                                color: T.dim;
-                                horizontal-alignment: right;
-                            }
-                        }
-                        Rectangle {
-                            width: 4px;
-                            height: 34px;
-                            border-radius: 2px;
-                            background: T.green-soft;
+                        if root.quick.length > 0: QuickCard {
+                            title: root.quick[0].name;
+                            meta: root.quick[0].meta;
+                            clicked => { root.quick-open(root.quick[0].idx); }
                         }
                     }
-                    TouchArea { clicked => { root.quick-open(q.idx); } }
+                    Row {
+                        if root.quick.length > 3: QuickCard {
+                            title: root.quick[3].name;
+                            meta: root.quick[3].meta;
+                            clicked => { root.quick-open(root.quick[3].idx); }
+                        }
+                        if root.quick.length > 2: QuickCard {
+                            title: root.quick[2].name;
+                            meta: root.quick[2].meta;
+                            clicked => { root.quick-open(root.quick[2].idx); }
+                        }
+                    }
                 }
                 Text {
                     text: root.calc-note;
