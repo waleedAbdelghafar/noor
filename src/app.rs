@@ -84,6 +84,7 @@ pub struct Core {
     pub cur_gov: String,
     pub counts: Vec<u32>,
     pub chapter: usize,
+    pub active: usize,
     pub times: prayer::Times,
     pub last_plan: String,
     pub voice_prayer: usize,
@@ -169,6 +170,7 @@ impl Core {
             picker_level: 0,
             cur_gov,
             counts: Vec::new(),
+            active: 0,
             chapter: 0,
             times: prayer::Times::default(),
             last_plan: String::new(),
@@ -494,39 +496,98 @@ fn open_surah(ui: &App, core: &Rc<RefCell<Core>>, n: u32) {
 }
 
 fn open_chapter(ui: &App, core: &Rc<RefCell<Core>>, idx: usize) {
-    let mut c = core.borrow_mut();
-    let chapter = match c.adhkar.chapters.get(idx) {
-        Some(ch) => ch.clone(),
-        None => return,
+    {
+        let mut c = core.borrow_mut();
+        let chapter = match c.adhkar.chapters.get(idx) {
+            Some(ch) => ch.clone(),
+            None => return,
+        };
+        c.counts = vec![0; chapter.items.len()];
+        c.chapter = idx;
+        c.active = 0;
+        let rows = build_dhikr_rows(&chapter, &c.counts, idx, &c.settings.favs);
+        let model = Rc::new(VecModel::from(rows));
+        ui.set_dhikr(ModelRc::from(model.clone()));
+        c.dhikr_model = Some(model);
+        ui.set_adhkar_title(SharedString::from(chapter.title.clone()));
+        ui.set_adhkar_open(true);
+    }
+    sync_active(ui, core);
+}
+
+/// يحدّث كارت الذكر المعروض في منتصف الشاشة
+fn sync_active(ui: &App, core: &Rc<RefCell<Core>>) {
+    let c = core.borrow();
+    let chapter = match c.adhkar.chapters.get(c.chapter) {
+        Some(ch) => ch,
+        None => {
+            ui.set_dhikr_has(false);
+            return;
+        }
     };
-    c.counts = vec![0; chapter.items.len()];
-    c.chapter = idx;
-    let rows = build_dhikr_rows(&chapter, &c.counts, idx, &c.settings.favs);
-    let model = Rc::new(VecModel::from(rows));
-    ui.set_dhikr(ModelRc::from(model.clone()));
-    c.dhikr_model = Some(model);
-    ui.set_adhkar_title(SharedString::from(chapter.title.clone()));
-    ui.set_adhkar_open(true);
+    let len = chapter.items.len();
+    if len == 0 {
+        ui.set_dhikr_has(false);
+        return;
+    }
+    let a = c.active.min(len - 1);
+    ui.set_dhikr_active(a as i32);
+    ui.set_dhikr_has(true);
+    ui.set_dhikr_can_prev(a > 0);
+    ui.set_dhikr_can_next(a + 1 < len);
+    if let Some(item) = chapter.items.get(a) {
+        let max = item.count.max(1);
+        let done = *c.counts.get(a).unwrap_or(&0);
+        ui.set_dhikr_text(SharedString::from(item.text.clone()));
+        ui.set_dhikr_repeat(SharedString::from(format!("تكرار × {}", ar(max.to_string()))));
+        ui.set_dhikr_progress(SharedString::from(if done >= max {
+            "تم".to_string()
+        } else {
+            format!("{} / {}", ar(done.to_string()), ar(max.to_string()))
+        }));
+        ui.set_dhikr_complete(done >= max);
+        ui.set_dhikr_fav(
+            c.settings
+                .favs
+                .iter()
+                .any(|k| k == &fav_key(c.chapter, a)),
+        );
+    }
+    let finished = (0..len)
+        .filter(|i| {
+            let m = chapter.items[*i].count.max(1);
+            *c.counts.get(*i).unwrap_or(&0) >= m
+        })
+        .count();
+    ui.set_dhikr_step(SharedString::from(format!(
+        "الذكر {} من {} · تم {}",
+        ar((a + 1).to_string()),
+        ar(len.to_string()),
+        ar(finished.to_string())
+    )));
 }
 
 fn rebuild_dhikr(ui: &App, core: &Rc<RefCell<Core>>) {
-    let c = core.borrow();
-    if let Some(chapter) = c.adhkar.chapters.get(c.chapter) {
-        let rows = build_dhikr_rows(chapter, &c.counts, c.chapter, &c.settings.favs);
-        match &c.dhikr_model {
-            Some(model) => {
-                for (i, row) in rows.into_iter().enumerate() {
-                    if i < model.row_count() {
-                        let _ = model.set_row_data(i, row);
+    {
+        let c = core.borrow();
+        if let Some(chapter) = c.adhkar.chapters.get(c.chapter) {
+            let rows = build_dhikr_rows(chapter, &c.counts, c.chapter, &c.settings.favs);
+            match &c.dhikr_model {
+                Some(model) => {
+                    for (i, row) in rows.into_iter().enumerate() {
+                        if i < model.row_count() {
+                            let _ = model.set_row_data(i, row);
+                        }
                     }
                 }
-            }
-            None => {
-                let model = Rc::new(VecModel::from(rows));
-                ui.set_dhikr(ModelRc::from(model.clone()));
+                None => {
+                    let model = Rc::new(VecModel::from(rows));
+                    ui.set_dhikr(ModelRc::from(model.clone()));
+                }
             }
         }
     }
+    sync_active(ui, core);
 }
 
 fn filter_surahs(ui: &App, core: &Rc<RefCell<Core>>, text: &str) {
@@ -801,14 +862,58 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                     let mut c = core.borrow_mut();
                     let idx = i.max(0) as usize;
                     let chapter = c.adhkar.chapters.get(c.chapter).cloned();
-                    if let (Some(ch), Some(slot)) = (chapter, c.counts.get_mut(idx)) {
+                    let mut advance = false;
+                    if let Some(ch) = chapter {
                         let max = ch.items.get(idx).map(|x| x.count.max(1)).unwrap_or(1);
-                        if *slot < max {
+                        let done = *c.counts.get(idx).unwrap_or(&0);
+                        if done >= max {
+                            // خلص عدّه: دوسة تانية تنقله للذكر اللي بعده
+                            advance = idx + 1 < ch.items.len();
+                        } else if let Some(slot) = c.counts.get_mut(idx) {
                             *slot += 1;
                         }
                     }
+                    if advance {
+                        c.active = idx + 1;
+                    }
                 }
                 rebuild_dhikr(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_dhikr_next(move || {
+            if let Some(ui) = weak.upgrade() {
+                {
+                    let mut c = core.borrow_mut();
+                    let len = c
+                        .adhkar
+                        .chapters
+                        .get(c.chapter)
+                        .map(|ch| ch.items.len())
+                        .unwrap_or(0);
+                    if c.active + 1 < len {
+                        c.active += 1;
+                    }
+                }
+                sync_active(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_dhikr_prev(move || {
+            if let Some(ui) = weak.upgrade() {
+                {
+                    let mut c = core.borrow_mut();
+                    if c.active > 0 {
+                        c.active -= 1;
+                    }
+                }
+                sync_active(&ui, &core);
             }
         });
     }

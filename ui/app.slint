@@ -1640,6 +1640,17 @@ export component App inherits Window {
     in-out property <bool> adhkar-open: false;
     in-out property <string> adhkar-title: "";
     in-out property <[DhikrRow]> dhikr: [];
+    // صفحة الذكر: كارت واحد في منتصف الشاشة
+    in-out property <bool> dhikr-has: false;
+    in-out property <int> dhikr-active: 0;
+    in-out property <string> dhikr-text: "";
+    in-out property <string> dhikr-progress: "";
+    in-out property <string> dhikr-repeat: "";
+    in-out property <string> dhikr-step: "";
+    in-out property <bool> dhikr-complete: false;
+    in-out property <bool> dhikr-fav: false;
+    in-out property <bool> dhikr-can-prev: false;
+    in-out property <bool> dhikr-can-next: false;
 
     // الإعدادات
     in-out property <[string]> picker-list: [];
@@ -1704,6 +1715,8 @@ export component App inherits Window {
     callback open-cat(int);
     callback close-adhkar();
     callback tap-dhikr(int);
+    callback dhikr-prev();
+    callback dhikr-next();
     callback toggle-fav(int);
     callback reset-dhikr();
     callback filter-cats(string);
@@ -2039,34 +2052,47 @@ export component App inherits Window {
                     }
                 }
             }
-            ListView {
-                for d[i] in root.dhikr: Rectangle {
-                    height: card-col.preferred-height + 26px;
-                    Rectangle {
+            // كارت الذكر الحالي في منتصف الشاشة
+            Rectangle {
+                clip: true;
+                dhikr-page := Flickable {
+                    viewport-width: self.width;
+                    viewport-height: self.height;
+                    content-width: self.width;
+                    content-height: max(self.viewport-height, dhikr-card.height + 24px);
+                    if root.dhikr-has: Rectangle {
+                        id := dhikr-card;
                         x: 14px;
-                        y: 13px;
-                        width: parent.width - 28px;
+                        y: max(12px, (dhikr-page.viewport-height - self.height) / 2);
+                        width: dhikr-page.viewport-width - 28px;
                         height: card-col.preferred-height;
                         border-radius: 18px;
                         // الكارت كله يبقى أخضر فاتح لما يوصل للعدد
-                        background: d.complete ? T.green-soft : T.card;
+                        background: root.dhikr-complete ? T.green-soft : T.card;
                         border-width: 1px;
-                        border-color: d.complete ? T.green : T.line;
+                        border-color: root.dhikr-complete ? T.green : T.line;
                         card-col := VerticalLayout {
                             padding: 14px;
                             spacing: 8px;
                             HorizontalLayout {
-                                alignment: start;
+                                alignment: space-between;
                                 Text {
-                                    text: d.fav ? "★" : "☆";
+                                    text: root.dhikr-step;
+                                    font-family: T.ui;
+                                    font-size: 11px;
+                                    color: T.dim;
+                                    vertical-alignment: center;
+                                }
+                                Text {
+                                    text: root.dhikr-fav ? "★" : "☆";
                                     font-family: T.ui;
                                     font-size: 20px;
-                                    color: d.fav ? T.gold : T.dim;
-                                    TouchArea { clicked => { root.toggle-fav(i); } }
+                                    color: root.dhikr-fav ? T.gold : T.dim;
+                                    TouchArea { clicked => { root.toggle-fav(root.dhikr-active); } }
                                 }
                             }
                             Text {
-                                text: d.text;
+                                text: root.dhikr-text;
                                 font-family: T.naskh;
                                 font-size: 18px;
                                 color: T.text;
@@ -2077,21 +2103,69 @@ export component App inherits Window {
                                 alignment: space-between;
                                 spacing: 8px;
                                 Text {
-                                    text: d.progress;
+                                    text: root.dhikr-progress;
                                     font-family: T.ui;
                                     font-size: 12px;
                                     font-weight: 700;
-                                    color: d.complete ? T.green : T.dim;
+                                    color: root.dhikr-complete ? T.green : T.dim;
                                     vertical-alignment: center;
                                 }
                                 Pill {
-                                    label: d.repeat;
-                                    active: d.complete;
+                                    label: root.dhikr-repeat;
+                                    active: root.dhikr-complete;
                                 }
                             }
                         }
+                        TouchArea { clicked => { root.tap-dhikr(root.dhikr-active); } }
                     }
-                    TouchArea { clicked => { root.tap-dhikr(i); } }
+                }
+            }
+            // التنقل بين الأذكار
+            Rectangle {
+                height: 62px;
+                background: T.card;
+                HorizontalLayout {
+                    alignment: space-between;
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    padding-top: 10px;
+                    padding-bottom: 10px;
+                    spacing: 10px;
+                    Rectangle {
+                        width: prev-txt.preferred-width + 34px;
+                        height: 42px;
+                        border-radius: 21px;
+                        background: T.bg;
+                        border-width: 1px;
+                        border-color: T.line;
+                        opacity: root.dhikr-can-prev ? 1.0 : 0.4;
+                        prev-txt := Text {
+                            text: "السابق";
+                            font-family: T.ui;
+                            font-size: 13px;
+                            color: T.text;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        TouchArea { clicked => { root.dhikr-prev(); } }
+                    }
+                    Rectangle {
+                        width: next-txt.preferred-width + 34px;
+                        height: 42px;
+                        border-radius: 21px;
+                        background: root.dhikr-complete ? T.green : T.green-soft;
+                        opacity: root.dhikr-can-next ? 1.0 : 0.4;
+                        next-txt := Text {
+                            text: "التالي";
+                            font-family: T.ui;
+                            font-size: 13px;
+                            font-weight: 700;
+                            color: root.dhikr-complete ? #ffffff : T.green;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        TouchArea { clicked => { root.dhikr-next(); } }
+                    }
                 }
             }
         }
