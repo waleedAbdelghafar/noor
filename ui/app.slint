@@ -871,39 +871,45 @@ component AdhkarView inherits Rectangle {
             TouchArea { clicked => { root.open-favs(); } }
         }
 
-        // أسماء الله الحسنى والأربعون النووية
-        HorizontalLayout {
+        // أسماء الله الحسنى وكيف تشعر الآن وأذكاري الخاصة والأربعون النووية
+        VerticalLayout {
             padding-left: 16px;
             padding-right: 16px;
             padding-bottom: 10px;
             spacing: 10px;
-            FeatCard {
-                card-w: (root.width - 42px) / 2;
-                name: "أسماء الله الحسنى";
-                meta: "٩٩ اسمًا";
-                icon: 16;
-                clicked => { root.open-names(); }
+            HorizontalLayout {
+                spacing: 10px;
+                FeatCard {
+                    card-w: (root.width - 42px) / 2;
+                    name: "أسماء الله الحسنى";
+                    meta: "٩٩ اسمًا";
+                    icon: 16;
+                    clicked => { root.open-names(); }
+                }
+                FeatCard {
+                    card-w: (root.width - 42px) / 2;
+                    name: "كيف تشعر الآن؟";
+                    meta: "اختار حالتك";
+                    icon: 4;
+                    clicked => { root.open-mood(); }
+                }
             }
-            FeatCard {
-                card-w: (root.width - 42px) / 2;
-                name: "أذكاري الخاصة";
-                meta: "اكتب ذكرك";
-                icon: 21;
-                clicked => { root.open-own(); }
-            }
-            FeatCard {
-                card-w: (root.width - 42px) / 2;
-                name: "كيف تشعر الآن؟";
-                meta: "اختار حالتك";
-                icon: 4;
-                clicked => { root.open-mood(); }
-            }
-            FeatCard {
-                card-w: (root.width - 42px) / 2;
-                name: "الأربعون النووية";
-                meta: "٤٢ حديثًا";
-                icon: 6;
-                clicked => { root.open-nawawi(); }
+            HorizontalLayout {
+                spacing: 10px;
+                FeatCard {
+                    card-w: (root.width - 42px) / 2;
+                    name: "أذكاري الخاصة";
+                    meta: "اكتب ذكرك";
+                    icon: 21;
+                    clicked => { root.open-own(); }
+                }
+                FeatCard {
+                    card-w: (root.width - 42px) / 2;
+                    name: "الأربعون النووية";
+                    meta: "٤٢ حديثًا";
+                    icon: 6;
+                    clicked => { root.open-nawawi(); }
+                }
             }
         }
         // كل باب في كارت بأيقونته، اتنين في كل صف
