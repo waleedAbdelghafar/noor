@@ -604,6 +604,344 @@ component AdhkarView inherits Rectangle {
 }
 
 // ---------------------------------------------------------------- الإعدادات
+component Chip inherits Rectangle {
+    in property <string> label;
+    in property <bool> active;
+    callback clicked();
+    height: 34px;
+    width: lbl.preferred-width + 26px;
+    border-radius: 17px;
+    background: root.active ? T.green : T.card;
+    border-width: root.active ? 0px : 1px;
+    border-color: T.line;
+    lbl := Text {
+        text: root.label;
+        font-family: T.ui;
+        font-size: 13px;
+        font-weight: 600;
+        color: root.active ? #FFFFFF : T.text;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+component TasbihView inherits Rectangle {
+    in property <string> dhikr-label;
+    in property <int> count;
+    in property <int> target;
+    in property <int> goal;
+    in property <string> today-text;
+    in property <string> streak-text;
+    in property <float> progress;
+    in property <string> total-text;
+    in property <[string]> dhikrs;
+    in property <[int]> targets;
+    in property <[int]> goals;
+    in property <int> dhikr-idx;
+    in property <int> target-sel;
+    in property <int> goal-sel;
+    in property <[string]> week-letters;
+    in property <[bool]> week-done;
+    in property <bool> vibrate-on;
+    in property <bool> remind-on;
+    in property <bool> toast-on;
+    in property <string> toast-text;
+
+    callback tap-counter();
+    callback pick-dhikr(int);
+    callback pick-target(int);
+    callback pick-goal(int);
+    callback open-goal();
+    callback toggle-vibrate();
+    callback toggle-remind();
+    callback reset();
+
+    background: T.bg;
+    Flickable {
+        content-width: self.width;
+        content-height: col.preferred-height;
+        col := VerticalLayout {
+            width: parent.content-width;
+            Rectangle {
+                height: 112px;
+                VerticalLayout {
+                    padding-top: 46px;
+                    padding-left: 18px;
+                    padding-right: 18px;
+                    Text {
+                        text: "السبحة";
+                        font-family: T.ui;
+                        font-size: 21px;
+                        font-weight: 700;
+                        color: T.text;
+                        horizontal-alignment: right;
+                    }
+                }
+            }
+            VerticalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 12px;
+
+                Rectangle {
+                    border-radius: 18px;
+                    background: T.card;
+                    border-width: 1px;
+                    border-color: T.line;
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 10px;
+                        HorizontalLayout {
+                            alignment: space-between;
+                            Text {
+                                text: root.streak-text;
+                                font-family: T.ui;
+                                font-size: 12px;
+                                color: T.dim;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                text: root.today-text;
+                                font-family: T.ui;
+                                font-size: 14px;
+                                font-weight: 700;
+                                color: T.text;
+                                horizontal-alignment: right;
+                                vertical-alignment: center;
+                            }
+                        }
+                        Rectangle {
+                            height: 8px;
+                            border-radius: 4px;
+                            background: T.green-soft;
+                            Rectangle {
+                                width: max(0px, parent.width * root.progress);
+                                height: parent.height;
+                                border-radius: 4px;
+                                background: T.green;
+                                animate width { duration: 160ms; }
+                            }
+                        }
+                        HorizontalLayout {
+                            alignment: space-between;
+                            for d[i] in root.week-done: VerticalLayout {
+                                alignment: center;
+                                spacing: 2px;
+                                Text {
+                                    text: root.week-done[i] ? "✓" : "·";
+                                    font-family: T.ui;
+                                    font-size: 13px;
+                                    font-weight: 700;
+                                    color: root.week-done[i] ? T.green : T.line;
+                                    horizontal-alignment: center;
+                                }
+                                Text {
+                                    text: root.week-letters[i];
+                                    font-family: T.ui;
+                                    font-size: 10px;
+                                    color: T.dim;
+                                    horizontal-alignment: center;
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            Rectangle {
+                                width: 46px;
+                                height: 34px;
+                                border-radius: 17px;
+                                background: T.green-soft;
+                                Text {
+                                    text: "مخصص";
+                                    font-family: T.ui;
+                                    font-size: 12px;
+                                    color: T.green;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                TouchArea { clicked => { root.open-goal(); } }
+                            }
+                            for g[i] in root.goals: Chip {
+                                label: "\{g}";
+                                active: root.goal == g;
+                                clicked => { root.pick-goal(i); }
+                            }
+                        }
+                        HorizontalLayout {
+                            alignment: space-between;
+                            spacing: 8px;
+                            Rectangle {
+                                width: 48px;
+                                height: 28px;
+                                border-radius: 14px;
+                                background: root.remind-on ? T.green : T.line;
+                                Rectangle {
+                                    x: root.remind-on ? 22px : 2px;
+                                    y: 2px;
+                                    width: 24px;
+                                    height: 24px;
+                                    border-radius: 12px;
+                                    background: #FFFFFF;
+                                    animate x { duration: 140ms; }
+                                }
+                                TouchArea { clicked => { root.toggle-remind(); } }
+                            }
+                            Text {
+                                text: "تذكير ٨ مساءً لو ما كمّلتش الهدف";
+                                font-family: T.ui;
+                                font-size: 12px;
+                                color: T.dim;
+                                vertical-alignment: center;
+                                horizontal-alignment: right;
+                            }
+                        }
+                    }
+                }
+
+                GridLayout {
+                    spacing: 8px;
+                    Row {
+                        for d in 4: Chip {
+                            label: root.dhikrs[3 - d];
+                            active: root.dhikr-idx == 3 - d;
+                            clicked => { root.pick-dhikr(3 - d); }
+                        }
+                    }
+                    Row {
+                        for d in 4: Chip {
+                            label: root.dhikrs[7 - d];
+                            active: root.dhikr-idx == 7 - d;
+                            clicked => { root.pick-dhikr(7 - d); }
+                        }
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    for t in 5: Chip {
+                        label: "\{root.targets[4 - t]}";
+                        active: root.target == root.targets[4 - t];
+                        clicked => { root.pick-target(4 - t); }
+                    }
+                }
+
+                Rectangle {
+                    height: 230px;
+                    border-radius: 26px;
+                    background: T.green;
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 6px;
+                        Text {
+                            text: root.dhikr-label;
+                            font-family: T.ui;
+                            font-size: 22px;
+                            font-weight: 700;
+                            color: #FFFFFF;
+                            horizontal-alignment: center;
+                        }
+                        Text {
+                            text: "\{root.count} / \{root.target}";
+                            font-family: T.ui;
+                            font-size: 34px;
+                            font-weight: 700;
+                            color: T.gold;
+                            horizontal-alignment: center;
+                        }
+                        Text {
+                            text: "اضغط للتسبيح";
+                            font-family: T.ui;
+                            font-size: 11px;
+                            color: #FFFFFFB0;
+                            horizontal-alignment: center;
+                        }
+                    }
+                    TouchArea { clicked => { root.tap-counter(); } }
+                }
+
+                HorizontalLayout {
+                    alignment: space-between;
+                    spacing: 10px;
+                    Rectangle {
+                        width: 74px;
+                        height: 34px;
+                        border-radius: 17px;
+                        background: T.card;
+                        border-width: 1px;
+                        border-color: T.line;
+                        Text {
+                            text: "تصفير";
+                            font-family: T.ui;
+                            font-size: 12px;
+                            color: T.text;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        TouchArea { clicked => { root.reset(); } }
+                    }
+                    HorizontalLayout {
+                        alignment: end;
+                        spacing: 8px;
+                        Rectangle {
+                            width: 48px;
+                            height: 28px;
+                            border-radius: 14px;
+                            background: root.vibrate-on ? T.green : T.line;
+                            Rectangle {
+                                x: root.vibrate-on ? 22px : 2px;
+                                y: 2px;
+                                width: 24px;
+                                height: 24px;
+                                border-radius: 12px;
+                                background: #FFFFFF;
+                                animate x { duration: 140ms; }
+                            }
+                            TouchArea { clicked => { root.toggle-vibrate(); } }
+                        }
+                        Text {
+                            text: "اهتزاز مع كل تسبيحة";
+                            font-family: T.ui;
+                            font-size: 12px;
+                            color: T.dim;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+
+                Text {
+                    text: root.total-text;
+                    font-family: T.ui;
+                    font-size: 11px;
+                    color: T.dim;
+                    horizontal-alignment: center;
+                }
+                Rectangle { height: 16px; background: transparent; }
+            }
+        }
+    }
+
+    if root.toast-on: Rectangle {
+        y: parent.height - 200px;
+        x: (parent.width - self.width) / 2;
+        width: min(parent.width - 60px, 320px);
+        height: 52px;
+        border-radius: 26px;
+        background: T.green-deep;
+        Text {
+            text: root.toast-text;
+            font-family: T.ui;
+            font-size: 14px;
+            font-weight: 700;
+            color: #FFFFFF;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}
+
 component SettingsView inherits Rectangle {
     in property <string> city-label;
     in property <string> method-label;
@@ -618,6 +956,17 @@ component SettingsView inherits Rectangle {
     callback toggle-asr();
     callback shift-hijri(int);
     callback zoom(int);
+    callback tasbih-tap();
+    callback tasbih-dhikr(int);
+    callback tasbih-target(int);
+    callback tasbih-goal(int);
+    callback tasbih-custom-goal();
+    callback tasbih-goal-step(int);
+    callback tasbih-goal-save();
+    callback tasbih-close-goal();
+    callback tasbih-vibrate-toggle();
+    callback tasbih-remind-toggle();
+    callback tasbih-reset();
 
     background: T.bg;
     Flickable {
@@ -877,6 +1226,26 @@ export component App inherits Window {
     in-out property <[string]> voice-list: [];
     in-out property <string> voice-title: "";
     in-out property <int> voice-selected: 0;
+    in-out property <string> tasbih-dhikr-label: "سبحان الله";
+    in-out property <int> tasbih-count: 0;
+    in-out property <int> tasbih-target: 33;
+    in-out property <int> tasbih-goal: 100;
+    in-out property <string> tasbih-today-text: "";
+    in-out property <string> tasbih-streak-text: "";
+    in-out property <float> tasbih-progress: 0;
+    in-out property <string> tasbih-total-text: "";
+    in-out property <[string]> tasbih-dhikrs: [];
+    in-out property <[int]> tasbih-targets: [];
+    in-out property <[int]> tasbih-goals: [];
+    in-out property <int> tasbih-dhikr-idx: 0;
+    in-out property <[string]> tasbih-week-letters: [];
+    in-out property <[bool]> tasbih-week-done: [];
+    in-out property <bool> tasbih-vibrate: true;
+    in-out property <bool> tasbih-remind: false;
+    in-out property <bool> tasbih-toast-on: false;
+    in-out property <string> tasbih-toast-text: "";
+    in-out property <bool> goal-open: false;
+    in-out property <int> goal-edit: 100;
 
     callback go-tab(int);
     callback open-surah(int);
@@ -936,6 +1305,34 @@ export component App inherits Window {
                 cats: root.cats;
                 open-cat(idx) => { root.open-cat(idx); }
                 filter-cats(t) => { root.filter-cats(t); }
+            }
+            if root.tab == 4: TasbihView {
+                dhikr-label: root.tasbih-dhikr-label;
+                count: root.tasbih-count;
+                target: root.tasbih-target;
+                goal: root.tasbih-goal;
+                today-text: root.tasbih-today-text;
+                streak-text: root.tasbih-streak-text;
+                progress: root.tasbih-progress;
+                total-text: root.tasbih-total-text;
+                dhikrs: root.tasbih-dhikrs;
+                targets: root.tasbih-targets;
+                goals: root.tasbih-goals;
+                dhikr-idx: root.tasbih-dhikr-idx;
+                week-letters: root.tasbih-week-letters;
+                week-done: root.tasbih-week-done;
+                vibrate-on: root.tasbih-vibrate;
+                remind-on: root.tasbih-remind;
+                toast-on: root.tasbih-toast-on;
+                toast-text: root.tasbih-toast-text;
+                tap-counter() => { root.tasbih-tap(); }
+                pick-dhikr(i) => { root.tasbih-dhikr(i); }
+                pick-target(i) => { root.tasbih-target(i); }
+                pick-goal(i) => { root.tasbih-goal(i); }
+                open-goal() => { root.tasbih-custom-goal(); }
+                toggle-vibrate() => { root.tasbih-vibrate-toggle(); }
+                toggle-remind() => { root.tasbih-remind-toggle(); }
+                reset() => { root.tasbih-reset(); }
             }
             if root.tab == 3: SettingsView {
                 city-label: root.city-label;
@@ -1436,6 +1833,65 @@ export component App inherits Window {
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    // ---------------- هدف السبحة المخصص ----------------
+    if root.goal-open: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        background: #00000066;
+        TouchArea { clicked => { root.tasbih-close-goal(); } }
+        Rectangle {
+            y: (root.height - 300px) / 2;
+            x: 24px;
+            width: root.width - 48px;
+            height: 300px;
+            border-radius: 24px;
+            background: T.card;
+            VerticalLayout {
+                padding: 18px;
+                spacing: 14px;
+                Text {
+                    text: "هدفك اليومي";
+                    font-family: T.ui;
+                    font-size: 17px;
+                    font-weight: 700;
+                    color: T.text;
+                    horizontal-alignment: right;
+                }
+                Text {
+                    text: root.goal-edit;
+                    font-family: T.ui;
+                    font-size: 40px;
+                    font-weight: 700;
+                    color: T.green;
+                    horizontal-alignment: center;
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 24px;
+                    RoundButton { label: "+"; clicked => { root.tasbih-goal-step(100); } }
+                    RoundButton { label: "−"; clicked => { root.tasbih-goal-step(-100); } }
+                }
+                Rectangle {
+                    height: 46px;
+                    border-radius: 23px;
+                    background: T.green;
+                    Text {
+                        text: "حفظ";
+                        font-family: T.ui;
+                        font-size: 15px;
+                        font-weight: 700;
+                        color: #FFFFFF;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    TouchArea { clicked => { root.tasbih-goal-save(); } }
                 }
             }
         }

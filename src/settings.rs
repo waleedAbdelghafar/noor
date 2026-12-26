@@ -15,6 +15,34 @@ pub struct Settings {
     pub adhan_on: Vec<bool>,
     #[serde(default)]
     pub adhan_voice: Vec<String>,
+    #[serde(default)]
+    pub tasbih_dhikr: usize,
+    #[serde(default = "tasbih_default_target")]
+    pub tasbih_target: u32,
+    #[serde(default = "tasbih_default_goal")]
+    pub tasbih_goal: u32,
+    #[serde(default)]
+    pub tasbih_count: u32,
+    #[serde(default)]
+    pub tasbih_total: u64,
+    #[serde(default)]
+    pub tasbih_day: String,
+    #[serde(default)]
+    pub tasbih_days: Vec<String>,
+    #[serde(default = "yes")]
+    pub tasbih_vibrate: bool,
+    #[serde(default)]
+    pub tasbih_remind: bool,
+}
+
+fn tasbih_default_target() -> u32 {
+    33
+}
+fn tasbih_default_goal() -> u32 {
+    100
+}
+fn yes() -> bool {
+    true
 }
 
 impl Default for Settings {
@@ -30,6 +58,15 @@ impl Default for Settings {
             last_ayah: 1,
             adhan_on: vec![false; 5],
             adhan_voice: vec!["adhan_mishary".to_string(); 5],
+            tasbih_dhikr: 0,
+            tasbih_target: 33,
+            tasbih_goal: 100,
+            tasbih_count: 0,
+            tasbih_total: 0,
+            tasbih_day: String::new(),
+            tasbih_days: Vec::new(),
+            tasbih_vibrate: true,
+            tasbih_remind: false,
         }
     }
 }
@@ -45,6 +82,15 @@ impl Settings {
                 }
                 s.adhan_on.resize(5, false);
                 s.adhan_voice.resize(5, "adhan_mishary".to_string());
+                if s.tasbih_target == 0 {
+                    s.tasbih_target = 33;
+                }
+                if s.tasbih_goal == 0 {
+                    s.tasbih_goal = 100;
+                }
+                if s.tasbih_dhikr >= 8 {
+                    s.tasbih_dhikr = 0;
+                }
                 s
             })
             .unwrap_or_default()

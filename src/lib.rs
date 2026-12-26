@@ -10,6 +10,7 @@ pub mod data;
 pub mod hijri;
 pub mod prayer;
 pub mod settings;
+pub mod tasbih;
 
 slint::include_modules!();
 

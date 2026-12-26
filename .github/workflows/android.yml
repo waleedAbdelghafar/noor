@@ -153,26 +153,26 @@ jobs:
             adb shell input tap 800 1684; sleep 5; adb exec-out screencap -p > shots/01c-adhkar-morning.png
             adb shell input tap 1000 294; sleep 3
             # tab: القرآن
-            adb shell input tap 648 2230; sleep 4; adb exec-out screencap -p > shots/02-quran.png
+            adb shell input tap 756 2230; sleep 4; adb exec-out screencap -p > shots/02-quran.png
             # surah row 2
             adb shell input tap 540 675; sleep 5; adb exec-out screencap -p > shots/03-reader.png
             # in-app back button
             adb shell input tap 1000 294; sleep 3
             # tab: الأذكار
-            adb shell input tap 430 2230; sleep 4; adb exec-out screencap -p > shots/04-adhkar.png
+            adb shell input tap 324 2230; sleep 4; adb exec-out screencap -p > shots/04-adhkar.png
             # first adhkar chapter
             adb shell input tap 540 560; sleep 5; adb exec-out screencap -p > shots/05-chapter.png
             adb shell input tap 1000 294; sleep 3
             # tab: الإعدادات
-            adb shell input tap 166 2230; sleep 4; adb exec-out screencap -p > shots/06-settings.png
+            adb shell input tap 108 2230; sleep 4; adb exec-out screencap -p > shots/06-settings.png
             # city row
             # --- picker: Alexandria flow (no scrolling) ---
             adb shell input tap 540 452; sleep 5; adb exec-out screencap -p > shots/07-governorates.png
             adb shell input tap 540 1600; sleep 5; adb exec-out screencap -p > shots/08-alexandria.png
             adb shell input tap 540 760; sleep 5; adb exec-out screencap -p > shots/09-settings-alex.png
-            adb shell input tap 930 2230; sleep 5; adb exec-out screencap -p > shots/10-home-alex.png
+            adb shell input tap 972 2230; sleep 5; adb exec-out screencap -p > shots/10-home-alex.png
             # --- picker: Red Sea (scroll to the end of the list) ---
-            adb shell input tap 166 2230; sleep 3
+            adb shell input tap 108 2230; sleep 3
             adb shell input tap 540 452; sleep 4
             adb shell input swipe 540 1900 540 800 400; sleep 2
             adb shell input swipe 540 1900 540 800 400; sleep 2
@@ -181,11 +181,19 @@ jobs:
             adb exec-out screencap -p > shots/11-scrolled.png
             adb shell input tap 540 2100; sleep 5; adb exec-out screencap -p > shots/12-red-sea.png
             # --- adhan settings ---
-            adb shell input tap 166 2230; sleep 3
-            adb shell input tap 166 2230; sleep 3
+            adb shell input tap 108 2230; sleep 3
+            adb shell input tap 108 2230; sleep 3
             adb exec-out screencap -p > shots/12b-settings-redsea.png
             adb shell input tap 540 748; sleep 5; adb exec-out screencap -p > shots/13-adhan.png
             adb shell input tap 700 1460; sleep 4; adb exec-out screencap -p > shots/14-adhan-voices.png
+            # --- tasbih ---
+            adb shell input tap 540 2230; sleep 5; adb exec-out screencap -p > shots/15-tasbih.png
+            adb shell input tap 540 1180; sleep 1
+            adb shell input tap 540 1180; sleep 1
+            adb shell input tap 540 1180; sleep 1
+            adb shell input tap 540 1180; sleep 1
+            adb shell input tap 540 1180; sleep 2
+            adb exec-out screencap -p > shots/16-tasbih-counted.png
             adb logcat -d > logcat.txt
             grep -i -E "FATAL|AndroidRuntime|dlopen|libnoor|slint" logcat.txt | tail -60 || true
 

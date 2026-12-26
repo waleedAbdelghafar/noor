@@ -1,7 +1,7 @@
 //! UI state and the wiring between Slint and the Rust core.
 
 use crate::{
-    adhan, data, hijri, places, prayer,
+    adhan, data, hijri, places, prayer, tasbih,
     settings::{self, Settings},
     App, AyahRow, CatRow, DhikrRow, PrayerRow, SurahRow, TabRow,
 };
@@ -277,6 +277,75 @@ fn push_adhan(ui: &App, core: &Rc<RefCell<Core>>) {
     }));
 }
 
+fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
+    let c = core.borrow();
+    let s = &c.settings;
+    let dhikrs: Vec<SharedString> = tasbih::DHIKR.iter().map(|d| SharedString::from(*d)).collect();
+    let targets: Vec<i32> = tasbih::TARGETS.iter().map(|t| *t as i32).collect();
+    let goals: Vec<i32> = tasbih::GOALS.iter().map(|g| *g as i32).collect();
+    let week = tasbih::week(s);
+    let letters: Vec<SharedString> = week
+        .iter()
+        .map(|(d, _)| {
+            SharedString::from(
+                d.parse::<chrono::NaiveDate>()
+                    .map(|x| tasbih::weekday_letter(&x))
+                    .unwrap_or("·"),
+            )
+        })
+        .collect();
+    let done: Vec<bool> = week.iter().map(|(_, ok)| *ok).collect();
+    let pct = if s.tasbih_goal == 0 {
+        0.0
+    } else {
+        (s.tasbih_count as f32 / s.tasbih_goal as f32).min(1.0)
+    };
+    ui.set_tasbih_dhikr_label(SharedString::from(
+        tasbih::DHIKR
+            .get(s.tasbih_dhikr)
+            .copied()
+            .unwrap_or(tasbih::DHIKR[0]),
+    ));
+    ui.set_tasbih_count(s.tasbih_count as i32);
+    ui.set_tasbih_target(s.tasbih_target as i32);
+    ui.set_tasbih_goal(s.tasbih_goal as i32);
+    ui.set_tasbih_today_text(SharedString::from(format!(
+        "النهارده: {} / {}",
+        tasbih::ar(s.tasbih_count),
+        tasbih::ar(s.tasbih_goal)
+    )));
+    let st = tasbih::streak(s);
+    ui.set_tasbih_streak_text(SharedString::from(if st > 0 {
+        format!("🔥 سلسلة الأيام: {}", tasbih::ar(st))
+    } else {
+        "سلسلة الأيام: ٠".to_string()
+    }));
+    ui.set_tasbih_progress(pct);
+    ui.set_tasbih_total_text(SharedString::from(format!(
+        "مجموع تسبيحاتك في التطبيق: {}",
+        tasbih::ar_grouped(s.tasbih_total)
+    )));
+    ui.set_tasbih_dhikrs(ModelRc::from(Rc::new(VecModel::from(dhikrs))));
+    ui.set_tasbih_targets(ModelRc::from(Rc::new(VecModel::from(targets))));
+    ui.set_tasbih_goals(ModelRc::from(Rc::new(VecModel::from(goals))));
+    ui.set_tasbih_dhikr_idx(s.tasbih_dhikr as i32);
+    ui.set_tasbih_week_letters(ModelRc::from(Rc::new(VecModel::from(letters))));
+    ui.set_tasbih_week_done(ModelRc::from(Rc::new(VecModel::from(done))));
+    ui.set_tasbih_vibrate(s.tasbih_vibrate);
+    ui.set_tasbih_remind(s.tasbih_remind);
+}
+
+fn toast(ui: &App, text: &str) {
+    ui.set_tasbih_toast_text(SharedString::from(text.to_string()));
+    ui.set_tasbih_toast_on(true);
+    let weak = ui.as_weak();
+    slint::Timer::single_shot(std::time::Duration::from_millis(1800), move || {
+        if let Some(ui) = weak.upgrade() {
+            ui.set_tasbih_toast_on(false);
+        }
+    });
+}
+
 fn open_surah(ui: &App, core: &Rc<RefCell<Core>>, n: u32) {
     let mut c = core.borrow_mut();
     let n = n.clamp(1, 114);
@@ -469,6 +538,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
         let tabs = vec![
             TabRow { idx: 3, label: "الإعدادات".into() },
             TabRow { idx: 2, label: "الأذكار".into() },
+            TabRow { idx: 4, label: "السبحة".into() },
             TabRow { idx: 1, label: "القرآن".into() },
             TabRow { idx: 0, label: "الرئيسية".into() },
         ];
@@ -536,6 +606,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
     }
 
     push_adhan(ui, &core);
+    push_tasbih(ui, &core);
     refresh_home(ui, &core);
 
     {
@@ -927,6 +998,191 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
         ui.on_voice_back(move || {
             if let Some(ui) = weak.upgrade() {
                 ui.set_voice_level(0);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_tasbih_tap(move || {
+            if let Some(ui) = weak.upgrade() {
+                let (res, vibrate_ms) = {
+                    let mut c = core.borrow_mut();
+                    tasbih::roll(&mut c.settings);
+                    let r = tasbih::tap(&mut c.settings);
+                    c.settings.save(&c.dir);
+                    let ms = if !c.settings.tasbih_vibrate {
+                        0
+                    } else if r.hit_goal {
+                        400
+                    } else if r.at_target {
+                        250
+                    } else {
+                        25
+                    };
+                    (r, ms)
+                };
+                if vibrate_ms > 0 {
+                    adhan::vibrate(vibrate_ms);
+                }
+                if res.hit_goal {
+                    toast(&ui, "🎉 أتممت هدف النهارده — تقبل الله");
+                } else if res.at_target {
+                    let t = {
+                        let c = core.borrow();
+                        tasbih::ar(c.settings.tasbih_target)
+                    };
+                    toast(&ui, &format!("🎉 أتممت {t} — تقبل الله"));
+                }
+                push_tasbih(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_tasbih_dhikr(move |i| {
+            if let Some(ui) = weak.upgrade() {
+                {
+                    let mut c = core.borrow_mut();
+                    let idx = (i.max(0) as usize).min(tasbih::DHIKR.len() - 1);
+                    if idx != c.settings.tasbih_dhikr {
+                        c.settings.tasbih_dhikr = idx;
+                        c.settings.tasbih_count = 0;
+                        let day = c.settings.tasbih_day.clone();
+                        if !day.is_empty() {
+                            c.settings.tasbih_days.retain(|e| !e.starts_with(&format!("{day}:")));
+                            c.settings.tasbih_days.push(format!("{day}:0"));
+                        }
+                        c.settings.save(&c.dir);
+                    }
+                }
+                push_tasbih(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_tasbih_target(move |i| {
+            if let Some(ui) = weak.upgrade() {
+                {
+                    let mut c = core.borrow_mut();
+                    if let Some(t) = tasbih::TARGETS.get(i.max(0) as usize) {
+                        c.settings.tasbih_target = *t;
+                        c.settings.save(&c.dir);
+                    }
+                }
+                push_tasbih(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_tasbih_goal(move |i| {
+            if let Some(ui) = weak.upgrade() {
+                {
+                    let mut c = core.borrow_mut();
+                    if let Some(g) = tasbih::GOALS.get(i.max(0) as usize) {
+                        c.settings.tasbih_goal = *g;
+                        c.settings.save(&c.dir);
+                    }
+                }
+                push_tasbih(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_tasbih_custom_goal(move || {
+            if let Some(ui) = weak.upgrade() {
+                let g = core.borrow().settings.tasbih_goal;
+                ui.set_goal_edit(g as i32);
+                ui.set_goal_open(true);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_tasbih_goal_step(move |d| {
+            if let Some(ui) = weak.upgrade() {
+                let cur = ui.get_goal_edit();
+                let next = (cur + d).clamp(1, 100_000);
+                ui.set_goal_edit(next);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_tasbih_goal_save(move || {
+            if let Some(ui) = weak.upgrade() {
+                {
+                    let mut c = core.borrow_mut();
+                    c.settings.tasbih_goal = ui.get_goal_edit().clamp(1, 100_000) as u32;
+                    c.settings.save(&c.dir);
+                }
+                ui.set_goal_open(false);
+                push_tasbih(&ui, &core);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_tasbih_close_goal(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_goal_open(false);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_tasbih_vibrate_toggle(move || {
+            if let Some(ui) = weak.upgrade() {
+                {
+                    let mut c = core.borrow_mut();
+                    c.settings.tasbih_vibrate = !c.settings.tasbih_vibrate;
+                    c.settings.save(&c.dir);
+                }
+                push_tasbih(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_tasbih_remind_toggle(move || {
+            if let Some(ui) = weak.upgrade() {
+                {
+                    let mut c = core.borrow_mut();
+                    c.settings.tasbih_remind = !c.settings.tasbih_remind;
+                    c.settings.save(&c.dir);
+                }
+                push_tasbih(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_tasbih_reset(move || {
+            if let Some(ui) = weak.upgrade() {
+                {
+                    let mut c = core.borrow_mut();
+                    c.settings.tasbih_count = 0;
+                    let day = c.settings.tasbih_day.clone();
+                    if !day.is_empty() {
+                        c.settings.tasbih_days.retain(|e| !e.starts_with(&format!("{day}:")));
+                        c.settings.tasbih_days.push(format!("{day}:0"));
+                    }
+                    c.settings.save(&c.dir);
+                }
+                push_tasbih(&ui, &core);
             }
         });
     }

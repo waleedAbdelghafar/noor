@@ -111,16 +111,41 @@ mod android {
     pub fn preview(voice: &str) {
         call("preview", "(Landroid/content/Context;Ljava/lang/String;)V", voice);
     }
+
+    /// Buzz the phone for `ms` milliseconds (tasbih feedback).
+    pub fn vibrate(ms: i64) {
+        let vm_ptr = JVM.with(|c| c.get());
+        let act_ptr = ACTIVITY.with(|c| c.get());
+        if vm_ptr.is_null() || act_ptr.is_null() {
+            return;
+        }
+        let Ok(vm) = (unsafe { jni::JavaVM::from_raw(vm_ptr.cast()) }) else { return };
+        let Ok(mut env) = vm.attach_current_thread() else { return };
+        let Ok(class) = env.find_class("com/waleed/noor/Haptics") else { return };
+        let activity = unsafe { jni::objects::JObject::from_raw(act_ptr.cast()) };
+        let _ = env.call_static_method(
+            class,
+            "vibrate",
+            "(Landroid/content/Context;J)V",
+            &[
+                jni::objects::JValue::Object(&activity),
+                jni::objects::JValue::Long(ms),
+            ],
+        );
+    }
 }
 
 #[cfg(target_os = "android")]
-pub use android::{preview, remember, sync};
+pub use android::{preview, remember, sync, vibrate};
 
 #[cfg(not(target_os = "android"))]
 pub fn sync(_json: &str) {}
 
 #[cfg(not(target_os = "android"))]
 pub fn preview(_voice: &str) {}
+
+#[cfg(not(target_os = "android"))]
+pub fn vibrate(_ms: i64) {}
 
 #[cfg(not(target_os = "android"))]
 pub fn remember(_vm: *mut std::ffi::c_void, _activity: *mut std::ffi::c_void) {}
