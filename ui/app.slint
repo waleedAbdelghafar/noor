@@ -2020,7 +2020,8 @@ export component App inherits Window {
                         width: parent.width - 28px;
                         height: card-col.preferred-height;
                         border-radius: 18px;
-                        background: T.card;
+                        // الكارت كله يبقى أخضر فاتح لما يوصل للعدد
+                        background: d.complete ? T.green-soft : T.card;
                         border-width: 1px;
                         border-color: d.complete ? T.green : T.line;
                         card-col := VerticalLayout {
@@ -2047,21 +2048,13 @@ export component App inherits Window {
                             HorizontalLayout {
                                 alignment: space-between;
                                 spacing: 8px;
-                                Rectangle {
-                                    // العدّاد: يبقى أخضر فاتح لما يوصل للعدد
-                                    border-radius: 11px;
-                                    background: d.complete ? T.green-soft : transparent;
-                                    width: prog.preferred-width + (d.complete ? 18px : 0px);
-                                    height: 22px;
-                                    prog := Text {
-                                        text: d.progress;
-                                        font-family: T.ui;
-                                        font-size: 12px;
-                                        font-weight: 700;
-                                        color: d.complete ? T.green : T.dim;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
-                                    }
+                                Text {
+                                    text: d.progress;
+                                    font-family: T.ui;
+                                    font-size: 12px;
+                                    font-weight: 700;
+                                    color: d.complete ? T.green : T.dim;
+                                    vertical-alignment: center;
                                 }
                                 Pill {
                                     label: d.repeat;
