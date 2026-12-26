@@ -30,3 +30,12 @@ pub fn android_main(android_app: slint::android::AndroidApp) {
     slint::android::init(android_app).expect("Slint Android init failed");
     app::run().expect("Noor failed to start");
 }
+
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen::prelude::wasm_bindgen(start)]
+pub fn wasm_start() -> Result<(), wasm_bindgen::JsValue> {
+    let ui = App::new().map_err(|e| wasm_bindgen::JsValue::from_str(&e.to_string()))?;
+    app::setup(&ui);
+    ui.run().map_err(|e| wasm_bindgen::JsValue::from_str(&e.to_string()))?;
+    Ok(())
+}

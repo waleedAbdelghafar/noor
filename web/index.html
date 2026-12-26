@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>نور — نسخة الويب</title>
+    <style>
+      html, body { margin: 0; padding: 0; height: 100%; background: #F6F4EC; }
+      body { display: flex; flex-direction: column; align-items: center; font-family: system-ui, sans-serif; }
+      #app { width: 100%; max-width: 430px; height: calc(100vh - 110px); }
+      #note {
+        max-width: 430px; padding: 10px 14px; font-size: 12px; line-height: 1.7;
+        color: #15211C; background: #E7F0EA; border-radius: 12px; margin: 8px;
+      }
+      #note b { color: #0E5A46; }
+      #boot { color: #77857E; font-size: 13px; padding: 16px; }
+    </style>
+  </head>
+  <body>
+    <div id="app"><div id="boot">بنجهّز نور…</div></div>
+    <div id="note">
+      <b>دي نسخة الويب للمعاينة.</b> الشاشات كلها شغالة: القرآن، الأذكار، السبحة، المواقيت، اختيار المدينة.
+      اللي مش شغال هنا لأن المتصفح مابيسمحش: <b>الأذان</b> والإشعارات، مؤقت الصلاة على النبي، والاهتزاز.
+      تحديد المدينة بالـGPS بيشتغل لو المتصفح سمح.
+    </div>
+    <script type="module">
+      import init from "./noor.js";
+      init().then(() => {
+        const boot = document.getElementById("boot");
+        if (boot) boot.remove();
+      }).catch((e) => {
+        document.getElementById("boot").textContent = "حصلت مشكلة في التحميل: " + e;
+      });
+    </script>
+  </body>
+</html>
