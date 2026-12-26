@@ -384,7 +384,7 @@ fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
 }
 
 /// سهم القبلة: ساق من مركز الدايرة وراس مدبب ناحية الزاوية بالسالب من الشمال.
-fn needle_path(off_deg: f64) -> String {
+fn needle_geo(off_deg: f64) -> (String, f64, f64) {
     let a = off_deg.to_radians();
     let (cx, cy) = (120.0, 120.0);
     let (ux, uy) = (a.sin(), -a.cos());
@@ -397,9 +397,13 @@ fn needle_path(off_deg: f64) -> String {
     let e0 = pt(70.0, -13.0);
     let f0 = pt(70.0, -4.0);
     let g0 = pt(0.0, -4.0);
-    format!(
-        "M {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} Z",
-        a0.0, a0.1, b0.0, b0.1, c0.0, c0.1, d0.0, d0.1, e0.0, e0.1, f0.0, f0.1, g0.0, g0.1
+    (
+        format!(
+            "M {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} Z",
+            a0.0, a0.1, b0.0, b0.1, c0.0, c0.1, d0.0, d0.1, e0.0, e0.1, f0.0, f0.1, g0.0, g0.1
+        ),
+        d0.0,
+        d0.1,
     )
 }
 
@@ -1084,7 +1088,10 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                 tasbih::ar((bearing.round() as i64).to_string())
             )));
             ui.set_qibla_turn(0.0);
-            ui.set_qibla_needle(SharedString::from(needle_path(0.0)));
+            let (cmds, tx, ty) = needle_geo(0.0);
+            ui.set_qibla_needle(SharedString::from(cmds));
+            ui.set_qibla_tip_x(tx as f32);
+            ui.set_qibla_tip_y(ty as f32);
             ui.set_qibla_open(true);
 
             let has = adhan::compass_has();
@@ -1114,7 +1121,10 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                 }
                 let off = crate::qibla::signed_diff(heading as f64, bearing);
                 ui.set_qibla_turn(off as f32);
-                ui.set_qibla_needle(SharedString::from(needle_path(off)));
+                let (cmds, tx, ty) = needle_geo(off);
+                ui.set_qibla_needle(SharedString::from(cmds));
+                ui.set_qibla_tip_x(tx as f32);
+                ui.set_qibla_tip_y(ty as f32);
                 let abs = off.abs();
                 if abs <= 5.0 {
                     ui.set_qibla_line1(SharedString::from("القبلة في هذا الاتجاه ✓"));

@@ -1573,6 +1573,8 @@ export component App inherits Window {
     in-out property <bool> qibla-open: false;
     in-out property <float> qibla-turn: 0.0;
     in-out property <string> qibla-needle: "M 124 120 L 124 50 L 133 50 L 120 24 L 107 50 L 116 50 L 116 120 Z";
+    in-out property <float> qibla-tip-x: 120;
+    in-out property <float> qibla-tip-y: 24;
     in-out property <string> qibla-line1: "";
     in-out property <string> qibla-line2: "";
     in-out property <string> qibla-note: "";
@@ -2548,7 +2550,9 @@ export component App inherits Window {
                 spacing: 18px;
                 padding-left: 22px;
                 padding-right: 22px;
-                Rectangle {
+                HorizontalLayout {
+                    alignment: center;
+                compass := Rectangle {
                     width: 240px;
                     height: 240px;
                     border-radius: 120px;
@@ -2586,6 +2590,14 @@ export component App inherits Window {
                         border-radius: 10px;
                         background: T.gold;
                     }
+                    // علامة القبلة: جامع عند راس السهم
+                    IconMosque {
+                        x: root.qibla-tip-x - 14px;
+                        y: root.qibla-tip-y - 14px;
+                        sz: 28px;
+                        tint: T.gold;
+                    }
+                }
                 }
                 Text {
                     text: root.qibla-line1;
