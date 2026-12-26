@@ -49,6 +49,8 @@ jobs:
           f=$(ls -t $(find target -name "*.apk" -type f) | head -1)
           echo "apk: $f"
           cp "$f" out/noor-arm64.apk
+          "$ANDROID_SDK_ROOT/build-tools/34.0.0/aapt2" dump badging out/noor-arm64.apk | head -3
+          "$ANDROID_SDK_ROOT/build-tools/34.0.0/aapt2" dump badging out/noor-arm64.apk | grep -q "targetSdkVersion:'34'" || { echo "MISSING targetSdkVersion"; exit 1; }
           ls -la out/
 
       - name: Upload APK
