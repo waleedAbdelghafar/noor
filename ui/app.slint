@@ -2645,7 +2645,7 @@ export component App inherits Window {
             // البوصلة
             VerticalLayout {
                 alignment: center;
-                spacing: 10px;
+                spacing: 6px;
                 HorizontalLayout {
                     alignment: center;
                     Rectangle {
@@ -2775,17 +2775,26 @@ export component App inherits Window {
                     }
                 }
             }
-            Text {
-                text: root.qibla-note;
-                font-family: T.ui;
-                font-size: 10px;
-                color: #6F8478;
-                horizontal-alignment: center;
-                wrap: word-wrap;
-                padding-left: 20px;
-                padding-right: 20px;
-                padding-bottom: 8px;
+            // الملاحظة في مساحة محفوظة عشان ما تتقطعش
+            Rectangle {
+                height: 46px;
+                VerticalLayout {
+                    alignment: center;
+                    padding-left: 20px;
+                    padding-right: 20px;
+                    Text {
+                        text: root.qibla-note;
+                        font-family: T.ui;
+                        font-size: 10px;
+                        color: T.dim;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                        max-lines: 2;
+                        overflow: elide;
+                    }
+                }
             }
+            Rectangle { height: 14px; background: transparent; }
         }
     }
 
