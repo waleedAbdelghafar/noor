@@ -1,4 +1,6 @@
 // Noor — القرآن والأذكار ومواقيت الصلاة
+import { IconBook, IconSun, IconMoon, IconDawn, IconCalm, IconMosque } from "icons.slint";
+
 // واجهة عربية (من اليمين لليسار) مكتوبة بالكامل بـ Slint + Rust.
 //
 // ملاحظة على الاتجاه: Slint لا يعكس التخطيطات تلقائياً، لذلك كل صف أفقي
@@ -29,6 +31,7 @@ export struct PrayerRow { name: string, time: string, active: bool }
 export struct SurahRow { n: int, num: string, name: string, meta: string }
 export struct AyahRow { text: string, centered: bool, num: int, marked: bool }
 export struct CatRow { idx: int, name: string, meta: string }
+export struct FeatRow { idx: int, name: string, meta: string, icon: int }
 export struct DhikrRow { text: string, repeat: string, progress: string, complete: bool }
 export struct TabRow { idx: int, label: string }
 
@@ -518,9 +521,60 @@ component QuranView inherits Rectangle {
     }
 }
 
+// كارت باب من الأبواب: أيقونة ممتلئة + العنوان + عدد الأذكار
+component FeatCard inherits Rectangle {
+    in property <string> name;
+    in property <string> meta;
+    in property <int> icon;
+    callback clicked();
+    height: 104px;
+    border-radius: 18px;
+    background: T.card;
+    border-width: 1px;
+    border-color: T.line;
+    VerticalLayout {
+        padding: 12px;
+        spacing: 6px;
+        alignment: start;
+        Rectangle {
+            width: 38px;
+            height: 38px;
+            border-radius: 19px;
+            background: T.green-soft;
+            if root.icon == 1: IconSun { x: 7px; y: 7px; sz: 24px; tint: T.green; }
+            if root.icon == 2: IconMoon { x: 7px; y: 7px; sz: 24px; tint: T.green; }
+            if root.icon == 3: IconMoon { x: 7px; y: 7px; sz: 24px; tint: T.green; }
+            if root.icon == 4: IconDawn { x: 7px; y: 7px; sz: 24px; tint: T.green; }
+            if root.icon == 5: IconMosque { x: 7px; y: 7px; sz: 24px; tint: T.green; }
+            if root.icon == 6: IconCalm { x: 7px; y: 7px; sz: 24px; tint: T.green; }
+            if root.icon == 0: IconBook { x: 7px; y: 7px; sz: 24px; tint: T.green; }
+        }
+        Text {
+            text: root.name;
+            font-family: T.ui;
+            font-size: 13px;
+            font-weight: 700;
+            color: T.text;
+            horizontal-alignment: right;
+            wrap: word-wrap;
+            width: parent.width;
+        }
+        Text {
+            text: root.meta;
+            font-family: T.ui;
+            font-size: 10px;
+            color: T.dim;
+            horizontal-alignment: right;
+            width: parent.width;
+        }
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
 // ---------------------------------------------------------------- الأذكار
 component AdhkarView inherits Rectangle {
     in property <[CatRow]> cats;
+    in property <[FeatRow]> feats;
     in-out property <string> a-search;
     callback open-cat(int);
     callback filter-cats(string);
@@ -559,6 +613,37 @@ component AdhkarView inherits Rectangle {
                         font-size: 14px;
                         edited(t) => { root.filter-cats(t); }
                     }
+                }
+            }
+        }
+        // شبكة أبواب الأذكار
+        GridLayout {
+            spacing: 10px;
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-bottom: 10px;
+            Row {
+                for f in 2: FeatCard {
+                    name: root.feats[f].name;
+                    meta: root.feats[f].meta;
+                    icon: root.feats[f].icon;
+                    clicked => { root.open-cat(root.feats[f].idx); }
+                }
+            }
+            Row {
+                for f in 2: FeatCard {
+                    name: root.feats[f + 2].name;
+                    meta: root.feats[f + 2].meta;
+                    icon: root.feats[f + 2].icon;
+                    clicked => { root.open-cat(root.feats[f + 2].idx); }
+                }
+            }
+            Row {
+                for f in 2: FeatCard {
+                    name: root.feats[f + 4].name;
+                    meta: root.feats[f + 4].meta;
+                    icon: root.feats[f + 4].icon;
+                    clicked => { root.open-cat(root.feats[f + 4].idx); }
                 }
             }
         }
@@ -1381,6 +1466,7 @@ export component App inherits Window {
 
     in-out property <int> tab: 0;
     in-out property <[TabRow]> tabs: [];
+    in-out property <[FeatRow]> feats: [];
 
     // الرئيسية
     in-out property <string> hijri: "";
@@ -1540,6 +1626,7 @@ export component App inherits Window {
             }
             if root.tab == 2: AdhkarView {
                 cats: root.cats;
+                feats: root.feats;
                 open-cat(idx) => { root.open-cat(idx); }
                 filter-cats(t) => { root.filter-cats(t); }
             }

@@ -75,6 +75,7 @@ pub struct Core {
     pub adhkar: data::Adhkar,
     pub surah_rows: Vec<SurahRow>,
     pub cat_rows: Vec<CatRow>,
+    pub feat_rows: Vec<FeatRow>,
     pub places: places::Places,
     pub gov_view: Vec<(String, String)>,
     pub place_view: Vec<usize>,
@@ -122,6 +123,31 @@ impl Core {
             })
             .collect();
 
+        // أبواب الأذكار اللي ليها محتوى فعلي
+        let want: [(&str, i32); 6] = [
+            ("أذكار الصباح", 1),
+            ("أذكار المساء", 2),
+            ("أذكار النوم", 3),
+            ("أذكار الاستيقاظ من النوم", 4),
+            ("الأذكار بعد السلام من الصلاة", 5),
+            ("دعاء الهم والحزن", 6),
+        ];
+        let feat_rows: Vec<FeatRow> = want
+            .iter()
+            .filter_map(|(title, icon)| {
+                adhkar
+                    .chapters
+                    .iter()
+                    .position(|c| c.title.trim() == *title)
+                    .map(|i| FeatRow {
+                        idx: i as i32,
+                        name: adhkar.chapters[i].title.clone().into(),
+                        meta: format!("{} ذكر", ar(adhkar.chapters[i].items.len().to_string())).into(),
+                        icon: *icon,
+                    })
+            })
+            .collect();
+
         let places = places::Places::load();
         let gov_view = places.govs();
         let cur_gov = settings.gov.clone();
@@ -134,6 +160,7 @@ impl Core {
             adhkar,
             surah_rows,
             cat_rows,
+            feat_rows,
             places,
             gov_view,
             place_view,
@@ -568,6 +595,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
         ui.set_tabs(ModelRc::from(Rc::new(VecModel::from(tabs))));
         ui.set_surahs(ModelRc::from(Rc::new(VecModel::from(c.surah_rows.clone()))));
         ui.set_cats(ModelRc::from(Rc::new(VecModel::from(c.cat_rows.clone()))));
+    ui.set_feats(ModelRc::from(Rc::new(VecModel::from(c.feat_rows.clone()))));
 
         let quick: Vec<CatRow> = c
             .adhkar
