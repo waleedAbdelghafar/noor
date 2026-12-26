@@ -35,5 +35,26 @@
 5. adhan_5 — «Islamic call to worship» — Mahfoudou — CC BY-SA 4.0
 6. adhan_6 — «Llamada a oración Mezquita Hassan II» — Fraguando — CC BY-SA 4.0
 7. adhan_7 — «The Adhan - Muslim Call to Prayer» — Atcovi — CC0
+8. adhan_mishary — «Adhan Mishary Rashid» — archive.org item `AdhanMisharyRashid`
+   (https://archive.org/details/AdhanMisharyRashid). No licence is declared on the
+   item (no licenseurl, no rights field); it is a community upload. Included on the
+   app owner's decision, credited to the reciter مشاري راشد العفاسي.
+   Cut: leading 0.7 s of silence removed; 3:02 remains.
+9. adhan_minshawi — «اذان نادر جدا … بصوت الشيخ محمد صديق المنشاوي» — archive.org item
+   `20230209_20230209_1744` (https://archive.org/details/20230209_20230209_1744).
+   No licence is declared on the item; community upload in the audio_islamic
+   collection. Included on the app owner's decision.
+   Cut: the spoken intro removed (starts at 0:12.95); 2:24 remains.
+10. adhan_sohagy — «محمد عبد الرؤف السوهاجى — إبتهال و آذان فجر … مسجد النور بالعباسية»
+    — archive.org item `12-1-2016_797` (https://archive.org/details/12-1-2016_797),
+    uploaded by أحمد نصار. No licence is declared on the item; community upload.
+    Included on the app owner's decision.
+    Cut: the item is an ibtihal followed by the adhan; the audio keeps the part after
+    the longest pause (07:03.8 to the end); 8:30 remains. The cut point is
+    approximate and can be moved.
+
+Note: items 8-10 are hosted on archive.org without a stated licence. archive.org
+hosting does not itself grant a licence; they are included because the app owner
+asked for these specific recitations for his own app.
 
 ملفات CC BY-SA تبقى على نفس الرخصة (share-alike) مع ذكر المصدر والمؤلف.

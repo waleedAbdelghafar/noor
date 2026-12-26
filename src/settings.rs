@@ -29,7 +29,7 @@ impl Default for Settings {
             last_surah: 1,
             last_ayah: 1,
             adhan_on: vec![false; 5],
-            adhan_voice: vec!["adhan_1".to_string(); 5],
+            adhan_voice: vec!["adhan_mishary".to_string(); 5],
         }
     }
 }
@@ -44,7 +44,7 @@ impl Settings {
                     s.quran_font_size = 26;
                 }
                 s.adhan_on.resize(5, false);
-                s.adhan_voice.resize(5, "adhan_1".to_string());
+                s.adhan_voice.resize(5, "adhan_mishary".to_string());
                 s
             })
             .unwrap_or_default()
