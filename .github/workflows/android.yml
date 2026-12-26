@@ -199,6 +199,8 @@ jobs:
             adb shell input tap 540 1300; sleep 6; adb exec-out screencap -p > shots/18-qibla.png
             adb shell input tap 60 120; sleep 3
             # --- tasbih ---
+            adb shell am force-stop com.waleed.noor; sleep 1
+            adb shell monkey -p com.waleed.noor -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 6
             adb shell input tap 540 2230; sleep 5; adb exec-out screencap -p > shots/15-tasbih.png
             adb shell input tap 540 1862; sleep 1
             adb shell input tap 540 1862; sleep 1
