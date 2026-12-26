@@ -58,6 +58,7 @@ jobs:
           "$ANDROID_SDK_ROOT/build-tools/34.0.0/apksigner" verify --print-certs out/noor-arm64.apk | head -4
           "$ANDROID_SDK_ROOT/build-tools/34.0.0/aapt2" dump badging out/noor-arm64.apk | head -3
           "$ANDROID_SDK_ROOT/build-tools/34.0.0/aapt2" dump badging out/noor-arm64.apk | grep -q "targetSdkVersion:'34'" || { echo "MISSING targetSdkVersion"; exit 1; }
+          "$ANDROID_SDK_ROOT/build-tools/34.0.0/aapt2" dump badging out/noor-arm64.apk | grep -q "versionCode='[0-9]" || { echo "MISSING versionCode"; exit 1; }
           ls -la out/
 
       - name: Upload APK
