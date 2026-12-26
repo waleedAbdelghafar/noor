@@ -1,0 +1,99 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust Android targets
+        run: rustup target add aarch64-linux-android x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install NDK and build tools
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "ndk;27.2.12479018" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Install cargo-apk2
+        run: cargo install cargo-apk2 --locked
+
+      - name: Build APK
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.2.12479018
+          ANDROID_NDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.2.12479018
+        run: |
+          cargo apk2 build --lib --release --target aarch64-linux-android
+          ls -la target/release/apk/ || true
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: noor-apk
+          path: target/release/apk/*.apk
+          if-no-files-found: error
+
+  screenshots:
+    needs: apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: noor-apk
+          path: apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot emulator and take screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            mkdir -p shots
+            adb shell wm size
+            APK=$(ls apk/*.apk | head -1)
+            echo "installing $APK"
+            adb install -r "$APK"
+            adb shell am start -n com.waleed.noor/android.app.NativeActivity
+            sleep 15
+            adb exec-out screencap -p > shots/01-home.png
+            # tabs: الرئيسية rightmost
+            adb shell input tap 675 2280 && sleep 3 && adb exec-out screencap -p > shots/02-quran.png
+            adb shell input tap 675 420 && sleep 4 && adb exec-out screencap -p > shots/03-reader.png
+            adb shell input tap 60 190 && sleep 3
+            adb shell input tap 405 2280 && sleep 3 && adb exec-out screencap -p > shots/04-adhkar.png
+            adb shell input tap 540 480 && sleep 4 && adb exec-out screencap -p > shots/05-chapter.png
+            adb shell input tap 60 190 && sleep 2
+            adb shell input tap 135 2280 && sleep 3 && adb exec-out screencap -p > shots/06-settings.png
+            adb logcat -d > logcat.txt
+            echo "--- crash check ---"
+            grep -i -E "FATAL|AndroidRuntime|libnoor|slint" logcat.txt | tail -40 || true
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: noor-screenshots
+          path: |
+            shots/
+            logcat.txt
+          if-no-files-found: warn
