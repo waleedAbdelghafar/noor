@@ -32,18 +32,28 @@ panic = "abort"
 strip = true
 
 [package.metadata.android]
+use_aapt2 = true
 package = "com.waleed.noor"
 apk_name = "noor"
-label = "نور"
-version_code = 1
+build_targets = ["aarch64-linux-android", "x86_64-linux-android"]
+resources = "android/res"
+strip = "strip"
+
+[package.metadata.android.sdk]
 min_sdk_version = 26
 target_sdk_version = 34
-build_targets = ["aarch64-linux-android", "x86_64-linux-android"]
-icon = "icons/icon.png"
+
+[package.metadata.android.application]
+label = "نور"
+icon = "@mipmap/ic_launcher"
+theme = "@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"
+allow_backup = false
+debuggable = false
 
 [[package.metadata.android.application.activity]]
 name = "android.app.NativeActivity"
 config_changes = "orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode"
+exported = true
 
 [[package.metadata.android.application.activity.meta_data]]
 name = "android.app.lib_name"

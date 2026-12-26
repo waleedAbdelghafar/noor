@@ -29,15 +29,25 @@ jobs:
       - name: Install cargo-apk2
         run: cargo install cargo-apk2 --locked
 
+      - name: Create signing key
+        run: |
+          keytool -genkeypair -v -keystore "$RUNNER_TEMP/noor.keystore" -alias noor \
+            -keyalg RSA -keysize 2048 -validity 10000 -storepass noorstore -keypass noorstore \
+            -dname "CN=Noor, O=Noor, C=EG"
+          echo "CARGO_APK_RELEASE_KEYSTORE=$RUNNER_TEMP/noor.keystore" >> "$GITHUB_ENV"
+          echo "CARGO_APK_RELEASE_KEYSTORE_PASSWORD=noorstore" >> "$GITHUB_ENV"
+
       - name: Build APK
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ env.NDK_VERSION }}
           ANDROID_NDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ env.NDK_VERSION }}
         run: |
-          cargo apk2 build --lib --release --target aarch64-linux-android
-          find target -name "*.apk" -type f | tee apks.txt
+          cargo apk2 build --lib --release --target aarch64-linux-android \
+            || cargo apk2 build --lib --target aarch64-linux-android
           mkdir -p out
-          i=0; while read -r f; do i=$((i+1)); cp "$f" "out/noor-arm64.apk"; done < apks.txt
+          f=$(ls -t $(find target -name "*.apk" -type f) | head -1)
+          echo "apk: $f"
+          cp "$f" out/noor-arm64.apk
           ls -la out/
 
       - name: Upload APK
@@ -67,14 +77,25 @@ jobs:
       - name: Install cargo-apk2
         run: cargo install cargo-apk2 --locked
 
+      - name: Create signing key
+        run: |
+          keytool -genkeypair -v -keystore "$RUNNER_TEMP/noor.keystore" -alias noor \
+            -keyalg RSA -keysize 2048 -validity 10000 -storepass noorstore -keypass noorstore \
+            -dname "CN=Noor, O=Noor, C=EG"
+          echo "CARGO_APK_RELEASE_KEYSTORE=$RUNNER_TEMP/noor.keystore" >> "$GITHUB_ENV"
+          echo "CARGO_APK_RELEASE_KEYSTORE_PASSWORD=noorstore" >> "$GITHUB_ENV"
+
       - name: Build APK for the emulator
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ env.NDK_VERSION }}
           ANDROID_NDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ env.NDK_VERSION }}
         run: |
-          cargo apk2 build --lib --release --target x86_64-linux-android
+          cargo apk2 build --lib --release --target x86_64-linux-android \
+            || cargo apk2 build --lib --target x86_64-linux-android
           mkdir -p out
-          f=$(find target -name "*.apk" -type f | head -1); echo "apk: $f"; cp "$f" out/noor-x86_64.apk
+          f=$(ls -t $(find target -name "*.apk" -type f) | head -1)
+          echo "apk: $f"
+          cp "$f" out/noor-x86_64.apk
           ls -la out/
 
       - name: Enable KVM
