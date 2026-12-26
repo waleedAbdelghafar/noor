@@ -5,7 +5,7 @@ use crate::{
     settings::{self, Settings},
     App, AyahRow, CatRow, DhikrRow, PrayerRow, SurahRow, TabRow,
 };
-use chrono::{Datelike, Offset, Timelike};
+use chrono::{Datelike, Offset, TimeZone, Timelike};
 use slint::{ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -166,11 +166,6 @@ fn build_dhikr_rows(chapter: &data::AdhkarChapter, counts: &[u32]) -> Vec<DhikrR
         .collect()
 }
 
-fn set_rows<T: Clone + 'static>(model: &ModelRc<T>, rows: Vec<T>) {
-    if let Some(vm) = model.as_any().downcast_ref::<VecModel<T>>() {
-        vm.set_vec(rows);
-    }
-}
 
 fn refresh_home(ui: &App, core: &Rc<RefCell<Core>>) {
     let c = core.borrow();
@@ -401,7 +396,6 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
     refresh_home(ui, &core);
 
     {
-        let core = core.clone();
         let weak = ui.as_weak();
         ui.on_go_tab(move |i| {
             if let Some(ui) = weak.upgrade() {

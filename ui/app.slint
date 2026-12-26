@@ -126,10 +126,10 @@ component HomeView inherits Rectangle {
 
     background: T.bg;
     Flickable {
-        viewport-width: self.width;
-        viewport-height: home-col.preferred-height;
+        content-width: self.width;
+        content-height: home-col.preferred-height;
         home-col := VerticalLayout {
-            width: parent.viewport-width;
+            width: parent.content-width;
 
             Rectangle {
                 height: 318px;
@@ -601,10 +601,10 @@ component SettingsView inherits Rectangle {
 
     background: T.bg;
     Flickable {
-        viewport-width: self.width;
-        viewport-height: set-col.preferred-height;
+        content-width: self.width;
+        content-height: set-col.preferred-height;
         set-col := VerticalLayout {
-            width: parent.viewport-width;
+            width: parent.content-width;
             Rectangle {
                 height: 98px;
                 VerticalLayout {
