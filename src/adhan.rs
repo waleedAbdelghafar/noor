@@ -1,0 +1,121 @@
+//! Adhan scheduling: builds the alarm plan and hands it to the Android side.
+
+use crate::{places, prayer, settings::Settings};
+use chrono::{Datelike, Offset, TimeZone};
+
+pub const VOICES: [(&str, &str); 7] = [
+    ("adhan_1", "الحرم المكي"),
+    ("adhan_2", "الحرم المكي — المغرب"),
+    ("adhan_3", "مسجد شلقار — كازاخستان"),
+    ("adhan_4", "الشيخ صباح فخري — حلب"),
+    ("adhan_5", "أذان مغربي"),
+    ("adhan_6", "مسجد الحسن الثاني — الدار البيضاء"),
+    ("adhan_7", "أذان — عاقب عزيز"),
+];
+
+pub fn voice_label(id: &str) -> &'static str {
+    VOICES
+        .iter()
+        .find(|(v, _)| *v == id)
+        .map(|(_, l)| *l)
+        .unwrap_or("الحرم المكي")
+}
+
+/// JSON array of the next seven days of enabled adhan alarms.
+pub fn plan(settings: &Settings, lat: f64, lon: f64) -> String {
+    let tz: chrono_tz::Tz = places::TZ.parse().unwrap_or(chrono_tz::Africa::Cairo);
+    let now = chrono::Utc::now().with_timezone(&tz);
+    let method = prayer::method(&settings.method);
+    let mut out: Vec<String> = Vec::new();
+
+    for day in 0..7i64 {
+        let date = now.date_naive() + chrono::Duration::days(day);
+        let (y, mo, d) = (date.year(), date.month(), date.day());
+        let offset = tz.offset_from_local_date(&date)
+            .map(|o| o.fix().local_minus_utc() as f64 / 3600.0)
+            .unwrap_or(2.0);
+        let times = prayer::compute(y, mo, d, lat, lon, offset, method, settings.asr_hanafi);
+        for (i, (name, h)) in times.prayers_only().iter().enumerate() {
+            if !settings.adhan_on.get(i).copied().unwrap_or(false) {
+                continue;
+            }
+            let voice = settings
+                .adhan_voice
+                .get(i)
+                .cloned()
+                .unwrap_or_else(|| "adhan_1".to_string());
+            let total = (*h * 60.0).round() as i64;
+            let hh = ((total / 60).clamp(0, 23)) as u32;
+            let mm = ((total % 60).clamp(0, 59)) as u32;
+            if let Some(dt) = tz.with_ymd_and_hms(y, mo, d, hh, mm, 0).single() {
+                if dt.timestamp_millis() > now.timestamp_millis() + 5_000 {
+                    out.push(format!(
+                        "{{\"at\":{},\"voice\":\"{}\",\"label\":\"{}\"}}",
+                        dt.timestamp_millis(),
+                        voice,
+                        name
+                    ));
+                }
+            }
+        }
+    }
+    format!("[{}]", out.join(","))
+}
+
+#[cfg(target_os = "android")]
+mod android {
+    use std::cell::Cell;
+    use std::ffi::c_void;
+
+    thread_local! {
+        static JVM: Cell<*mut c_void> = const { Cell::new(std::ptr::null_mut()) };
+        static ACTIVITY: Cell<*mut c_void> = const { Cell::new(std::ptr::null_mut()) };
+    }
+
+    pub fn remember(vm: *mut c_void, activity: *mut c_void) {
+        JVM.with(|c| c.set(vm));
+        ACTIVITY.with(|c| c.set(activity));
+    }
+
+    fn call(method: &str, signature: &str, voice_or_json: &str) {
+        let vm_ptr = JVM.with(|c| c.get());
+        let act_ptr = ACTIVITY.with(|c| c.get());
+        if vm_ptr.is_null() || act_ptr.is_null() {
+            return;
+        }
+        let Ok(vm) = (unsafe { jni::JavaVM::from_raw(vm_ptr.cast()) }) else { return };
+        let Ok(mut env) = vm.attach_current_thread() else { return };
+        let Ok(class) = env.find_class("com/waleed/noor/AdhanScheduler") else { return };
+        let Ok(text) = env.new_string(voice_or_json) else { return };
+        let activity = unsafe { jni::objects::JObject::from_raw(act_ptr.cast()) };
+        let _ = env.call_static_method(
+            class,
+            method,
+            signature,
+            &[
+                jni::objects::JValue::Object(&activity),
+                jni::objects::JValue::Object(&jni::objects::JObject::from(text)),
+            ],
+        );
+    }
+
+    pub fn sync(json: &str) {
+        call("sync", "(Landroid/content/Context;Ljava/lang/String;)V", json);
+    }
+
+    pub fn preview(voice: &str) {
+        call("preview", "(Landroid/content/Context;Ljava/lang/String;)V", voice);
+    }
+}
+
+#[cfg(target_os = "android")]
+pub use android::{preview, remember, sync};
+
+#[cfg(not(target_os = "android"))]
+pub fn sync(_json: &str) {}
+
+#[cfg(not(target_os = "android"))]
+pub fn preview(_voice: &str) {}
+
+#[cfg(not(target_os = "android"))]
+pub fn remember(_vm: *mut std::ffi::c_void, _activity: *mut std::ffi::c_void) {}

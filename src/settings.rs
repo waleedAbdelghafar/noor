@@ -11,6 +11,10 @@ pub struct Settings {
     pub quran_font_size: i32,
     pub last_surah: u32,
     pub last_ayah: u32,
+    #[serde(default)]
+    pub adhan_on: Vec<bool>,
+    #[serde(default)]
+    pub adhan_voice: Vec<String>,
 }
 
 impl Default for Settings {
@@ -24,6 +28,8 @@ impl Default for Settings {
             quran_font_size: 26,
             last_surah: 1,
             last_ayah: 1,
+            adhan_on: vec![false; 5],
+            adhan_voice: vec!["adhan_1".to_string(); 5],
         }
     }
 }
@@ -37,6 +43,8 @@ impl Settings {
                 if s.quran_font_size < 18 || s.quran_font_size > 40 {
                     s.quran_font_size = 26;
                 }
+                s.adhan_on.resize(5, false);
+                s.adhan_voice.resize(5, "adhan_1".to_string());
                 s
             })
             .unwrap_or_default()

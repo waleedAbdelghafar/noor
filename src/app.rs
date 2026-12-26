@@ -1,7 +1,7 @@
 //! UI state and the wiring between Slint and the Rust core.
 
 use crate::{
-    data, hijri, places, prayer,
+    adhan, data, hijri, places, prayer,
     settings::{self, Settings},
     App, AyahRow, CatRow, DhikrRow, PrayerRow, SurahRow, TabRow,
 };
@@ -83,6 +83,7 @@ pub struct Core {
     pub counts: Vec<u32>,
     pub chapter: usize,
     pub times: prayer::Times,
+    pub last_plan: String,
 }
 
 impl Core {
@@ -138,6 +139,7 @@ impl Core {
             counts: Vec::new(),
             chapter: 0,
             times: prayer::Times::default(),
+            last_plan: String::new(),
         }
     }
 
@@ -167,7 +169,7 @@ fn build_dhikr_rows(chapter: &data::AdhkarChapter, counts: &[u32]) -> Vec<DhikrR
 
 
 fn refresh_home(ui: &App, core: &Rc<RefCell<Core>>) {
-    let c = core.borrow();
+    let mut c = core.borrow_mut();
     let place = c.places.find(&c.settings.gov, &c.settings.city);
     let (lat, lon, city_label, gov_label) = match place {
         Some(p) => (p.lat, p.lon, p.city.clone(), p.gov.clone()),
@@ -238,6 +240,13 @@ fn refresh_home(ui: &App, core: &Rc<RefCell<Core>>) {
         surah_name,
         ar(c.settings.last_ayah.max(1).to_string())
     )));
+
+    // جدول الأذان: يتحدّث بس لما يتغيّر
+    let plan = adhan::plan(&c.settings, lat, lon);
+    if plan != c.last_plan {
+        adhan::sync(&plan);
+        c.last_plan = plan;
+    }
 }
 
 fn open_surah(ui: &App, core: &Rc<RefCell<Core>>, n: u32) {

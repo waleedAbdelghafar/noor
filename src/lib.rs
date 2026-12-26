@@ -3,6 +3,7 @@
 //! The whole app is Rust: data parsing, prayer time math, state and the UI
 //! (Slint). Data files are compiled into the binary.
 
+pub mod adhan;
 pub mod app;
 pub mod places;
 pub mod data;
@@ -24,6 +25,7 @@ pub fn android_main(android_app: slint::android::AndroidApp) {
     if let Some(dir) = android_app.internal_data_path() {
         ANDROID_DATA_DIR.with(|d| *d.borrow_mut() = Some(dir));
     }
+    adhan::remember(android_app.vm_as_ptr(), android_app.activity_as_ptr());
     slint::android::init(android_app).expect("Slint Android init failed");
     app::run().expect("Noor failed to start");
 }
