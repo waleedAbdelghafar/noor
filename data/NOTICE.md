@@ -77,3 +77,14 @@ Material Icons (Google), رخصة Apache-2.0 — https://github.com/google/mater
 
 الأيقونات المستخدمة: menu_book، wb_sunny، nights_stay، wb_twilight، self_improvement، mosque.
 مساراتها محوّلة إلى أشكال داخل `ui/icons.slint`، بلون واحد من ألوان نور. لا يوجد أي رسم مأخوذ من التطبيق الأصلي.
+## الأربعون النووية
+
+- المصدر: fawazahmed0/hadith-api، طبعة `ara-nawawi` — https://github.com/fawazahmed0/hadith-api
+- الترخيص: The Unlicense (ملك عام).
+- النص محفوظ كما هو من المصدر (٤٢ حديثًا)، بدون تعديل.
+
+## أسماء الله الحسنى
+
+- المصدر: rn0x/Names_Of_Allah_Json — https://github.com/rn0x/Names_Of_Allah_Json
+- الترخيص: MIT.
+- الأسماء ومعانيها كما هي من الملف الأصلي.
