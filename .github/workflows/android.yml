@@ -161,14 +161,30 @@ jobs:
             # tab: الأذكار
             adb shell input tap 324 2230; sleep 4; adb exec-out screencap -p > shots/04-adhkar.png
             # first adhkar chapter
+            # كل شاشة جديدة: هوّم، افتح تاب الأذكار، دوس الكارت، صوّر
+            adb shell am force-stop com.waleed.noor; sleep 1
+            adb shell monkey -p com.waleed.noor -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 6
+            adb shell input tap 324 2230; sleep 4
             adb shell input tap 285 660; sleep 5; adb exec-out screencap -p > shots/21-names.png
-            adb shell input tap 1035 300; sleep 3
+
+            adb shell am force-stop com.waleed.noor; sleep 1
+            adb shell monkey -p com.waleed.noor -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 6
+            adb shell input tap 324 2230; sleep 4
             adb shell input tap 796 660; sleep 5; adb exec-out screencap -p > shots/22-mood.png
-            adb shell input tap 1035 300; sleep 3
+
+            adb shell am force-stop com.waleed.noor; sleep 1
+            adb shell monkey -p com.waleed.noor -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 6
+            adb shell input tap 324 2230; sleep 4
             adb shell input tap 285 830; sleep 5; adb exec-out screencap -p > shots/23-own.png
-            adb shell input tap 1035 300; sleep 3
+
+            adb shell am force-stop com.waleed.noor; sleep 1
+            adb shell monkey -p com.waleed.noor -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 6
+            adb shell input tap 324 2230; sleep 4
             adb shell input tap 796 830; sleep 5; adb exec-out screencap -p > shots/24-nawawi.png
-            adb shell input tap 1035 300; sleep 3
+
+            adb shell am force-stop com.waleed.noor; sleep 1
+            adb shell monkey -p com.waleed.noor -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 6
+            adb shell input tap 324 2230; sleep 4
             adb shell input tap 540 750; sleep 5; adb exec-out screencap -p > shots/05-chapter.png
             adb shell input tap 540 1200; sleep 3; adb exec-out screencap -p > shots/19-dhikr-done.png
             adb shell input tap 540 1200; sleep 3; adb exec-out screencap -p > shots/19b-dhikr-next.png
