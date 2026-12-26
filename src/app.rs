@@ -245,16 +245,27 @@ fn open_surah(ui: &App, core: &Rc<RefCell<Core>>, n: u32) {
         None => return,
     };
     let ayahs = c.quran.ayahs.get(n as usize - 1).cloned().unwrap_or_default();
+    // نص البسملة كما هو في البيانات (الفاتحة:١) — بيظهر كعنوان مرة واحدة
+    let basmala = c
+        .quran
+        .ayahs
+        .first()
+        .and_then(|v| v.first())
+        .cloned()
+        .unwrap_or_default();
     let mut rows: Vec<AyahRow> = Vec::with_capacity(ayahs.len() + 1);
     if n != 1 && n != 9 {
-        rows.push(AyahRow {
-            text: "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ".into(),
-            centered: true,
-        });
+        rows.push(AyahRow { text: basmala.clone().into(), centered: true });
     }
     for (i, t) in ayahs.iter().enumerate() {
+        let mut text = t.clone();
+        if i == 0 && n != 1 && n != 9 {
+            if let Some(rest) = text.strip_prefix(basmala.as_str()) {
+                text = rest.trim_start().to_string();
+            }
+        }
         rows.push(AyahRow {
-            text: format!("{} ﴿{}﴾", t, ar((i + 1).to_string())).into(),
+            text: format!("{} ﴿{}﴾", text, ar((i + 1).to_string())).into(),
             centered: false,
         });
     }

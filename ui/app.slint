@@ -371,18 +371,10 @@ component HomeView inherits Rectangle {
                             }
                         }
                         Rectangle {
-                            width: 34px;
+                            width: 4px;
                             height: 34px;
-                            border-radius: 12px;
+                            border-radius: 2px;
                             background: T.green-soft;
-                            Text {
-                                text: "﴾";
-                                font-family: T.naskh;
-                                font-size: 17px;
-                                color: T.green;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
                         }
                     }
                     TouchArea { clicked => { root.quick-open(q.idx); } }
@@ -457,7 +449,7 @@ component QuranView inherits Rectangle {
                         text: "‹";
                         font-family: T.ui;
                         font-size: 18px;
-                        color: T.line;
+                        color: T.dim;
                         vertical-alignment: center;
                     }
                     VerticalLayout {
@@ -556,7 +548,7 @@ component AdhkarView inherits Rectangle {
                         text: "‹";
                         font-family: T.ui;
                         font-size: 18px;
-                        color: T.line;
+                        color: T.dim;
                         vertical-alignment: center;
                     }
                     VerticalLayout {
