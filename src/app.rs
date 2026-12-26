@@ -85,10 +85,12 @@ pub struct Core {
     pub times: prayer::Times,
     pub last_plan: String,
     pub voice_prayer: usize,
+    pub first_run: bool,
 }
 
 impl Core {
     fn new(dir: std::path::PathBuf) -> Self {
+        let first_run = !dir.join("settings.json").exists();
         let settings = Settings::load(&dir);
         let quran = data::Quran::load();
         let adhkar = data::Adhkar::load();
@@ -142,6 +144,7 @@ impl Core {
             times: prayer::Times::default(),
             last_plan: String::new(),
             voice_prayer: 0,
+            first_run,
         }
     }
 
@@ -341,6 +344,11 @@ fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
     ui.set_salawat_sound(s.salawat_sound);
     ui.set_quiet_from_text(SharedString::from(clock(s.salawat_quiet_from)));
     ui.set_quiet_to_text(SharedString::from(clock(s.salawat_quiet_to)));
+}
+
+fn parse_fix(fix: &str) -> Option<(f64, f64)> {
+    let (a, b) = fix.split_once(',')?;
+    Some((a.trim().parse().ok()?, b.trim().parse().ok()?))
 }
 
 fn clock(mins: u32) -> String {
@@ -622,6 +630,9 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
 
     push_adhan(ui, &core);
     push_tasbih(ui, &core);
+    if core.borrow().first_run {
+        ui.set_locate_open(true);
+    }
     refresh_home(ui, &core);
 
     {
@@ -1264,6 +1275,101 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                 }
                 push_tasbih(&ui, &core);
                 refresh_home(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_locate_ask(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_locate_open(false);
+                ui.set_locate_msg("بندوّر على موقعك…");
+                ui.set_locate_msg_on(true);
+                adhan::loc_request();
+                if adhan::loc_has_permission() {
+                    adhan::loc_start();
+                }
+                let core2 = core.clone();
+                let weak2 = ui.as_weak();
+                let mut ticks = 0;
+                let timer = Rc::new(slint::Timer::default());
+                let t2 = timer.clone();
+                timer.start(
+                    slint::TimerMode::Repeated,
+                    std::time::Duration::from_millis(1000),
+                    move || {
+                        ticks += 1;
+                        if adhan::loc_has_permission() {
+                            adhan::loc_start();
+                        }
+                        let fix = adhan::loc_fix();
+                        let mut done = false;
+                        if let Some((lat, lon)) = parse_fix(&fix) {
+                            let placed = {
+                                let mut c = core2.borrow_mut();
+                                let p = c.places.nearest(lat, lon).cloned();
+                                match p {
+                                    Some(p) => {
+                                        c.settings.gov = p.gov.clone();
+                                        c.settings.city = p.city.clone();
+                                        c.settings.city_manual = false;
+                                        c.settings.save(&c.dir);
+                                        c.last_plan.clear();
+                                        Some((p.gov.clone(), p.city.clone()))
+                                    }
+                                    None => None,
+                                }
+                            };
+                            if let (Some(ui2), Some((gov, city))) = (weak2.upgrade(), placed) {
+                                ui2.set_locate_msg(&format!("مدينتك: {city} — {gov}"));
+                                refresh_home(&ui2, &core2);
+                            }
+                            adhan::loc_clear();
+                            done = true;
+                        }
+                        if done || ticks >= 32 {
+                            if !done {
+                                if let Some(ui2) = weak2.upgrade() {
+                                    ui2.set_locate_msg("معرفناش نحدد موقعك. اختار مدينتك من القايمة.");
+                                }
+                            }
+                            t2.stop();
+                            let weak3 = weak2.clone();
+                            slint::Timer::single_shot(std::time::Duration::from_millis(3500), move || {
+                                if let Some(ui3) = weak3.upgrade() {
+                                    ui3.set_locate_msg_on(false);
+                                }
+                            });
+                        }
+                    },
+                );
+                std::mem::forget(timer);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_locate_no(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_locate_open(false);
+                ui.invoke_open_city();
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_locate_close(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_locate_open(false);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_locate_dismiss_msg(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_locate_msg_on(false);
             }
         });
     }

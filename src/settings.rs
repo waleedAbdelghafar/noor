@@ -40,6 +40,8 @@ pub struct Settings {
     #[serde(default = "yes")]
     pub salawat_sound: bool,
     #[serde(default)]
+    pub city_manual: bool,
+    #[serde(default)]
     pub salawat_quiet_from: u32,
     #[serde(default = "salawat_default_quiet_to")]
     pub salawat_quiet_to: u32,
@@ -87,6 +89,7 @@ impl Default for Settings {
             tasbih_remind: false,
             salawat_on: false,
             salawat_interval: 15,
+            city_manual: false,
             salawat_sound: true,
             salawat_quiet_from: 0,
             salawat_quiet_to: 5 * 60,

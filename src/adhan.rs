@@ -155,6 +155,91 @@ mod android {
         );
     }
 
+    fn activity_env() -> Option<(jni::JNIEnv<'static>, jni::objects::JObject<'static>)> {
+        let vm_ptr = JVM.with(|c| c.get());
+        let act_ptr = ACTIVITY.with(|c| c.get());
+        if vm_ptr.is_null() || act_ptr.is_null() {
+            return None;
+        }
+        let vm = unsafe { jni::JavaVM::from_raw(vm_ptr.cast()) }.ok()?;
+        let env = vm.attach_current_thread().ok()?;
+        let env: jni::JNIEnv<'static> = unsafe { std::mem::transmute(env) };
+        let activity = unsafe { jni::objects::JObject::from_raw(act_ptr.cast()) };
+        Some((env, activity))
+    }
+
+
+    /// Ask for the location permission (the caller polls `loc_has_permission`).
+    pub fn loc_request() {
+        let Some((mut env, activity)) = activity_env() else { return };
+        if let Ok(class) = env.find_class("com/waleed/noor/Locator") {
+            let _ = env.call_static_method(
+                class,
+                "request",
+                "(Landroid/app/Activity;)V",
+                &[jni::objects::JValue::Object(&activity)],
+            );
+        }
+    }
+
+    pub fn loc_has_permission() -> bool {
+        let Some((mut env, activity)) = activity_env() else { return false };
+        let Ok(class) = env.find_class("com/waleed/noor/Locator") else { return false };
+        match env.call_static_method(
+            class,
+            "hasPermission",
+            "(Landroid/content/Context;)Z",
+            &[jni::objects::JValue::Object(&activity)],
+        ) {
+            Ok(v) => v.z().unwrap_or(false),
+            Err(_) => false,
+        }
+    }
+
+    pub fn loc_start() {
+        let Some((mut env, activity)) = activity_env() else { return };
+        if let Ok(class) = env.find_class("com/waleed/noor/Locator") {
+            let _ = env.call_static_method(
+                class,
+                "start",
+                "(Landroid/content/Context;)V",
+                &[jni::objects::JValue::Object(&activity)],
+            );
+        }
+    }
+
+    /// "lat,lon" or "" when there is no fix.
+    pub fn loc_fix() -> String {
+        let Some((mut env, activity)) = activity_env() else { return String::new() };
+        let Ok(class) = env.find_class("com/waleed/noor/Locator") else { return String::new() };
+        let Ok(v) = env.call_static_method(
+            class,
+            "fix",
+            "(Landroid/content/Context;)Ljava/lang/String;",
+            &[jni::objects::JValue::Object(&activity)],
+        ) else {
+            return String::new();
+        };
+        let obj = v.l().map(|o| o.into_raw()).unwrap_or(std::ptr::null_mut());
+        if obj.is_null() {
+            return String::new();
+        }
+        let js = unsafe { jni::objects::JString::from_raw(obj) };
+        env.get_string(&js).map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()
+    }
+
+    pub fn loc_clear() {
+        let Some((mut env, activity)) = activity_env() else { return };
+        if let Ok(class) = env.find_class("com/waleed/noor/Locator") {
+            let _ = env.call_static_method(
+                class,
+                "clear",
+                "(Landroid/content/Context;)V",
+                &[jni::objects::JValue::Object(&activity)],
+            );
+        }
+    }
+
     pub fn sync(json: &str) {
         call("sync", "(Landroid/content/Context;Ljava/lang/String;)V", json);
     }
@@ -187,7 +272,7 @@ mod android {
 }
 
 #[cfg(target_os = "android")]
-pub use android::{preview, remember, sync, vibrate};
+pub use android::{loc_clear, loc_fix, loc_has_permission, loc_request, loc_start, preview, remember, sync, vibrate};
 
 #[cfg(not(target_os = "android"))]
 pub fn sync(_json: &str) {}
@@ -197,6 +282,25 @@ pub fn preview(_voice: &str) {}
 
 #[cfg(not(target_os = "android"))]
 pub fn vibrate(_ms: i64) {}
+
+#[cfg(not(target_os = "android"))]
+pub fn loc_request() {}
+
+#[cfg(not(target_os = "android"))]
+pub fn loc_has_permission() -> bool {
+    false
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn loc_start() {}
+
+#[cfg(not(target_os = "android"))]
+pub fn loc_fix() -> String {
+    String::new()
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn loc_clear() {}
 
 #[cfg(not(target_os = "android"))]
 pub fn remember(_vm: *mut std::ffi::c_void, _activity: *mut std::ffi::c_void) {}

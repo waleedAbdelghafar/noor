@@ -1097,7 +1097,9 @@ component SettingsView inherits Rectangle {
     in property <string> font-label;
     in property <string> version;
     in property <string> adhan-summary;
+    in property <string> locate-hint;
     callback open-city();
+    callback open-locate();
     callback open-method();
     callback open-adhan();
     callback toggle-asr();
@@ -1143,6 +1145,12 @@ component SettingsView inherits Rectangle {
                             label: "المدينة";
                             value: root.city-label;
                             clicked => { root.open-city(); }
+                        }
+                        Rectangle { height: 1px; background: T.line; }
+                        SettingsRow {
+                            label: "حدد مدينتي تلقائيًا";
+                            value: root.locate-hint;
+                            clicked => { root.open-locate(); }
                         }
                         Rectangle { height: 1px; background: T.line; }
                         SettingsRow {
@@ -1387,6 +1395,10 @@ export component App inherits Window {
     in-out property <bool> salawat-sound: true;
     in-out property <string> quiet-from-text: "٠٠:٠٠";
     in-out property <string> quiet-to-text: "٠٥:٠٠";
+    in-out property <string> locate-hint: "تلقائي";
+    in-out property <bool> locate-open: false;
+    in-out property <bool> locate-msg-on: false;
+    in-out property <string> locate-msg: "";
     in-out property <int> goal-edit: 100;
 
     callback go-tab(int);
@@ -1435,6 +1447,10 @@ export component App inherits Window {
     callback quiet-from-step(int);
     callback quiet-to-step(int);
     callback salawat-preview();
+    callback locate-ask();
+    callback locate-no();
+    callback locate-close();
+    callback locate-dismiss-msg();
     callback resume();
     callback quick-open(int);
 
@@ -1513,6 +1529,8 @@ export component App inherits Window {
                 font-label: root.font-label;
                 version: root.version;
                 adhan-summary: root.adhan-summary;
+                locate-hint: root.locate-hint;
+                open-locate() => { root.locate-ask(); }
                 open-city() => { root.open-city(); }
                 open-method() => { root.open-method(); }
                 open-adhan() => { root.open-adhan(); }
@@ -2007,6 +2025,94 @@ export component App inherits Window {
                 }
             }
         }
+    }
+
+    // ---------------- تحديد المدينة تلقائيًا ----------------
+    if root.locate-open: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        background: #00000066;
+        TouchArea { clicked => { root.locate-close(); } }
+        Rectangle {
+            y: (root.height - 260px) / 2;
+            x: 24px;
+            width: root.width - 48px;
+            height: 260px;
+            border-radius: 24px;
+            background: T.card;
+            VerticalLayout {
+                padding: 18px;
+                spacing: 12px;
+                Text {
+                    text: "نحدد مدينتك تلقائيًا؟";
+                    font-family: T.ui;
+                    font-size: 17px;
+                    font-weight: 700;
+                    color: T.text;
+                    horizontal-alignment: right;
+                }
+                Text {
+                    text: "بناخد موقعك مرة واحدة بس عشان نختار أقرب مدينة، ومش بنتتبعه بعد كده.";
+                    font-family: T.ui;
+                    font-size: 12px;
+                    color: T.dim;
+                    horizontal-alignment: right;
+                    wrap: word-wrap;
+                }
+                Rectangle {
+                    height: 46px;
+                    border-radius: 23px;
+                    background: T.green;
+                    Text {
+                        text: "حدد مدينتي";
+                        font-family: T.ui;
+                        font-size: 15px;
+                        font-weight: 700;
+                        color: #FFFFFF;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    TouchArea { clicked => { root.locate-ask(); } }
+                }
+                Rectangle {
+                    height: 46px;
+                    border-radius: 23px;
+                    background: T.green-soft;
+                    Text {
+                        text: "أختار من القايمة";
+                        font-family: T.ui;
+                        font-size: 15px;
+                        font-weight: 700;
+                        color: T.green;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    TouchArea { clicked => { root.locate-no(); } }
+                }
+            }
+        }
+    }
+
+    if root.locate-msg-on: Rectangle {
+        y: parent.height - 210px;
+        x: (parent.width - self.width) / 2;
+        width: min(parent.width - 60px, 340px);
+        height: 56px;
+        border-radius: 28px;
+        background: T.green-deep;
+        Text {
+            text: root.locate-msg;
+            font-family: T.ui;
+            font-size: 13px;
+            font-weight: 700;
+            color: #FFFFFF;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+        TouchArea { clicked => { root.locate-dismiss-msg(); } }
     }
 
     // ---------------- هدف السبحة المخصص ----------------

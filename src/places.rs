@@ -31,6 +31,18 @@ impl Places {
         self.all.iter().find(|p| p.gov == gov && p.city == city)
     }
 
+    /// The city closest to a coordinate (haversine, kilometres).
+    pub fn nearest(&self, lat: f64, lon: f64) -> Option<&Place> {
+        let mut best: Option<(&Place, f64)> = None;
+        for p in &self.all {
+            let d = haversine(lat, lon, p.lat, p.lon);
+            if best.map(|(_, bd)| d < bd).unwrap_or(true) {
+                best = Some((p, d));
+            }
+        }
+        best.map(|(p, _)| p)
+    }
+
     pub fn govs(&self) -> Vec<(String, String)> {
         let mut out: Vec<(String, String)> = Vec::new();
         for p in &self.all {
@@ -49,4 +61,13 @@ impl Places {
             .map(|(i, _)| i)
             .collect()
     }
+}
+
+fn haversine(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
+    let r = 6371.0;
+    let dlat = (lat2 - lat1).to_radians();
+    let dlon = (lon2 - lon1).to_radians();
+    let a = (dlat / 2.0).sin().powi(2)
+        + lat1.to_radians().cos() * lat2.to_radians().cos() * (dlon / 2.0).sin().powi(2);
+    2.0 * r * a.sqrt().asin()
 }
