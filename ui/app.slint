@@ -1520,7 +1520,7 @@ export component App inherits Window {
     // القبلة
     in-out property <bool> qibla-open: false;
     in-out property <float> qibla-turn: 0.0;
-    in-out property <string> qibla-needle: "M 120 120 L 120 34";
+    in-out property <string> qibla-needle: "M 120 24 L 131 56 L 109 56 Z";
     in-out property <string> qibla-line1: "";
     in-out property <string> qibla-line2: "";
     in-out property <string> qibla-note: "";
@@ -2503,8 +2503,7 @@ export component App inherits Window {
                         width: parent.width;
                         height: parent.height;
                         commands: root.qibla-needle;
-                        stroke: T.green;
-                        stroke-width: 6px;
+                        fill: T.green;
                     }
                     Rectangle {
                         x: parent.width / 2 - 10px;

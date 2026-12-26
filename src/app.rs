@@ -373,13 +373,20 @@ fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
     ui.set_quiet_to_text(SharedString::from(clock(s.salawat_quiet_to)));
 }
 
-/// خط الإبرة: من مركز الدايرة (١٢٠،١٢٠) ناحية الزاوية بالسالب من الشمال.
+/// سهم القبلة: مثلث من مركز الدايرة ناحية الزاوية بالسالب من الشمال.
 fn needle_path(off_deg: f64) -> String {
     let a = off_deg.to_radians();
-    let (cx, cy, r) = (120.0, 120.0, 88.0);
-    let tx = cx + r * a.sin();
-    let ty = cy - r * a.cos();
-    format!("M {cx} {cy} L {tx:.1} {ty:.1}")
+    let (cx, cy) = (120.0, 120.0);
+    let (r_tip, r_base, half) = (96.0, 64.0, 11.0);
+    let (ux, uy) = (a.sin(), -a.cos());
+    let (px, py) = (uy, -ux);
+    let tip = (cx + r_tip * ux, cy + r_tip * uy);
+    let b1 = (cx + r_base * ux + half * px, cy + r_base * uy + half * py);
+    let b2 = (cx + r_base * ux - half * px, cy + r_base * uy - half * py);
+    format!(
+        "M {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} Z",
+        tip.0, tip.1, b1.0, b1.1, b2.0, b2.1
+    )
 }
 
 fn parse_fix(fix: &str) -> Option<(f64, f64)> {
