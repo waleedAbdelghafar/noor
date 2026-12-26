@@ -45,6 +45,9 @@ pub struct Settings {
     pub salawat_quiet_from: u32,
     #[serde(default = "salawat_default_quiet_to")]
     pub salawat_quiet_to: u32,
+    /// الأذكار المفضلة: "رقم الباب:رقم الذكر"
+    #[serde(default)]
+    pub favs: Vec<String>,
 }
 
 fn salawat_default_quiet_to() -> u32 {

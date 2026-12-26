@@ -177,7 +177,16 @@ impl Core {
 
 }
 
-fn build_dhikr_rows(chapter: &data::AdhkarChapter, counts: &[u32]) -> Vec<DhikrRow> {
+fn fav_key(chapter: usize, item: usize) -> String {
+    format!("{chapter}:{item}")
+}
+
+fn build_dhikr_rows(
+    chapter: &data::AdhkarChapter,
+    counts: &[u32],
+    chapter_idx: usize,
+    favs: &[String],
+) -> Vec<DhikrRow> {
     chapter
         .items
         .iter()
@@ -194,6 +203,7 @@ fn build_dhikr_rows(chapter: &data::AdhkarChapter, counts: &[u32]) -> Vec<DhikrR
                     format!("{} / {}", ar(done.to_string()), ar(count.to_string())).into()
                 },
                 complete: done >= count,
+                fav: favs.iter().any(|k| k == &fav_key(chapter_idx, i)),
             }
         })
         .collect()
@@ -485,7 +495,7 @@ fn open_chapter(ui: &App, core: &Rc<RefCell<Core>>, idx: usize) {
     };
     c.counts = vec![0; chapter.items.len()];
     c.chapter = idx;
-    let rows = build_dhikr_rows(&chapter, &c.counts);
+    let rows = build_dhikr_rows(&chapter, &c.counts, idx, &c.settings.favs);
     ui.set_dhikr(ModelRc::from(Rc::new(VecModel::from(rows))));
     ui.set_adhkar_title(SharedString::from(chapter.title.clone()));
     ui.set_adhkar_open(true);
@@ -494,7 +504,7 @@ fn open_chapter(ui: &App, core: &Rc<RefCell<Core>>, idx: usize) {
 fn rebuild_dhikr(ui: &App, core: &Rc<RefCell<Core>>) {
     let c = core.borrow();
     if let Some(chapter) = c.adhkar.chapters.get(c.chapter) {
-        let rows = build_dhikr_rows(chapter, &c.counts);
+        let rows = build_dhikr_rows(chapter, &c.counts, c.chapter, &c.settings.favs);
         ui.set_dhikr(ModelRc::from(Rc::new(VecModel::from(rows))));
     }
 }
@@ -762,6 +772,25 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                             *slot += 1;
                         }
                     }
+                }
+                rebuild_dhikr(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_toggle_fav(move |i| {
+            if let Some(ui) = weak.upgrade() {
+                {
+                    let mut c = core.borrow_mut();
+                    let key = fav_key(c.chapter, i.max(0) as usize);
+                    if let Some(pos) = c.settings.favs.iter().position(|k| k == &key) {
+                        c.settings.favs.remove(pos);
+                    } else {
+                        c.settings.favs.push(key);
+                    }
+                    c.settings.save(&c.dir);
                 }
                 rebuild_dhikr(&ui, &core);
             }

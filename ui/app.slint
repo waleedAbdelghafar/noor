@@ -32,7 +32,7 @@ export struct SurahRow { n: int, num: string, name: string, meta: string }
 export struct AyahRow { text: string, centered: bool, num: int, marked: bool }
 export struct CatRow { idx: int, name: string, meta: string }
 export struct FeatRow { idx: int, name: string, meta: string, icon: int }
-export struct DhikrRow { text: string, repeat: string, progress: string, complete: bool }
+export struct DhikrRow { text: string, repeat: string, progress: string, complete: bool, fav: bool }
 export struct TabRow { idx: int, label: string }
 
 component Pill inherits Rectangle {
@@ -1616,6 +1616,7 @@ export component App inherits Window {
     callback open-cat(int);
     callback close-adhkar();
     callback tap-dhikr(int);
+    callback toggle-fav(int);
     callback reset-dhikr();
     callback filter-cats(string);
     callback open-city();
@@ -1963,6 +1964,16 @@ export component App inherits Window {
                         card-col := VerticalLayout {
                             padding: 14px;
                             spacing: 8px;
+                            HorizontalLayout {
+                                alignment: start;
+                                Text {
+                                    text: d.fav ? "★" : "☆";
+                                    font-family: T.ui;
+                                    font-size: 20px;
+                                    color: d.fav ? T.gold : T.dim;
+                                    TouchArea { clicked => { root.toggle-fav(i); } }
+                                }
+                            }
                             Text {
                                 text: d.text;
                                 font-family: T.naskh;
