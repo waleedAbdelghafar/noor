@@ -119,6 +119,11 @@ jobs:
             set -x
             mkdir -p shots
             adb shell wm size
+            # keep the emulator from popping ANR dialogs over the app
+            adb shell settings put global hide_error_dialogs 1 || true
+            adb shell settings put global window_animation_scale 0 || true
+            adb shell settings put global transition_animation_scale 0 || true
+            adb shell settings put global animator_duration_scale 0 || true
             adb install -r out/noor-x86_64.apk
             # cold start timing
             adb shell am force-stop com.waleed.noor
@@ -140,18 +145,23 @@ jobs:
             # tab: الإعدادات
             adb shell input tap 166 2230; sleep 4; adb exec-out screencap -p > shots/06-settings.png
             # city row
+            # --- picker: Alexandria flow (no scrolling) ---
             adb shell input tap 540 452; sleep 5; adb exec-out screencap -p > shots/07-governorates.png
-            # scroll to the end of the governorate list and open البحر الأحمر
-            adb shell input swipe 540 1900 540 900 300; sleep 1
-            adb shell input swipe 540 1900 540 900 300; sleep 1
-            adb shell input swipe 540 1900 540 900 300; sleep 1
-            adb shell input swipe 540 1900 540 900 300; sleep 2
-            adb exec-out screencap -p > shots/08-scrolled.png
-            # آخر صف في القائمة = البحر الأحمر
-            adb shell input tap 540 2140; sleep 4; adb exec-out screencap -p > shots/09-red-sea.png
-            # أول مدينة = الغردقة
-            adb shell input tap 540 760; sleep 4; adb exec-out screencap -p > shots/10-settings-after.png
-            adb shell input tap 930 2230; sleep 4; adb exec-out screencap -p > shots/11-home-hurghada.png
+            adb shell input tap 540 1600; sleep 5; adb exec-out screencap -p > shots/08-alexandria.png
+            adb shell input tap 540 760; sleep 5; adb exec-out screencap -p > shots/09-settings-alex.png
+            adb shell input tap 930 2230; sleep 5; adb exec-out screencap -p > shots/10-home-alex.png
+            # --- picker: Red Sea (scroll to the end of the list) ---
+            adb shell input tap 166 2230; sleep 3
+            adb shell input tap 540 452; sleep 4
+            adb shell input swipe 540 1900 540 800 400; sleep 2
+            adb shell input swipe 540 1900 540 800 400; sleep 2
+            adb shell input swipe 540 1900 540 800 400; sleep 2
+            adb shell input swipe 540 1900 540 800 400; sleep 3
+            adb exec-out screencap -p > shots/11-scrolled.png
+            adb shell input tap 540 2100; sleep 5; adb exec-out screencap -p > shots/12-red-sea.png
+            # --- adhan settings ---
+            adb shell input tap 60 200; sleep 2
+            adb shell input tap 540 520; sleep 5; adb exec-out screencap -p > shots/13-adhan.png
             adb logcat -d > logcat.txt
             grep -i -E "FATAL|AndroidRuntime|dlopen|libnoor|slint" logcat.txt | tail -60 || true
 
