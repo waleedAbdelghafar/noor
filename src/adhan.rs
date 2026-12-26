@@ -478,3 +478,78 @@ pub fn loc_clear() {}
 
 #[cfg(not(target_os = "android"))]
 pub fn remember(_vm: *mut std::ffi::c_void, _activity: *mut std::ffi::c_void) {}
+/// هل فيه نسخة أحدث على جيت هاب؟ يرجّع "tag|url" أو "" — بيتنفّذ في ثريد منفصل.
+pub fn update_check(current: &str) -> String {
+    let Some((mut env, activity)) = activity_env() else { return String::new() };
+    let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.Updater") else {
+        return String::new();
+    };
+    let Ok(cur) = env.new_string(current) else { return String::new() };
+    let out = env.call_static_method(
+        class,
+        "check",
+        "(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;",
+        &[
+            jni::objects::JValue::Object(&activity),
+            jni::objects::JValue::Object(&cur.into()),
+        ],
+    );
+    match out {
+        Ok(v) => match v.l() {
+            Ok(o) => {
+                let s = env.get_string(&o.into()).map(|x| x.into()).unwrap_or_default();
+                s
+            }
+            Err(_) => String::new(),
+        },
+        Err(_) => {
+            let _ = env.exception_clear();
+            String::new()
+        }
+    }
+}
+
+/// تحميل النسخة الجديدة وفتح شاشة التثبيت. يرجّع "install" أو "settings" أو "error".
+pub fn update_install(url: &str) -> String {
+    let Some((mut env, activity)) = activity_env() else { return "error".to_string() };
+    let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.Updater") else {
+        return "error".to_string();
+    };
+    let Ok(u) = env.new_string(url) else { return "error".to_string() };
+    let out = env.call_static_method(
+        class,
+        "install",
+        "(Landroid/app/Activity;Ljava/lang/String;)Ljava/lang/String;",
+        &[
+            jni::objects::JValue::Object(&activity),
+            jni::objects::JValue::Object(&u.into()),
+        ],
+    );
+    match out {
+        Ok(v) => match v.l() {
+            Ok(o) => env.get_string(&o.into()).map(|x| x.into()).unwrap_or_else(|_| "error".to_string()),
+            Err(_) => "error".to_string(),
+        },
+        Err(_) => {
+            let _ = env.exception_clear();
+            "error".to_string()
+        }
+    }
+}
+
+/// المستخدم قال بعدين — منعرضش النسخة دي تاني
+pub fn update_skip(tag: &str) {
+    let Some((mut env, activity)) = activity_env() else { return };
+    let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.Updater") else { return };
+    let Ok(t) = env.new_string(tag) else { return };
+    let _ = env.call_static_method(
+        class,
+        "skip",
+        "(Landroid/content/Context;Ljava/lang/String;)V",
+        &[
+            jni::objects::JValue::Object(&activity),
+            jni::objects::JValue::Object(&t.into()),
+        ],
+    );
+    let _ = env.exception_clear();
+}

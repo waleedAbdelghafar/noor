@@ -86,6 +86,8 @@ pub struct Core {
     pub counts: Vec<u32>,
     pub chapter: usize,
     pub active: usize,
+    pub update_url: String,
+    pub update_tag: String,
     pub times: prayer::Times,
     pub last_plan: String,
     pub voice_prayer: usize,
@@ -173,6 +175,8 @@ impl Core {
             cur_gov,
             counts: Vec::new(),
             active: 0,
+            update_url: String::new(),
+            update_tag: String::new(),
             chapter: 0,
             times: prayer::Times::default(),
             last_plan: String::new(),
@@ -1127,6 +1131,61 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                 };
                 ui.set_favs_open(false);
                 open_chapter_at(&ui, &core, ch, it);
+            }
+        });
+    }
+    // فحص التحديث من جيت هاب (أندرويد فقط، ومرة عند الفتح)
+    {
+        let weak = ui.as_weak();
+        let core = core.clone();
+        std::thread::spawn(move || {
+            let found = adhan::update_check(env!("CARGO_PKG_VERSION"));
+            if found.is_empty() {
+                return;
+            }
+            let (tag, url) = match found.split_once('|') {
+                Some((t, u)) => (t.to_string(), u.to_string()),
+                None => return,
+            };
+            {
+                let mut c = core.borrow_mut();
+                c.update_tag = tag.clone();
+                c.update_url = url;
+            }
+            let _ = weak.upgrade_in_event_loop(move |ui| {
+                ui.set_update_text(SharedString::from(format!("في نسخة جديدة {}", tag)));
+                ui.set_update_on(true);
+            });
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_install_update(move || {
+            if let Some(ui) = weak.upgrade() {
+                let url = core.borrow().update_url.clone();
+                let ui2 = ui.as_weak();
+                std::thread::spawn(move || {
+                    let r = adhan::update_install(&url);
+                    let _ = ui2.upgrade_in_event_loop(move |ui| {
+                        ui.set_update_msg(SharedString::from(match r.as_str() {
+                            "settings" => "اسمح بالتثبيت من نور وبعدها دوس تحديث تاني",
+                            "install" => "بيفتح شاشة التثبيت",
+                            _ => "مش عارف أنزّل التحديث دلوقتي",
+                        }));
+                    });
+                });
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_skip_update(move || {
+            if let Some(ui) = weak.upgrade() {
+                let tag = core.borrow().update_tag.clone();
+                adhan::update_skip(&tag);
+                ui.set_update_on(false);
             }
         });
     }

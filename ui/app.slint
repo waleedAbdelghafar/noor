@@ -319,6 +319,8 @@ component HomeView inherits Rectangle {
     callback resume();
     callback quick-open(int);
     callback open-qibla();
+    callback install-update();
+    callback skip-update();
 
     background: T.bg;
     Flickable {
@@ -475,6 +477,65 @@ component HomeView inherits Rectangle {
             VerticalLayout {
                 padding: 16px;
                 spacing: 12px;
+                if root.update-on: Card {
+                    height: 96px;
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 6px;
+                        Text {
+                            text: root.update-text;
+                            font-family: T.ui;
+                            font-size: 14px;
+                            font-weight: 700;
+                            color: T.text;
+                            horizontal-alignment: right;
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            Rectangle {
+                                width: 92px;
+                                height: 34px;
+                                border-radius: 17px;
+                                background: T.green;
+                                Text {
+                                    text: "تحديث";
+                                    font-family: T.ui;
+                                    font-size: 13px;
+                                    font-weight: 700;
+                                    color: #FFFFFF;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                TouchArea { clicked => { root.install-update(); } }
+                            }
+                            Rectangle {
+                                width: 72px;
+                                height: 34px;
+                                border-radius: 17px;
+                                background: T.bg;
+                                border-width: 1px;
+                                border-color: T.line;
+                                Text {
+                                    text: "بعدين";
+                                    font-family: T.ui;
+                                    font-size: 13px;
+                                    color: T.dim;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                TouchArea { clicked => { root.skip-update(); } }
+                            }
+                            Text {
+                                text: root.update-msg;
+                                font-family: T.ui;
+                                font-size: 11px;
+                                color: T.dim;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
                 Rectangle {
                     height: 78px;
                     border-radius: 18px;
@@ -1753,6 +1814,9 @@ export component App inherits Window {
     in-out property <string> resume-title: "";
     in-out property <[CatRow]> quick: [];
     in-out property <string> calc-note: "";
+    in-out property <bool> update-on: false;
+    in-out property <string> update-text: "";
+    in-out property <string> update-msg: "";
 
     // القرآن
     in-out property <[SurahRow]> surahs: [];
