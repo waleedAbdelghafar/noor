@@ -75,6 +75,7 @@ pub struct Core {
     pub adhkar: data::Adhkar,
     pub surah_rows: Vec<SurahRow>,
     pub cat_rows: Vec<CatRow>,
+    pub dhikr_model: Option<Rc<VecModel<DhikrRow>>>,
     pub feat_rows: Vec<FeatRow>,
     pub places: places::Places,
     pub gov_view: Vec<(String, String)>,
@@ -160,6 +161,7 @@ impl Core {
             adhkar,
             surah_rows,
             cat_rows,
+            dhikr_model: None,
             feat_rows,
             places,
             gov_view,
@@ -500,7 +502,9 @@ fn open_chapter(ui: &App, core: &Rc<RefCell<Core>>, idx: usize) {
     c.counts = vec![0; chapter.items.len()];
     c.chapter = idx;
     let rows = build_dhikr_rows(&chapter, &c.counts, idx, &c.settings.favs);
-    ui.set_dhikr(ModelRc::from(Rc::new(VecModel::from(rows))));
+    let model = Rc::new(VecModel::from(rows));
+    ui.set_dhikr(ModelRc::from(model.clone()));
+    c.dhikr_model = Some(model);
     ui.set_adhkar_title(SharedString::from(chapter.title.clone()));
     ui.set_adhkar_open(true);
 }
@@ -509,7 +513,19 @@ fn rebuild_dhikr(ui: &App, core: &Rc<RefCell<Core>>) {
     let c = core.borrow();
     if let Some(chapter) = c.adhkar.chapters.get(c.chapter) {
         let rows = build_dhikr_rows(chapter, &c.counts, c.chapter, &c.settings.favs);
-        ui.set_dhikr(ModelRc::from(Rc::new(VecModel::from(rows))));
+        match &c.dhikr_model {
+            Some(model) => {
+                for (i, row) in rows.into_iter().enumerate() {
+                    if i < model.row_count() {
+                        let _ = model.set_row_data(i, row);
+                    }
+                }
+            }
+            None => {
+                let model = Rc::new(VecModel::from(rows));
+                ui.set_dhikr(ModelRc::from(model.clone()));
+            }
+        }
     }
 }
 
