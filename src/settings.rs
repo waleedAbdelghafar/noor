@@ -96,6 +96,7 @@ impl Default for Settings {
             salawat_sound: true,
             salawat_quiet_from: 0,
             salawat_quiet_to: 5 * 60,
+            favs: Vec::new(),
         }
     }
 }
