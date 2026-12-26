@@ -38,10 +38,13 @@
       });
     </script>
     <script type="module">
-      import init from "./noor.js";
+      import init, { noor_run } from "./noor.js";
       init().then(() => {
         const boot = document.getElementById("boot");
         if (boot) boot.remove();
+        setTimeout(() => {
+          try { noor_run(); } catch (e) { console.error("noor_run:", e); }
+        }, 0);
       }).catch((e) => {
         document.getElementById("boot").textContent =
           "حصلت مشكلة في التحميل: " + (e && (e.message || e)) +
