@@ -1,7 +1,7 @@
 //! Adhan scheduling: builds the alarm plan and hands it to the Android side.
 
 use crate::{places, prayer, settings::Settings};
-use chrono::{Datelike, Offset, TimeZone};
+use chrono::{Datelike, Offset, TimeZone, Timelike};
 
 pub const VOICES: [(&str, &str); 9] = [
     ("adhan_mishary", "مشاري راشد العفاسي"),
@@ -21,6 +21,42 @@ pub fn voice_label(id: &str) -> &'static str {
         .find(|(v, _)| *v == id)
         .map(|(_, l)| *l)
         .unwrap_or("الحرم المكي")
+}
+
+
+/// The next wall-clock aligned salawat time: on multiples of `interval` inside the hour.
+fn next_aligned(now: &chrono::DateTime<chrono_tz::Tz>, interval: i64) -> i64 {
+    let base = now
+        .with_second(0)
+        .and_then(|d| d.with_nanosecond(0))
+        .unwrap_or(*now);
+    let mut candidate = base + chrono::Duration::minutes(1);
+    let m = candidate.minute() as i64;
+    let next_min = if m % interval == 0 {
+        m
+    } else {
+        ((m / interval) + 1) * interval
+    };
+    candidate += chrono::Duration::minutes(next_min - m);
+    candidate.timestamp_millis()
+}
+
+/// Is this instant inside the salawat quiet window (the window may cross midnight)?
+fn quiet(settings: &Settings, tz: &chrono_tz::Tz, at_ms: i64) -> bool {
+    let from = settings.salawat_quiet_from % (24 * 60);
+    let to = settings.salawat_quiet_to % (24 * 60);
+    if from == to {
+        return false;
+    }
+    let dt = chrono::DateTime::from_timestamp_millis(at_ms)
+        .map(|d| d.with_timezone(tz))
+        .unwrap_or_else(|| chrono::Utc::now().with_timezone(tz));
+    let mins = dt.hour() * 60 + dt.minute();
+    if from < to {
+        mins >= from && mins < to
+    } else {
+        mins >= from || mins < to
+    }
 }
 
 /// JSON array of the next seven days of enabled adhan alarms.
@@ -64,16 +100,19 @@ pub fn plan(settings: &Settings, lat: f64, lon: f64) -> String {
         }
     }
     if settings.salawat_on {
-        let step = settings.salawat_interval.max(5) as i64;
-        let start = now.timestamp_millis();
-        let mut t = start + step * 60_000;
-        let end = start + 12 * 60 * 60 * 1000;
+        let interval = settings.salawat_interval.clamp(5, 60) as i64;
+        let now_ms = now.timestamp_millis();
+        let mut t = next_aligned(&now, interval);
+        let end = now_ms + 24 * 60 * 60 * 1000;
         while t <= end && out.len() < 400 {
-            out.push(format!(
-                "{{\"at\":{},\"voice\":\"adhan_salawat\",\"label\":\"الصلاة على النبي ﷺ\",\"kind\":\"salawat\"}}",
-                t
-            ));
-            t += step * 60_000;
+            if !quiet(settings, &tz, t) {
+                out.push(format!(
+                    "{{\"at\":{},\"voice\":\"adhan_salawat\",\"label\":\"الصلاة على النبي ﷺ\",\"kind\":\"salawat\",\"silent\":{}}}",
+                    t,
+                    !settings.salawat_sound
+                ));
+            }
+            t += interval * 60_000;
         }
     }
     format!("[{}]", out.join(","))

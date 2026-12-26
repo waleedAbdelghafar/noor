@@ -40,6 +40,7 @@ public final class AdhanScheduler {
                 intent.putExtra("voice", o.optString("voice", "adhan_1"));
                 intent.putExtra("label", o.optString("label", ""));
                 intent.putExtra("kind", o.optString("kind", "adhan"));
+                intent.putExtra("silent", o.optBoolean("silent", false));
                 int requestCode = (int) ((at / 60000L) & 0x7fffffff);
                 PendingIntent pi = PendingIntent.getBroadcast(
                         ctx, requestCode, intent,

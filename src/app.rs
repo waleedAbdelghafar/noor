@@ -338,6 +338,16 @@ fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
     ui.set_salawat_intervals(ModelRc::from(Rc::new(VecModel::from(vec![
         5i32, 10, 15, 30, 60,
     ]))));
+    ui.set_salawat_sound(s.salawat_sound);
+    ui.set_quiet_from_text(SharedString::from(clock(s.salawat_quiet_from)));
+    ui.set_quiet_to_text(SharedString::from(clock(s.salawat_quiet_to)));
+}
+
+fn clock(mins: u32) -> String {
+    let m = mins % (24 * 60);
+    let h = m / 60;
+    let mm = m % 60;
+    format!("{:02}:{:02}", tasbih::ar(h), tasbih::ar(mm))
 }
 
 fn toast(ui: &App, text: &str) {
@@ -1204,6 +1214,64 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                 }
                 push_tasbih(&ui, &core);
                 refresh_home(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_salawat_sound_toggle(move || {
+            if let Some(ui) = weak.upgrade() {
+                {
+                    let mut c = core.borrow_mut();
+                    c.settings.salawat_sound = !c.settings.salawat_sound;
+                    c.settings.save(&c.dir);
+                    c.last_plan.clear();
+                }
+                push_tasbih(&ui, &core);
+                refresh_home(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_quiet_from_step(move |d| {
+            if let Some(ui) = weak.upgrade() {
+                {
+                    let mut c = core.borrow_mut();
+                    let m = (c.settings.salawat_quiet_from as i64 + d as i64).rem_euclid(24 * 60);
+                    c.settings.salawat_quiet_from = m as u32;
+                    c.settings.save(&c.dir);
+                    c.last_plan.clear();
+                }
+                push_tasbih(&ui, &core);
+                refresh_home(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_quiet_to_step(move |d| {
+            if let Some(ui) = weak.upgrade() {
+                {
+                    let mut c = core.borrow_mut();
+                    let m = (c.settings.salawat_quiet_to as i64 + d as i64).rem_euclid(24 * 60);
+                    c.settings.salawat_quiet_to = m as u32;
+                    c.settings.save(&c.dir);
+                    c.last_plan.clear();
+                }
+                push_tasbih(&ui, &core);
+                refresh_home(&ui, &core);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_salawat_preview(move || {
+            if weak.upgrade().is_some() {
+                adhan::preview("adhan_salawat");
             }
         });
     }

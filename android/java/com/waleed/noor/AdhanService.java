@@ -14,21 +14,52 @@ import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
 
-/** Plays the adhan on the alarm stream, from a foreground service so it survives the app being closed. */
+/**
+ * Plays the adhan (or the salawat reminder) on the alarm stream, from a
+ * foreground service so it survives the app being closed.
+ */
 public class AdhanService extends Service {
     public static final String CHANNEL_ID = "adhan";
     public static final String CHANNEL_SALAWAT = "salawat";
+    public static final String CHANNEL_SALAWAT_SILENT = "salawat_silent";
+    public static final String ACTION_STOP = "com.waleed.noor.STOP";
+    /** True while an adhan is being played, so the salawat reminder stays quiet. */
+    public static volatile boolean ADHAN_PLAYING = false;
+
     private MediaPlayer player;
     private PowerManager.WakeLock lock;
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && ACTION_STOP.equals(intent.getAction())) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         String voice = intent != null ? intent.getStringExtra("voice") : null;
         String label = intent != null ? intent.getStringExtra("label") : null;
         String kind = intent != null ? intent.getStringExtra("kind") : null;
+        boolean silent = intent != null && intent.getBooleanExtra("silent", false);
         if (kind == null || kind.isEmpty()) kind = "adhan";
         if (voice == null || voice.isEmpty()) voice = "adhan_1";
-        startForeground(1, buildNotification(label, kind));
+        boolean salawat = "salawat".equals(kind);
+
+        // never talk over an adhan
+        if (salawat && ADHAN_PLAYING) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+
+        if (salawat && silent) {
+            // a quiet reminder: notification only, no sound, no foreground service left behind
+            startForeground(1, buildNotification(label, kind, true));
+            notifySilently(label);
+            stopForeground(true);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+
+        startForeground(1, buildNotification(label, kind, false));
+        if (!salawat) ADHAN_PLAYING = true;
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
         if (pm != null) {
             lock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "noor:adhan");
@@ -38,36 +69,62 @@ public class AdhanService extends Service {
         return START_NOT_STICKY;
     }
 
-    private Notification buildNotification(String label, String kind) {
+    private void notifySilently(String label) {
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        ensureChannel(nm, CHANNEL_SALAWAT_SILENT, "الصلاة على النبي ﷺ (بدون صوت)");
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                ? new Notification.Builder(this, CHANNEL_SALAWAT_SILENT)
+                : new Notification.Builder(this);
+        b.setContentTitle("اللهم صل وسلم وبارك على نبينا محمد ﷺ")
+                .setContentText("تذكير بالصلاة على النبي")
+                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setAutoCancel(true);
+        PendingIntent open = openApp();
+        if (open != null) b.setContentIntent(open);
+        nm.notify(2, b.build());
+    }
+
+    private void ensureChannel(NotificationManager nm, String id, String name) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationChannel ch = new NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH);
+        ch.setSound(null, null);
+        ch.enableVibration(false);
+        ch.setShowBadge(false);
+        nm.createNotificationChannel(ch);
+    }
+
+    private PendingIntent openApp() {
+        Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
+        if (launch == null) return null;
+        launch.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return PendingIntent.getActivity(this, 0, launch,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private Notification buildNotification(String label, String kind, boolean silent) {
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         boolean salawat = "salawat".equals(kind);
         String channel = salawat ? CHANNEL_SALAWAT : CHANNEL_ID;
-        if (Build.VERSION.SDK_INT >= 26 && nm != null) {
-            NotificationChannel ch = new NotificationChannel(channel,
-                    salawat ? "الصلاة على النبي ﷺ" : "الأذان", NotificationManager.IMPORTANCE_HIGH);
-            ch.setSound(null, null);
-            ch.enableVibration(false);
-            ch.setShowBadge(false);
-            nm.createNotificationChannel(ch);
-        }
-        PendingIntent open = null;
-        Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
-        if (launch != null) {
-            launch.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            open = PendingIntent.getActivity(this, 0, launch,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        if (nm != null) {
+            ensureChannel(nm, channel, salawat ? "الصلاة على النبي ﷺ" : "الأذان");
         }
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, channel)
                 : new Notification.Builder(this);
         b.setContentTitle(salawat
-                        ? "الصلاة على النبي ﷺ"
+                        ? "اللهم صل وسلم وبارك على نبينا محمد ﷺ"
                         : (label != null && !label.isEmpty() ? "الأذان — " + label : "الأذان"))
                 .setContentText("نور")
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setOngoing(true)
-                .setCategory(Notification.CATEGORY_ALARM);
+                .setOngoing(!silent)
+                .setCategory(salawat ? Notification.CATEGORY_REMINDER : Notification.CATEGORY_ALARM);
+        PendingIntent open = openApp();
         if (open != null) b.setContentIntent(open);
+        Intent stop = new Intent(this, AdhanService.class).setAction(ACTION_STOP);
+        PendingIntent stopPi = PendingIntent.getService(this, 99, stop,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        b.addAction(new Notification.Action.Builder(null, "إيقاف", stopPi).build());
         return b.build();
     }
 
@@ -95,6 +152,7 @@ public class AdhanService extends Service {
 
     @Override
     public void onDestroy() {
+        ADHAN_PLAYING = false;
         if (player != null) {
             try { player.stop(); } catch (Exception ignored) {}
             player.release();

@@ -650,10 +650,19 @@ component TasbihView inherits Rectangle {
     in property <bool> salawat-on;
     in property <int> salawat-interval;
     in property <[int]> salawat-intervals;
+    in property <bool> salawat-sound;
+    in property <string> quiet-from-text;
+    in property <string> quiet-to-text;
 
     callback tap-counter();
     callback toggle-salawat();
     callback pick-salawat(int);
+    callback toggle-salawat-sound();
+    callback quiet-from-step(int);
+    callback quiet-to-step(int);
+    callback salawat-preview();
+    callback preview-salawat();
+    callback preview-salawat();
     callback pick-dhikr(int);
     callback pick-target(int);
     callback pick-goal(int);
@@ -960,6 +969,93 @@ component TasbihView inherits Rectangle {
                                 label: "\\{v} د";
                                 active: root.salawat-interval == v;
                                 clicked => { root.pick-salawat(i); }
+                            }
+                        }
+                        HorizontalLayout {
+                            alignment: space-between;
+                            spacing: 8px;
+                            Rectangle {
+                                width: 48px;
+                                height: 28px;
+                                border-radius: 14px;
+                                background: root.salawat-sound ? T.green : T.line;
+                                Rectangle {
+                                    x: root.salawat-sound ? 22px : 2px;
+                                    y: 2px;
+                                    width: 24px;
+                                    height: 24px;
+                                    border-radius: 12px;
+                                    background: #FFFFFF;
+                                    animate x { duration: 140ms; }
+                                }
+                                TouchArea { clicked => { root.toggle-salawat-sound(); } }
+                            }
+                            Text {
+                                text: "صوت مع التذكير";
+                                font-family: T.ui;
+                                font-size: 12px;
+                                color: T.dim;
+                                vertical-alignment: center;
+                                horizontal-alignment: right;
+                            }
+                            Rectangle {
+                                width: 56px;
+                                height: 28px;
+                                border-radius: 14px;
+                                background: T.green-soft;
+                                Text {
+                                    text: "تجربة";
+                                    font-family: T.ui;
+                                    font-size: 11px;
+                                    color: T.green;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                TouchArea { clicked => { root.preview-salawat(); } }
+                            }
+                        }
+                        HorizontalLayout {
+                            alignment: space-between;
+                            spacing: 6px;
+                            HorizontalLayout {
+                                spacing: 6px;
+                                RoundButton { label: "+"; clicked => { root.quiet-to-step(30); } }
+                                RoundButton { label: "−"; clicked => { root.quiet-to-step(-30); } }
+                                Text {
+                                    text: root.quiet-to-text;
+                                    font-family: T.ui;
+                                    font-size: 13px;
+                                    font-weight: 700;
+                                    color: T.text;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            Text {
+                                text: "هدوء إلى";
+                                font-family: T.ui;
+                                font-size: 12px;
+                                color: T.dim;
+                                vertical-alignment: center;
+                            }
+                            HorizontalLayout {
+                                spacing: 6px;
+                                RoundButton { label: "+"; clicked => { root.quiet-from-step(30); } }
+                                RoundButton { label: "−"; clicked => { root.quiet-from-step(-30); } }
+                                Text {
+                                    text: root.quiet-from-text;
+                                    font-family: T.ui;
+                                    font-size: 13px;
+                                    font-weight: 700;
+                                    color: T.text;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            Text {
+                                text: "هدوء من";
+                                font-family: T.ui;
+                                font-size: 12px;
+                                color: T.dim;
+                                vertical-alignment: center;
                             }
                         }
                     }
@@ -1290,6 +1386,9 @@ export component App inherits Window {
     in-out property <bool> salawat-on: false;
     in-out property <int> salawat-interval: 15;
     in-out property <[int]> salawat-intervals: [];
+    in-out property <bool> salawat-sound: true;
+    in-out property <string> quiet-from-text: "٠٠:٠٠";
+    in-out property <string> quiet-to-text: "٠٥:٠٠";
     in-out property <int> goal-edit: 100;
 
     callback go-tab(int);
@@ -1334,6 +1433,9 @@ export component App inherits Window {
     callback tasbih-reset();
     callback salawat-toggle();
     callback salawat-pick(int);
+    callback salawat-sound-toggle();
+    callback quiet-from-step(int);
+    callback quiet-to-step(int);
     callback resume();
     callback quick-open(int);
 
@@ -1396,6 +1498,13 @@ export component App inherits Window {
                 salawat-intervals: root.salawat-intervals;
                 toggle-salawat() => { root.salawat-toggle(); }
                 pick-salawat(i) => { root.salawat-pick(i); }
+                salawat-sound: root.salawat-sound;
+                quiet-from-text: root.quiet-from-text;
+                quiet-to-text: root.quiet-to-text;
+                toggle-salawat-sound() => { root.salawat-sound-toggle(); }
+                quiet-from-step(d) => { root.quiet-from-step(d); }
+                quiet-to-step(d) => { root.quiet-to-step(d); }
+                preview-salawat() => { root.salawat-preview(); }
             }
             if root.tab == 3: SettingsView {
                 city-label: root.city-label;
