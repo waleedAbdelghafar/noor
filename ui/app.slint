@@ -2047,13 +2047,21 @@ export component App inherits Window {
                             HorizontalLayout {
                                 alignment: space-between;
                                 spacing: 8px;
-                                Text {
-                                    text: d.progress;
-                                    font-family: T.ui;
-                                    font-size: 12px;
-                                    font-weight: 700;
-                                    color: d.complete ? T.green : T.dim;
-                                    vertical-alignment: center;
+                                Rectangle {
+                                    // العدّاد: يبقى أخضر فاتح لما يوصل للعدد
+                                    border-radius: 11px;
+                                    background: d.complete ? T.green-soft : transparent;
+                                    width: prog.preferred-width + (d.complete ? 18px : 0px);
+                                    height: 22px;
+                                    prog := Text {
+                                        text: d.progress;
+                                        font-family: T.ui;
+                                        font-size: 12px;
+                                        font-weight: 700;
+                                        color: d.complete ? T.green : T.dim;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
                                 }
                                 Pill {
                                     label: d.repeat;
