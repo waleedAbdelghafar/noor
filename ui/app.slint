@@ -93,54 +93,6 @@ component CatIcon inherits Rectangle {
     if root.icon == 48: IconRainy { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
 }
 
-// هيدر صفحة: سهم رجوع + عنوان، واختياري زر على الشمال
-component PageHeader inherits Rectangle {
-    in property <string> title: "";
-    in property <string> action: "";
-    in property <length> h: 100px;
-    callback back();
-    callback act();
-    height: root.h;
-    background: T.card;
-    HorizontalLayout {
-        padding-top: 46px;
-        padding-left: 14px;
-        padding-right: 14px;
-        padding-bottom: 8px;
-        spacing: 8px;
-        if root.action != "": Rectangle {
-            width: act-lbl.preferred-width + 26px;
-            height: 34px;
-            border-radius: 17px;
-            background: T.green-soft;
-            act-lbl := Text {
-                text: root.action;
-                font-family: T.ui;
-                font-size: 12px;
-                color: T.green;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
-            TouchArea { clicked => { root.act(); } }
-        }
-        HorizontalLayout {
-            spacing: 8px;
-            alignment: space-between;
-            Text {
-                text: root.title;
-                font-family: T.ui;
-                font-size: 17px;
-                font-weight: 700;
-                color: T.text;
-                vertical-alignment: center;
-                horizontal-alignment: right;
-                wrap: word-wrap;
-            }
-            RoundButton { label: "→"; clicked => { root.back(); } }
-        }
-    }
-}
-
 // كارت أبيض بحد رمادي — مستخدم في كل الشاشات
 component Card inherits Rectangle {
     in property <length> radius: 18px;
@@ -210,6 +162,55 @@ component RoundButton inherits Rectangle {
     }
     TouchArea { clicked => { root.clicked(); } }
 }
+
+// هيدر صفحة: سهم رجوع + عنوان، واختياري زر على الشمال
+component PageHeader inherits Rectangle {
+    in property <string> title: "";
+    in property <string> action: "";
+    in property <length> h: 100px;
+    callback back();
+    callback act();
+    height: root.h;
+    background: T.card;
+    HorizontalLayout {
+        padding-top: 46px;
+        padding-left: 14px;
+        padding-right: 14px;
+        padding-bottom: 8px;
+        spacing: 8px;
+        if root.action != "": Rectangle {
+            width: act-lbl.preferred-width + 26px;
+            height: 34px;
+            border-radius: 17px;
+            background: T.green-soft;
+            act-lbl := Text {
+                text: root.action;
+                font-family: T.ui;
+                font-size: 12px;
+                color: T.green;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            TouchArea { clicked => { root.act(); } }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: space-between;
+            Text {
+                text: root.title;
+                font-family: T.ui;
+                font-size: 17px;
+                font-weight: 700;
+                color: T.text;
+                vertical-alignment: center;
+                horizontal-alignment: right;
+                wrap: word-wrap;
+            }
+            RoundButton { label: "→"; clicked => { root.back(); } }
+        }
+    }
+}
+
 
 component SettingsRow inherits Rectangle {
     in property <string> label;
