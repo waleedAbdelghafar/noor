@@ -32,6 +32,7 @@ export struct SurahRow { n: int, num: string, name: string, meta: string }
 export struct AyahRow { text: string, centered: bool, num: int, marked: bool }
 export struct CatRow { idx: int, name: string, meta: string }
 export struct FeatRow { idx: int, name: string, meta: string, icon: int }
+export struct FavRow { text: string, source: string, chapter: int }
 export struct DhikrRow { text: string, repeat: string, progress: string, complete: bool, fav: bool }
 export struct TabRow { idx: int, label: string }
 
@@ -622,6 +623,8 @@ component FeatCard inherits Rectangle {
 component AdhkarView inherits Rectangle {
     in property <[CatRow]> cats;
     in property <[FeatRow]> feats;
+    in property <string> fav-count;
+    callback open-favs();
     in-out property <string> a-search;
     callback open-cat(int);
     callback filter-cats(string);
@@ -663,6 +666,55 @@ component AdhkarView inherits Rectangle {
                 }
             }
         }
+        // المفضلة
+        Rectangle {
+            height: 52px;
+            border-radius: 16px;
+            background: T.card;
+            border-width: 1px;
+            border-color: T.line;
+            HorizontalLayout {
+                alignment: space-between;
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 10px;
+                Text {
+                    text: "‹";
+                    font-family: T.ui;
+                    font-size: 18px;
+                    color: T.gold;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: root.fav-count;
+                    font-family: T.ui;
+                    font-size: 12px;
+                    color: T.dim;
+                    vertical-alignment: center;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: end;
+                    Text {
+                        text: "★";
+                        font-family: T.ui;
+                        font-size: 18px;
+                        color: T.gold;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: "المفضلة";
+                        font-family: T.ui;
+                        font-size: 14px;
+                        font-weight: 700;
+                        color: T.text;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+            TouchArea { clicked => { root.open-favs(); } }
+        }
+
         // شبكة أبواب الأذكار
         GridLayout {
             spacing: 10px;
@@ -1525,6 +1577,12 @@ export component App inherits Window {
     in-out property <string> qibla-line2: "";
     in-out property <string> qibla-note: "";
     callback open-qibla();
+    in-out property <bool> favs-open: false;
+    in-out property <[FavRow]> fav-rows: [];
+    in-out property <string> fav-count: "";
+    callback open-favs();
+    callback close-favs();
+    callback open-fav(int);
     callback close-qibla();
 
     // الرئيسية
@@ -1688,6 +1746,8 @@ export component App inherits Window {
             if root.tab == 2: AdhkarView {
                 cats: root.cats;
                 feats: root.feats;
+                fav-count: root.fav-count;
+                open-favs() => { root.open-favs(); }
                 open-cat(idx) => { root.open-cat(idx); }
                 filter-cats(t) => { root.filter-cats(t); }
             }
@@ -2549,6 +2609,64 @@ export component App inherits Window {
                     color: T.dim;
                     horizontal-alignment: center;
                     wrap: word-wrap;
+                }
+            }
+        }
+    }
+
+    // ---------------- المفضلة ----------------
+    if root.favs-open: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        background: T.bg;
+        VerticalLayout {
+            Rectangle {
+                height: 100px;
+                background: T.card;
+                HorizontalLayout {
+                    padding-top: 46px;
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 10px;
+                    RoundButton { label: "→"; clicked => { root.close-favs(); } }
+                    Text {
+                        text: "المفضلة";
+                        font-family: T.ui;
+                        font-size: 19px;
+                        font-weight: 700;
+                        color: T.text;
+                        vertical-alignment: center;
+                        horizontal-alignment: right;
+                    }
+                }
+            }
+            ListView {
+                for f[i] in root.fav-rows: Rectangle {
+                    height: 96px;
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 6px;
+                        Text {
+                            text: f.text;
+                            font-family: T.naskh;
+                            font-size: 15px;
+                            color: T.text;
+                            wrap: word-wrap;
+                            max-lines: 3;
+                            overflow: elide;
+                            horizontal-alignment: right;
+                        }
+                        Text {
+                            text: f.source;
+                            font-family: T.ui;
+                            font-size: 10px;
+                            color: T.dim;
+                            horizontal-alignment: right;
+                        }
+                    }
+                    TouchArea { clicked => { root.open-fav(i); } }
                 }
             }
         }

@@ -3,7 +3,7 @@
 use crate::{
     adhan, data, hijri, places, prayer, tasbih,
     settings::{self, Settings},
-    App, AyahRow, CatRow, DhikrRow, FeatRow, PrayerRow, SurahRow, TabRow,
+    App, AyahRow, CatRow, DhikrRow, FavRow, FeatRow, PrayerRow, SurahRow, TabRow,
 };
 use chrono::{Datelike, Offset, TimeZone, Timelike};
 use slint::{ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel};
@@ -626,6 +626,10 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
         ui.set_surahs(ModelRc::from(Rc::new(VecModel::from(c.surah_rows.clone()))));
         ui.set_cats(ModelRc::from(Rc::new(VecModel::from(c.cat_rows.clone()))));
     ui.set_feats(ModelRc::from(Rc::new(VecModel::from(c.feat_rows.clone()))));
+    ui.set_fav_count(SharedString::from(format!(
+        "{} ذكر محفوظ",
+        tasbih::ar(c.settings.favs.len().to_string())
+    )));
 
         let quick: Vec<CatRow> = c
             .adhkar
@@ -793,6 +797,54 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                     c.settings.save(&c.dir);
                 }
                 rebuild_dhikr(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_open_favs(move || {
+            if let Some(ui) = weak.upgrade() {
+                let rows = {
+                    let c = core.borrow();
+                    c.settings
+                        .favs
+                        .iter()
+                        .filter_map(|k| {
+                            let (a, b) = k.split_once(':')?;
+                            let ch = a.parse::<usize>().ok()?;
+                            let it = b.parse::<usize>().ok()?;
+                            let chapter = c.adhkar.chapters.get(ch)?;
+                            let item = chapter.items.get(it)?;
+                            Some(FavRow {
+                                text: item.text.clone().into(),
+                                source: format!("{} — ذكر {}", chapter.title, tasbih::ar((it + 1).to_string()))
+                                    .into(),
+                                chapter: ch as i32,
+                            })
+                        })
+                        .collect::<Vec<_>>()
+                };
+                ui.set_fav_rows(ModelRc::from(Rc::new(VecModel::from(rows))));
+                ui.set_favs_open(true);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_open_fav(move |ch| {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_favs_open(false);
+                open_chapter(&ui, &core, ch.max(0) as usize);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_close_favs(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_favs_open(false);
             }
         });
     }
