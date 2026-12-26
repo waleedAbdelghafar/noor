@@ -123,14 +123,21 @@ jobs:
             adb shell am start -n com.waleed.noor/android.app.NativeActivity
             sleep 18
             adb exec-out screencap -p > shots/01-home.png
-            adb shell input tap 675 2280; sleep 4; adb exec-out screencap -p > shots/02-quran.png
-            adb shell input tap 675 430; sleep 5; adb exec-out screencap -p > shots/03-reader.png
-            adb shell input tap 60 200; sleep 3
-            adb shell input tap 405 2280; sleep 4; adb exec-out screencap -p > shots/04-adhkar.png
-            adb shell input tap 540 500; sleep 5; adb exec-out screencap -p > shots/05-chapter.png
-            adb shell input tap 60 200; sleep 3
-            adb shell input tap 135 2280; sleep 4; adb exec-out screencap -p > shots/06-settings.png
-            adb shell input tap 540 700; sleep 4; adb exec-out screencap -p > shots/07-city.png
+            # tab: القرآن
+            adb shell input tap 648 2230; sleep 4; adb exec-out screencap -p > shots/02-quran.png
+            # surah row 2
+            adb shell input tap 540 675; sleep 5; adb exec-out screencap -p > shots/03-reader.png
+            # in-app back button
+            adb shell input tap 1000 294; sleep 3
+            # tab: الأذكار
+            adb shell input tap 430 2230; sleep 4; adb exec-out screencap -p > shots/04-adhkar.png
+            # first adhkar chapter
+            adb shell input tap 540 560; sleep 5; adb exec-out screencap -p > shots/05-chapter.png
+            adb shell input tap 1000 294; sleep 3
+            # tab: الإعدادات
+            adb shell input tap 166 2230; sleep 4; adb exec-out screencap -p > shots/06-settings.png
+            # city row
+            adb shell input tap 540 345; sleep 4; adb exec-out screencap -p > shots/07-city.png
             adb logcat -d > logcat.txt
             grep -i -E "FATAL|AndroidRuntime|dlopen|libnoor|slint" logcat.txt | tail -60 || true
 
