@@ -133,28 +133,7 @@ mod android {
         ACTIVITY.with(|c| c.set(activity));
     }
 
-    fn call(method: &str, signature: &str, voice_or_json: &str) {
-        let vm_ptr = JVM.with(|c| c.get());
-        let act_ptr = ACTIVITY.with(|c| c.get());
-        if vm_ptr.is_null() || act_ptr.is_null() {
-            return;
-        }
-        let Ok(vm) = (unsafe { jni::JavaVM::from_raw(vm_ptr.cast()) }) else { return };
-        let Ok(mut env) = vm.attach_current_thread() else { return };
-        let Ok(class) = env.find_class("com/waleed/noor/AdhanScheduler") else { return };
-        let Ok(text) = env.new_string(voice_or_json) else { return };
-        let activity = unsafe { jni::objects::JObject::from_raw(act_ptr.cast()) };
-        let _ = env.call_static_method(
-            class,
-            method,
-            signature,
-            &[
-                jni::objects::JValue::Object(&activity),
-                jni::objects::JValue::Object(&jni::objects::JObject::from(text)),
-            ],
-        );
-    }
-
+    /// The Activity object and a JNI env attached to this thread.
     fn activity_env() -> Option<(jni::JNIEnv<'static>, jni::objects::JObject<'static>)> {
         let vm_ptr = JVM.with(|c| c.get());
         let act_ptr = ACTIVITY.with(|c| c.get());
@@ -168,76 +147,72 @@ mod android {
         Some((env, activity))
     }
 
-
-    /// Ask for the location permission (the caller polls `loc_has_permission`).
-    pub fn loc_request() {
-        let Some((mut env, activity)) = activity_env() else { return };
-        if let Ok(class) = env.find_class("com/waleed/noor/Locator") {
-            let _ = env.call_static_method(
-                class,
-                "request",
-                "(Landroid/app/Activity;)V",
-                &[jni::objects::JValue::Object(&activity)],
-            );
-        }
-    }
-
-    pub fn loc_has_permission() -> bool {
-        let Some((mut env, activity)) = activity_env() else { return false };
-        let Ok(class) = env.find_class("com/waleed/noor/Locator") else { return false };
-        match env.call_static_method(
-            class,
-            "hasPermission",
-            "(Landroid/content/Context;)Z",
-            &[jni::objects::JValue::Object(&activity)],
+    /// Look a class up through the app's own ClassLoader.
+    ///
+    /// `FindClass` from a native thread uses the system loader and cannot see the
+    /// app's classes, which throws ClassNotFoundException and (left pending)
+    /// aborts the process. Going through Activity.getClassLoader() fixes both.
+    fn app_class(
+        env: &mut jni::JNIEnv<'static>,
+        activity: &jni::objects::JObject<'static>,
+        name: &str,
+    ) -> Option<jni::objects::JClass<'static>> {
+        let loader = match env.call_method(
+            activity,
+            "getClassLoader",
+            "()Ljava/lang/ClassLoader;",
+            &[],
         ) {
-            Ok(v) => v.z().unwrap_or(false),
-            Err(_) => false,
-        }
-    }
-
-    pub fn loc_start() {
-        let Some((mut env, activity)) = activity_env() else { return };
-        if let Ok(class) = env.find_class("com/waleed/noor/Locator") {
-            let _ = env.call_static_method(
-                class,
-                "start",
-                "(Landroid/content/Context;)V",
-                &[jni::objects::JValue::Object(&activity)],
-            );
-        }
-    }
-
-    /// "lat,lon" or "" when there is no fix.
-    pub fn loc_fix() -> String {
-        let Some((mut env, activity)) = activity_env() else { return String::new() };
-        let Ok(class) = env.find_class("com/waleed/noor/Locator") else { return String::new() };
-        let Ok(v) = env.call_static_method(
-            class,
-            "fix",
-            "(Landroid/content/Context;)Ljava/lang/String;",
-            &[jni::objects::JValue::Object(&activity)],
-        ) else {
-            return String::new();
+            Ok(v) => match v.l() {
+                Ok(o) if !o.is_null() => o,
+                _ => {
+                    let _ = env.exception_clear();
+                    return None;
+                }
+            },
+            Err(_) => {
+                let _ = env.exception_clear();
+                return None;
+            }
         };
-        let obj = v.l().map(|o| o.into_raw()).unwrap_or(std::ptr::null_mut());
-        if obj.is_null() {
-            return String::new();
+        let jname = match env.new_string(name) {
+            Ok(s) => s,
+            Err(_) => {
+                let _ = env.exception_clear();
+                return None;
+            }
+        };
+        let found = match env.call_method(
+            &loader,
+            "loadClass",
+            "(Ljava/lang/String;)Ljava/lang/Class;",
+            &[jni::objects::JValue::Object(&jni::objects::JObject::from(jname))],
+        ) {
+            Ok(v) => v.l().ok().filter(|o| !o.is_null()),
+            Err(_) => None,
+        };
+        if found.is_none() {
+            let _ = env.exception_clear();
         }
-        let js = unsafe { jni::objects::JString::from_raw(obj) };
-        env.get_string(&js).map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()
+        found.map(|o| jni::objects::JClass::from(o))
     }
 
-    pub fn loc_clear() {
+    fn call(method: &str, signature: &str, voice_or_json: &str) {
         let Some((mut env, activity)) = activity_env() else { return };
-        if let Ok(class) = env.find_class("com/waleed/noor/Locator") {
-            let _ = env.call_static_method(
-                class,
-                "clear",
-                "(Landroid/content/Context;)V",
-                &[jni::objects::JValue::Object(&activity)],
-            );
-        }
+        let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.AdhanScheduler") else {
+            return;
+        };
+        let Ok(text) = env.new_string(voice_or_json) else { return };
+        let _ = env.call_static_method(
+            class,
+            method,
+            signature,
+            &[
+                jni::objects::JValue::Object(&activity),
+                jni::objects::JValue::Object(&jni::objects::JObject::from(text)),
+            ],
+        );
+        let _ = env.exception_clear();
     }
 
     pub fn sync(json: &str) {
@@ -250,15 +225,10 @@ mod android {
 
     /// Buzz the phone for `ms` milliseconds (tasbih feedback).
     pub fn vibrate(ms: i64) {
-        let vm_ptr = JVM.with(|c| c.get());
-        let act_ptr = ACTIVITY.with(|c| c.get());
-        if vm_ptr.is_null() || act_ptr.is_null() {
+        let Some((mut env, activity)) = activity_env() else { return };
+        let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.Haptics") else {
             return;
-        }
-        let Ok(vm) = (unsafe { jni::JavaVM::from_raw(vm_ptr.cast()) }) else { return };
-        let Ok(mut env) = vm.attach_current_thread() else { return };
-        let Ok(class) = env.find_class("com/waleed/noor/Haptics") else { return };
-        let activity = unsafe { jni::objects::JObject::from_raw(act_ptr.cast()) };
+        };
         let _ = env.call_static_method(
             class,
             "vibrate",
@@ -268,6 +238,96 @@ mod android {
                 jni::objects::JValue::Long(ms),
             ],
         );
+        let _ = env.exception_clear();
+    }
+
+    /// Ask for the location permission (the caller polls `loc_has_permission`).
+    pub fn loc_request() {
+        let Some((mut env, activity)) = activity_env() else { return };
+        let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.Locator") else {
+            return;
+        };
+        let _ = env.call_static_method(
+            class,
+            "request",
+            "(Landroid/app/Activity;)V",
+            &[jni::objects::JValue::Object(&activity)],
+        );
+        let _ = env.exception_clear();
+    }
+
+    pub fn loc_has_permission() -> bool {
+        let Some((mut env, activity)) = activity_env() else { return false };
+        let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.Locator") else {
+            return false;
+        };
+        let out = match env.call_static_method(
+            class,
+            "hasPermission",
+            "(Landroid/content/Context;)Z",
+            &[jni::objects::JValue::Object(&activity)],
+        ) {
+            Ok(v) => v.z().unwrap_or(false),
+            Err(_) => false,
+        };
+        let _ = env.exception_clear();
+        out
+    }
+
+    pub fn loc_start() {
+        let Some((mut env, activity)) = activity_env() else { return };
+        let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.Locator") else {
+            return;
+        };
+        let _ = env.call_static_method(
+            class,
+            "start",
+            "(Landroid/content/Context;)V",
+            &[jni::objects::JValue::Object(&activity)],
+        );
+        let _ = env.exception_clear();
+    }
+
+    /// "lat,lon" or "" when there is no fix.
+    pub fn loc_fix() -> String {
+        let Some((mut env, activity)) = activity_env() else { return String::new() };
+        let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.Locator") else {
+            return String::new();
+        };
+        let value = match env.call_static_method(
+            class,
+            "fix",
+            "(Landroid/content/Context;)Ljava/lang/String;",
+            &[jni::objects::JValue::Object(&activity)],
+        ) {
+            Ok(v) => v.l().ok().filter(|o| !o.is_null()),
+            Err(_) => None,
+        };
+        let Some(obj) = value else {
+            let _ = env.exception_clear();
+            return String::new();
+        };
+        let js = jni::objects::JString::from(obj);
+        let out = env
+            .get_string(&js)
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let _ = env.exception_clear();
+        out
+    }
+
+    pub fn loc_clear() {
+        let Some((mut env, activity)) = activity_env() else { return };
+        let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.Locator") else {
+            return;
+        };
+        let _ = env.call_static_method(
+            class,
+            "clear",
+            "(Landroid/content/Context;)V",
+            &[jni::objects::JValue::Object(&activity)],
+        );
+        let _ = env.exception_clear();
     }
 }
 
