@@ -2053,17 +2053,15 @@ export component App inherits Window {
                 }
             }
             // كارت الذكر الحالي في منتصف الشاشة
-            Rectangle {
+            dhikr-page-box := Rectangle {
                 clip: true;
-                dhikr-page := Flickable {
-                    viewport-width: self.width;
-                    viewport-height: self.height;
+                Flickable {
                     content-width: self.width;
-                    content-height: max(self.viewport-height, dhikr-card.height + 24px);
+                    content-height: max(dhikr-page-box.height, dhikr-card.height + 24px);
                     if root.dhikr-has: dhikr-card := Rectangle {
                         x: 14px;
-                        y: max(12px, (dhikr-page.viewport-height - self.height) / 2);
-                        width: dhikr-page.viewport-width - 28px;
+                        y: max(12px, (dhikr-page-box.height - self.height) / 2);
+                        width: dhikr-page-box.width - 28px;
                         height: card-col.preferred-height;
                         border-radius: 18px;
                         // الكارت كله يبقى أخضر فاتح لما يوصل للعدد
