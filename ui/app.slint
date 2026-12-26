@@ -2600,8 +2600,8 @@ export component App inherits Window {
                     }
                     // علامة القبلة: جامع عند راس السهم
                     IconMosque {
-                        x: root.qibla-tip-x - 14px;
-                        y: root.qibla-tip-y - 14px;
+                        x: (root.qibla-tip-x - 14) * 1px;
+                        y: (root.qibla-tip-y - 14) * 1px;
                         sz: 28px;
                         tint: T.gold;
                     }
