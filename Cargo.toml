@@ -33,7 +33,9 @@ slint = { version = "1.19", features = ["renderer-winit-femtovg"] }
 
 [profile.wasm-release]
 inherits = "release"
-panic = "unwind"
+panic = "abort"
+# wasm-bindgen needs the target_features section, and strip removes it
+strip = false
 
 [profile.release]
 opt-level = "z"
