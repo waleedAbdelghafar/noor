@@ -316,9 +316,14 @@ component HomeView inherits Rectangle {
     in property <string> resume-title;
     in property <[CatRow]> quick;
     in property <string> calc-note;
+    in property <bool> update-on;
+    in property <string> update-text;
+    in property <string> update-msg;
     callback resume();
     callback quick-open(int);
     callback open-qibla();
+    callback install-update();
+    callback skip-update();
     callback install-update();
     callback skip-update();
 
@@ -1978,6 +1983,11 @@ export component App inherits Window {
                 resume-title: root.resume-title;
                 quick: root.quick;
                 calc-note: root.calc-note;
+                update-on: root.update-on;
+                update-text: root.update-text;
+                update-msg: root.update-msg;
+                install-update() => { root.install-update(); }
+                skip-update() => { root.skip-update(); }
                 resume() => { root.resume(); }
                 open-qibla() => { root.open-qibla(); }
                 quick-open(idx) => { root.quick-open(idx); }
