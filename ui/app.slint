@@ -529,28 +529,30 @@ component FeatCard inherits Rectangle {
     in property <length> card-w: 160px;
     callback clicked();
     width: root.card-w;
-    height: 118px;
+    height: 106px;
     border-radius: 18px;
     background: T.card;
     border-width: 1px;
     border-color: T.line;
     clip: true;
     VerticalLayout {
-        padding: 12px;
-        spacing: 5px;
-        alignment: start;
-        Rectangle {
-            width: 38px;
-            height: 38px;
-            border-radius: 19px;
-            background: T.green-soft;
-            if root.icon == 1: IconSun { x: 7px; y: 7px; sz: 24px; tint: T.green; }
-            if root.icon == 2: IconMoon { x: 7px; y: 7px; sz: 24px; tint: T.green; }
-            if root.icon == 3: IconMoon { x: 7px; y: 7px; sz: 24px; tint: T.green; }
-            if root.icon == 4: IconDawn { x: 7px; y: 7px; sz: 24px; tint: T.green; }
-            if root.icon == 5: IconMosque { x: 7px; y: 7px; sz: 24px; tint: T.green; }
-            if root.icon == 6: IconCalm { x: 7px; y: 7px; sz: 24px; tint: T.green; }
-            if root.icon == 0: IconBook { x: 7px; y: 7px; sz: 24px; tint: T.green; }
+        padding: 11px;
+        spacing: 4px;
+        HorizontalLayout {
+            alignment: end;
+            Rectangle {
+                width: 36px;
+                height: 36px;
+                border-radius: 18px;
+                background: T.green-soft;
+                if root.icon == 1: IconSun { x: 6px; y: 6px; sz: 24px; tint: T.green; }
+                if root.icon == 2: IconMoon { x: 6px; y: 6px; sz: 24px; tint: T.green; }
+                if root.icon == 3: IconMoon { x: 6px; y: 6px; sz: 24px; tint: T.green; }
+                if root.icon == 4: IconDawn { x: 6px; y: 6px; sz: 24px; tint: T.green; }
+                if root.icon == 5: IconMosque { x: 6px; y: 6px; sz: 24px; tint: T.green; }
+                if root.icon == 6: IconCalm { x: 6px; y: 6px; sz: 24px; tint: T.green; }
+                if root.icon == 0: IconBook { x: 6px; y: 6px; sz: 24px; tint: T.green; }
+            }
         }
         Text {
             text: root.name;
