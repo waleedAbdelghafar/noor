@@ -31,6 +31,7 @@ export struct PrayerRow { name: string, time: string, active: bool }
 export struct SurahRow { n: int, num: string, name: string, meta: string }
 export struct AyahRow { text: string, centered: bool, num: int, marked: bool }
 export struct CatRow { idx: int, name: string, meta: string, icon: int }
+export struct CatPair { a-name: string, a-meta: string, a-icon: int, a-idx: int, b-name: string, b-meta: string, b-icon: int, b-idx: int, has-b: bool }
 export struct FeatRow { idx: int, name: string, meta: string, icon: int }
 export struct FavRow { text: string, source: string, chapter: int }
 export struct TickRow { x: float, y: float, big: bool }
@@ -656,6 +657,7 @@ component FeatCard inherits Rectangle {
 // ---------------------------------------------------------------- الأذكار
 component AdhkarView inherits Rectangle {
     in property <[CatRow]> cats;
+    in property <[CatPair]> pairs;
     in property <[FeatRow]> feats;
     in property <string> fav-count;
     callback open-favs();
@@ -749,76 +751,30 @@ component AdhkarView inherits Rectangle {
             TouchArea { clicked => { root.open-favs(); } }
         }
 
-        // شبكة أبواب الأذكار
-        GridLayout {
-            spacing: 10px;
-            padding-left: 16px;
-            padding-right: 16px;
-            padding-bottom: 10px;
-            Row {
-                for f in 2: FeatCard {
-                    card-w: (root.width - 52px) / 2;
-                    name: root.feats[f].name;
-                    meta: root.feats[f].meta;
-                    icon: root.feats[f].icon;
-                    clicked => { root.open-cat(root.feats[f].idx); }
-                }
-            }
-            Row {
-                for f in 2: FeatCard {
-                    card-w: (root.width - 52px) / 2;
-                    name: root.feats[f + 2].name;
-                    meta: root.feats[f + 2].meta;
-                    icon: root.feats[f + 2].icon;
-                    clicked => { root.open-cat(root.feats[f + 2].idx); }
-                }
-            }
-            Row {
-                for f in 2: FeatCard {
-                    card-w: (root.width - 52px) / 2;
-                    name: root.feats[f + 4].name;
-                    meta: root.feats[f + 4].meta;
-                    icon: root.feats[f + 4].icon;
-                    clicked => { root.open-cat(root.feats[f + 4].idx); }
-                }
-            }
-        }
+        // كل باب في كارت بأيقونته، اتنين في كل صف
         ListView {
-            for c[i] in root.cats: Rectangle {
-                height: 60px;
+            for p in root.pairs: Rectangle {
+                height: 116px;
                 HorizontalLayout {
-                    alignment: space-between;
-                    padding-left: 18px;
-                    padding-right: 18px;
+                    alignment: start;
+                    padding-left: 16px;
+                    padding-right: 16px;
                     spacing: 10px;
-                    Text {
-                        text: "‹";
-                        font-family: T.ui;
-                        font-size: 18px;
-                        color: T.dim;
-                        vertical-alignment: center;
+                    FeatCard {
+                        card-w: (root.width - 42px) / 2;
+                        name: p.a-name;
+                        meta: p.a-meta;
+                        icon: p.a-icon;
+                        clicked => { root.open-cat(p.a-idx); }
                     }
-                    VerticalLayout {
-                        alignment: center;
-                        spacing: 1px;
-                        Text {
-                            text: c.name;
-                            font-family: T.ui;
-                            font-size: 15px;
-                            font-weight: 700;
-                            color: T.text;
-                            horizontal-alignment: right;
-                        }
-                        Text {
-                            text: c.meta;
-                            font-family: T.ui;
-                            font-size: 11px;
-                            color: T.dim;
-                            horizontal-alignment: right;
-                        }
+                    if p.has-b: FeatCard {
+                        card-w: (root.width - 42px) / 2;
+                        name: p.b-name;
+                        meta: p.b-meta;
+                        icon: p.b-icon;
+                        clicked => { root.open-cat(p.b-idx); }
                     }
                 }
-                TouchArea { clicked => { root.open-cat(c.idx); } }
             }
         }
     }
@@ -1800,6 +1756,7 @@ export component App inherits Window {
             }
             if root.tab == 2: AdhkarView {
                 cats: root.cats;
+                pairs: root.cat-pairs;
                 feats: root.feats;
                 fav-count: root.fav-count;
                 open-favs() => { root.open-favs(); }

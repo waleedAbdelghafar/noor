@@ -3,7 +3,7 @@
 use crate::{
     adhan, data, hijri, places, prayer, tasbih,
     settings::{self, Settings},
-    App, AyahRow, CatRow, DhikrRow, FavRow, FeatRow, PrayerRow, SurahRow, TabRow, TickRow,
+    App, AyahRow, CatPair, CatRow, DhikrRow, FavRow, FeatRow, PrayerRow, SurahRow, TabRow, TickRow,
 };
 use chrono::{Datelike, Offset, TimeZone, Timelike};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
@@ -180,6 +180,27 @@ impl Core {
         }
     }
 
+}
+
+/// يجمع أبواب الأذكار في صفوف من اتنين لكروت الشبكة
+fn make_pairs(rows: &[CatRow]) -> Vec<CatPair> {
+    rows.chunks(2)
+        .map(|c| {
+            let a = &c[0];
+            let b = c.get(1);
+            CatPair {
+                a_name: a.name.clone(),
+                a_meta: a.meta.clone(),
+                a_icon: a.icon,
+                a_idx: a.idx,
+                b_name: b.map(|x| x.name.clone()).unwrap_or_default(),
+                b_meta: b.map(|x| x.meta.clone()).unwrap_or_default(),
+                b_icon: b.map(|x| x.icon).unwrap_or(0),
+                b_idx: b.map(|x| x.idx).unwrap_or(-1),
+                has_b: b.is_some(),
+            }
+        })
+        .collect()
 }
 
 /// أيقونة الباب حسب اسمه
@@ -640,6 +661,7 @@ fn filter_cats(ui: &App, core: &Rc<RefCell<Core>>, text: &str) {
     } else {
         c.cat_rows.iter().filter(|r| r.name.contains(q)).cloned().collect()
     };
+    ui.set_cat_pairs(ModelRc::from(Rc::new(VecModel::from(make_pairs(&rows)))));
     ui.set_cats(ModelRc::from(Rc::new(VecModel::from(rows))));
 }
 
@@ -727,6 +749,9 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
         ];
         ui.set_tabs(ModelRc::from(Rc::new(VecModel::from(tabs))));
         ui.set_surahs(ModelRc::from(Rc::new(VecModel::from(c.surah_rows.clone()))));
+        ui.set_cat_pairs(ModelRc::from(Rc::new(VecModel::from(make_pairs(
+            &c.cat_rows,
+        )))));
         ui.set_cats(ModelRc::from(Rc::new(VecModel::from(c.cat_rows.clone()))));
     ui.set_feats(ModelRc::from(Rc::new(VecModel::from(c.feat_rows.clone()))));
     let ticks: Vec<TickRow> = (0..36)
