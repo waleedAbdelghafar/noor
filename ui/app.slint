@@ -626,6 +626,35 @@ component Chip inherits Rectangle {
     TouchArea { clicked => { root.clicked(); } }
 }
 
+component NumChip inherits Chip {
+    width: 58px;
+}
+
+// نفس حجم كل الأزرار: يُملأ عرض الخانة في الشبكة، والنص في الوسط ويلتف لو طال
+component Tile inherits Rectangle {
+    in property <string> label;
+    in property <bool> active;
+    callback clicked();
+    height: 56px;
+    border-radius: 16px;
+    background: root.active ? T.green : T.card;
+    border-width: root.active ? 0px : 1px;
+    border-color: T.line;
+    lbl2 := Text {
+        text: root.label;
+        font-family: T.ui;
+        font-size: 15px;
+        font-weight: 600;
+        color: root.active ? #FFFFFF : T.text;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        wrap: word-wrap;
+        width: parent.width - 14px;
+        height: parent.height;
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
 component TasbihView inherits Rectangle {
     in property <string> dhikr-label;
     in property <int> count;
@@ -775,7 +804,7 @@ component TasbihView inherits Rectangle {
                                 }
                                 TouchArea { clicked => { root.open-goal(); } }
                             }
-                            for g[i] in root.goals: Chip {
+                            for g[i] in root.goals: NumChip {
                                 label: "\{g}";
                                 active: root.goal == g;
                                 clicked => { root.pick-goal(i); }
@@ -815,28 +844,28 @@ component TasbihView inherits Rectangle {
                 GridLayout {
                     spacing: 8px;
                     Row {
-                        for d in 2: Chip {
+                        for d in 2: Tile {
                             label: root.dhikrs[7 - d];
                             active: root.dhikr-idx == 7 - d;
                             clicked => { root.pick-dhikr(7 - d); }
                         }
                     }
                     Row {
-                        for d in 2: Chip {
+                        for d in 2: Tile {
                             label: root.dhikrs[5 - d];
                             active: root.dhikr-idx == 5 - d;
                             clicked => { root.pick-dhikr(5 - d); }
                         }
                     }
                     Row {
-                        for d in 2: Chip {
+                        for d in 2: Tile {
                             label: root.dhikrs[3 - d];
                             active: root.dhikr-idx == 3 - d;
                             clicked => { root.pick-dhikr(3 - d); }
                         }
                     }
                     Row {
-                        for d in 2: Chip {
+                        for d in 2: Tile {
                             label: root.dhikrs[1 - d];
                             active: root.dhikr-idx == 1 - d;
                             clicked => { root.pick-dhikr(1 - d); }
@@ -847,7 +876,7 @@ component TasbihView inherits Rectangle {
                 HorizontalLayout {
                     spacing: 8px;
                     alignment: end;
-                    for t in 5: Chip {
+                    for t in 5: NumChip {
                         label: "\{root.targets[4 - t]}";
                         active: root.target == root.targets[4 - t];
                         clicked => { root.pick-target(4 - t); }
