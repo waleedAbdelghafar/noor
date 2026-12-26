@@ -84,6 +84,7 @@ pub struct Core {
     pub chapter: usize,
     pub times: prayer::Times,
     pub last_plan: String,
+    pub voice_prayer: usize,
 }
 
 impl Core {
@@ -140,6 +141,7 @@ impl Core {
             chapter: 0,
             times: prayer::Times::default(),
             last_plan: String::new(),
+            voice_prayer: 0,
         }
     }
 
@@ -249,6 +251,32 @@ fn refresh_home(ui: &App, core: &Rc<RefCell<Core>>) {
     }
 }
 
+fn push_adhan(ui: &App, core: &Rc<RefCell<Core>>) {
+    let c = core.borrow();
+    let on: Vec<bool> = (0..5)
+        .map(|i| c.settings.adhan_on.get(i).copied().unwrap_or(false))
+        .collect();
+    let labels: Vec<SharedString> = (0..5)
+        .map(|i| {
+            let id = c
+                .settings
+                .adhan_voice
+                .get(i)
+                .cloned()
+                .unwrap_or_else(|| "adhan_1".to_string());
+            SharedString::from(adhan::voice_label(&id))
+        })
+        .collect();
+    let enabled = on.iter().filter(|v| **v).count();
+    ui.set_adhan_on(ModelRc::from(Rc::new(VecModel::from(on))));
+    ui.set_adhan_labels(ModelRc::from(Rc::new(VecModel::from(labels))));
+    ui.set_adhan_summary(SharedString::from(if enabled == 0 {
+        "مقفول".to_string()
+    } else {
+        format!("{} صلوات", ar(enabled.to_string()))
+    }));
+}
+
 fn open_surah(ui: &App, core: &Rc<RefCell<Core>>, n: u32) {
     let mut c = core.borrow_mut();
     let n = n.clamp(1, 114);
@@ -267,8 +295,18 @@ fn open_surah(ui: &App, core: &Rc<RefCell<Core>>, n: u32) {
         .unwrap_or_default();
     let mut rows: Vec<AyahRow> = Vec::with_capacity(ayahs.len() + 1);
     if n != 1 && n != 9 {
-        rows.push(AyahRow { text: basmala.clone().into(), centered: true });
+        rows.push(AyahRow {
+            text: basmala.clone().into(),
+            centered: true,
+            num: 0,
+            marked: false,
+        });
     }
+    let marked_ayah = if c.settings.last_surah == n {
+        c.settings.last_ayah.max(1)
+    } else {
+        0
+    };
     for (i, t) in ayahs.iter().enumerate() {
         let mut text = t.clone();
         if i == 0 && n != 1 && n != 9 {
@@ -276,9 +314,12 @@ fn open_surah(ui: &App, core: &Rc<RefCell<Core>>, n: u32) {
                 text = rest.trim_start().to_string();
             }
         }
+        let num = (i + 1) as i32;
         rows.push(AyahRow {
-            text: format!("{} ﴿{}﴾", text, ar((i + 1).to_string())).into(),
+            text: format!("{} ﴿{}﴾", text, ar(num.to_string())).into(),
             centered: false,
+            num,
+            marked: num as u32 == marked_ayah,
         });
     }
     ui.set_ayahs(ModelRc::from(Rc::new(VecModel::from(rows))));
@@ -290,9 +331,11 @@ fn open_surah(ui: &App, core: &Rc<RefCell<Core>>, n: u32) {
         surah.tname
     )));
     ui.set_reader_open(true);
-    c.settings.last_surah = n;
-    c.settings.last_ayah = 1;
-    c.settings.save(&c.dir);
+    if c.settings.last_surah != n {
+        c.settings.last_surah = n;
+        c.settings.last_ayah = 1;
+        c.settings.save(&c.dir);
+    }
 }
 
 fn open_chapter(ui: &App, core: &Rc<RefCell<Core>>, idx: usize) {
@@ -478,8 +521,21 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
         ui.set_font_label(SharedString::from(ar(c.settings.quran_font_size.to_string())));
         ui.set_hijri_adj_label(SharedString::from(ar(c.settings.hijri_adjust.to_string())));
         ui.set_version(SharedString::from(env!("CARGO_PKG_VERSION")));
+        ui.set_adhan_prayers(ModelRc::from(Rc::new(VecModel::from(
+            ["الفجر", "الظهر", "العصر", "المغرب", "العشاء"]
+                .iter()
+                .map(|n| SharedString::from(*n))
+                .collect::<Vec<_>>(),
+        ))));
+        ui.set_voice_list(ModelRc::from(Rc::new(VecModel::from(
+            adhan::VOICES
+                .iter()
+                .map(|(_, l)| SharedString::from(*l))
+                .collect::<Vec<_>>(),
+        ))));
     }
 
+    push_adhan(ui, &core);
     refresh_home(ui, &core);
 
     {
@@ -792,6 +848,116 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
         });
     }
 
+
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_open_adhan(move || {
+            if let Some(ui) = weak.upgrade() {
+                push_adhan(&ui, &core);
+                ui.set_voice_level(0);
+                ui.set_adhan_open(true);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_close_adhan(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_adhan_open(false);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_toggle_adhan(move |i| {
+            if let Some(ui) = weak.upgrade() {
+                {
+                    let mut c = core.borrow_mut();
+                    let idx = i.max(0) as usize;
+                    if let Some(slot) = c.settings.adhan_on.get_mut(idx) {
+                        *slot = !*slot;
+                    }
+                    c.settings.save(&c.dir);
+                }
+                push_adhan(&ui, &core);
+                refresh_home(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_open_voices(move |i| {
+            if let Some(ui) = weak.upgrade() {
+                let idx = i.max(0) as usize;
+                {
+                    let mut c = core.borrow_mut();
+                    c.voice_prayer = idx;
+                }
+                let name = ["الفجر", "الظهر", "العصر", "المغرب", "العشاء"]
+                    .get(idx)
+                    .copied()
+                    .unwrap_or("الصلاة");
+                ui.set_voice_title(SharedString::from(name));
+                ui.set_voice_level(1);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_voice_back(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_voice_level(0);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_pick_voice(move |i| {
+            if let Some(ui) = weak.upgrade() {
+                let voice = {
+                    let mut c = core.borrow_mut();
+                    let idx = i.max(0) as usize;
+                    let picked = adhan::VOICES
+                        .get(idx)
+                        .map(|(id, _)| id.to_string())
+                        .unwrap_or_else(|| "adhan_1".to_string());
+                    let p = c.voice_prayer.min(4);
+                    if let Some(slot) = c.settings.adhan_voice.get_mut(p) {
+                        *slot = picked.clone();
+                    }
+                    c.settings.save(&c.dir);
+                    picked
+                };
+                adhan::preview(&voice);
+                push_adhan(&ui, &core);
+                refresh_home(&ui, &core);
+                ui.set_voice_level(0);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_mark_ayah(move |num| {
+            if let Some(ui) = weak.upgrade() {
+                let surah = {
+                    let mut c = core.borrow_mut();
+                    if num > 0 {
+                        c.settings.last_ayah = num as u32;
+                        c.settings.save(&c.dir);
+                    }
+                    c.settings.last_surah
+                };
+                open_surah(&ui, &core, surah);
+                refresh_home(&ui, &core);
+            }
+        });
+    }
     core
 }
 

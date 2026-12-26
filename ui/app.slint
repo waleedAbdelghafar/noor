@@ -27,7 +27,7 @@ export global T {
 
 export struct PrayerRow { name: string, time: string, active: bool }
 export struct SurahRow { n: int, num: string, name: string, meta: string }
-export struct AyahRow { text: string, centered: bool }
+export struct AyahRow { text: string, centered: bool, num: int, marked: bool }
 export struct CatRow { idx: int, name: string, meta: string }
 export struct DhikrRow { text: string, repeat: string, progress: string, complete: bool }
 export struct TabRow { idx: int, label: string }
@@ -638,6 +638,12 @@ component SettingsView inherits Rectangle {
                             clicked => { root.open-method(); }
                         }
                         Rectangle { height: 1px; background: T.line; }
+                        SettingsRow {
+                            label: "الأذان";
+                            value: root.adhan-summary;
+                            clicked => { root.open-adhan(); }
+                        }
+                        Rectangle { height: 1px; background: T.line; }
                         Rectangle {
                             height: 56px;
                             HorizontalLayout {
@@ -834,6 +840,14 @@ export component App inherits Window {
     in-out property <string> hijri-adj-label: "0";
     in-out property <string> font-label: "26";
     in-out property <string> version: "0.1.0";
+    in-out property <string> adhan-summary: "";
+    in-out property <bool> adhan-open: false;
+    in-out property <[string]> adhan-prayers: [];
+    in-out property <[string]> adhan-labels: [];
+    in-out property <[bool]> adhan-on: [];
+    in-out property <int> voice-level: 0;
+    in-out property <[string]> voice-list: [];
+    in-out property <string> voice-title: "";
 
     callback go-tab(int);
     callback open-surah(int);
@@ -850,6 +864,13 @@ export component App inherits Window {
     callback filter-places(string);
     callback pick-place(int);
     callback picker-back();
+    callback open-adhan();
+    callback close-adhan();
+    callback toggle-adhan(int);
+    callback open-voices(int);
+    callback pick-voice(int);
+    callback voice-back();
+    callback mark-ayah(int);
     callback open-method();
     callback close-method();
     callback pick-method(int);
@@ -996,6 +1017,17 @@ export component App inherits Window {
                         color: T.text;
                         wrap: word-wrap;
                         horizontal-alignment: a.centered ? center : right;
+                    }
+                    if a.marked: Rectangle {
+                        x: parent.width - 8px;
+                        y: 13px;
+                        width: 4px;
+                        height: body.preferred-height;
+                        border-radius: 2px;
+                        background: T.gold;
+                    }
+                    TouchArea {
+                        clicked => { if a.num > 0 { root.mark-ayah(a.num); } }
                     }
                 }
             }
@@ -1231,6 +1263,120 @@ export component App inherits Window {
                             }
                         }
                         TouchArea { clicked => { root.pick-place(i); } }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---------------- الأذان ----------------
+    if root.adhan-open: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        background: #00000066;
+        TouchArea { clicked => { root.close-adhan(); } }
+        Rectangle {
+            y: root.height - 620px;
+            width: root.width;
+            height: 620px;
+            border-radius: 26px;
+            background: T.card;
+            VerticalLayout {
+                padding-top: 14px;
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-bottom: 12px;
+                spacing: 10px;
+                Rectangle {
+                    height: 4px;
+                    width: 44px;
+                    border-radius: 2px;
+                    background: T.line;
+                }
+                HorizontalLayout {
+                    alignment: space-between;
+                    spacing: 8px;
+                    Text {
+                        text: root.voice-level == 1 ? "اختر الصوت" : "لكل صلاة صوتها";
+                        font-family: T.ui;
+                        font-size: 11px;
+                        color: T.dim;
+                        vertical-alignment: center;
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Text {
+                            text: root.voice-level == 1 ? root.voice-title : "الأذان";
+                            font-family: T.ui;
+                            font-size: 17px;
+                            font-weight: 700;
+                            color: T.text;
+                            vertical-alignment: center;
+                            horizontal-alignment: right;
+                        }
+                        if root.voice-level == 1: RoundButton {
+                            label: "→";
+                            clicked => { root.voice-back(); }
+                        }
+                    }
+                }
+                if root.voice-level == 0: ListView {
+                    for p[i] in root.adhan-prayers: Rectangle {
+                        height: 62px;
+                        HorizontalLayout {
+                            alignment: space-between;
+                            spacing: 8px;
+                            Rectangle {
+                                width: 48px;
+                                height: 28px;
+                                border-radius: 14px;
+                                background: root.adhan-on[i] ? T.green : T.line;
+                                Rectangle {
+                                    x: root.adhan-on[i] ? 22px : 2px;
+                                    y: 2px;
+                                    width: 24px;
+                                    height: 24px;
+                                    border-radius: 12px;
+                                    background: #FFFFFF;
+                                    animate x { duration: 140ms; }
+                                }
+                                TouchArea { clicked => { root.toggle-adhan(i); } }
+                            }
+                            Text {
+                                text: root.adhan-labels[i] + " ‹";
+                                font-family: T.ui;
+                                font-size: 13px;
+                                color: T.green;
+                                vertical-alignment: center;
+                                horizontal-alignment: left;
+                            }
+                            Text {
+                                text: p;
+                                font-family: T.ui;
+                                font-size: 16px;
+                                font-weight: 700;
+                                color: T.text;
+                                vertical-alignment: center;
+                                horizontal-alignment: right;
+                            }
+                        }
+                        TouchArea { clicked => { root.open-voices(i); } }
+                    }
+                }
+                if root.voice-level == 1: ListView {
+                    for v[i] in root.voice-list: Rectangle {
+                        height: 54px;
+                        Text {
+                            text: v;
+                            font-family: T.ui;
+                            font-size: 15px;
+                            color: T.text;
+                            vertical-alignment: center;
+                            horizontal-alignment: right;
+                        }
+                        TouchArea { clicked => { root.pick-voice(i); } }
                     }
                 }
             }
