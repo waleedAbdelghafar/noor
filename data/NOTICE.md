@@ -29,7 +29,16 @@
 كلها من Wikimedia Commons، محوّلة إلى MP3 (أحادية، ٤٨ كيلوبت) ومقطوعة على ٣:٣٠ دقيقة كحد أقصى:
 
 1. adhan_1 — «Adhan, Great Mosque of Mecca (Jan 21, 2013)» — Seyfula Islam — CC BY 3.0
-2. adhan_2 — «Maghrib Adhan at the Masjid al Haram, Mecca (25 Feb 2012)» — 3omar Faruq — CC BY 3.0
+2. adhan_nabawi — «سامي ديولي» from the collection «Azaan of World Mosques»
+   (archive.org item `azaan-of-world-mosques-english`,
+   https://archive.org/details/azaan-of-world-mosques-english), published by
+   www.alqurantranslation.com under the Creative Commons Public Domain Mark 1.0
+   (https://creativecommons.org/publicdomain/mark/1.0/). The reciter, سامي ديولي,
+   is a muezzin of المسجد النبوي. The recording is his adhan; the file itself does
+   not state where it was recorded.
+   Cut: leading 3.1 s of silence removed; 3:38 remains.
+   (The previous «الحرم المكي — المغرب» recording was removed so the list carries
+   one Makkah entry only.)
 3. adhan_3 — «Adhan in Shalqar mosque» — Esetok — CC BY-SA 4.0
 4. adhan_4 — «Call to prayer by Sabah Fakhry» — Public domain
 5. adhan_5 — «Islamic call to worship» — Mahfoudou — CC BY-SA 4.0
@@ -44,13 +53,13 @@
    `20230209_20230209_1744` (https://archive.org/details/20230209_20230209_1744).
    No licence is declared on the item; community upload in the audio_islamic
    collection. Included on the app owner's decision.
-   Cut: the spoken intro removed (starts at 0:12.95); 2:24 remains.
+   Cut: the spoken intro removed (starts at 0:12.95); 2:56 remains.
 10. adhan_sohagy — «محمد عبد الرؤف السوهاجى — إبتهال و آذان فجر … مسجد النور بالعباسية»
     — archive.org item `12-1-2016_797` (https://archive.org/details/12-1-2016_797),
     uploaded by أحمد نصار. No licence is declared on the item; community upload.
     Included on the app owner's decision.
     Cut: the item is an ibtihal followed by the adhan; the audio keeps the part after
-    the longest pause (07:03.8 to the end); 8:30 remains. The cut point is
+    the longest pause (07:03.8 to the end); 8:34 remains. The cut point is
     approximate and can be moved.
 
 Note: items 8-10 are hosted on archive.org without a stated licence. archive.org
