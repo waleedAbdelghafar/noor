@@ -37,6 +37,7 @@ package = "com.waleed.noor"
 apk_name = "noor"
 build_targets = ["aarch64-linux-android", "x86_64-linux-android"]
 resources = "android/res"
+include_cplusplus_shared = true
 strip = "strip"
 
 [package.metadata.android.sdk]
