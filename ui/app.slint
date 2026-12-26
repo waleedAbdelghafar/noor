@@ -869,6 +869,27 @@ component AdhkarView inherits Rectangle {
             TouchArea { clicked => { root.open-favs(); } }
         }
 
+        // أسماء الله الحسنى والأربعون النووية
+        HorizontalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-bottom: 10px;
+            spacing: 10px;
+            FeatCard {
+                card-w: (root.width - 42px) / 2;
+                name: "أسماء الله الحسنى";
+                meta: "٩٩ اسمًا";
+                icon: 16;
+                clicked => { root.open-names(); }
+            }
+            FeatCard {
+                card-w: (root.width - 42px) / 2;
+                name: "الأربعون النووية";
+                meta: "٤٢ حديثًا";
+                icon: 6;
+                clicked => { root.open-nawawi(); }
+            }
+        }
         // كل باب في كارت بأيقونته، اتنين في كل صف
         ListView {
             for p in root.pairs: Rectangle {
@@ -1686,6 +1707,10 @@ export component App inherits Window {
     callback close-favs();
     callback open-fav(int);
     callback unfav(int);
+    callback open-names();
+    callback close-names();
+    callback open-nawawi();
+    callback close-nawawi();
     callback close-qibla();
 
     // الرئيسية
@@ -1870,6 +1895,8 @@ export component App inherits Window {
                 fav-count: root.fav-count;
                 open-favs() => { root.open-favs(); }
                 unfav(i) => { root.unfav(i); }
+                open-names() => { root.open-names(); }
+                open-nawawi() => { root.open-nawawi(); }
                 open-cat(idx) => { root.open-cat(idx); }
                 filter-cats(t) => { root.filter-cats(t); }
             }
