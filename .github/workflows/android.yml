@@ -5,49 +5,77 @@ on:
     branches: [main]
   workflow_dispatch:
 
+env:
+  NDK_VERSION: "27.2.12479018"
+
 jobs:
   apk:
+    name: APK (arm64)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Rust Android targets
-        run: rustup target add aarch64-linux-android x86_64-linux-android
+      - name: Install Rust Android target
+        run: rustup target add aarch64-linux-android
 
       - uses: Swatinem/rust-cache@v2
         with:
-          key: android
+          key: arm64
 
       - uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools platforms;android-34 build-tools;34.0.0 ndk;27.2.12479018"
+          packages: "platform-tools platforms;android-34 build-tools;34.0.0 ndk;${{ env.NDK_VERSION }}"
 
       - name: Install cargo-apk2
         run: cargo install cargo-apk2 --locked
 
       - name: Build APK
         env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.2.12479018
-          ANDROID_NDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.2.12479018
+          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ env.NDK_VERSION }}
+          ANDROID_NDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ env.NDK_VERSION }}
         run: |
           cargo apk2 build --lib --release --target aarch64-linux-android
-          ls -la target/release/apk/ || true
+          find target -name "*.apk" -type f | tee apks.txt
+          mkdir -p out
+          i=0; while read -r f; do i=$((i+1)); cp "$f" "out/noor-arm64.apk"; done < apks.txt
+          ls -la out/
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: noor-apk
-          path: target/release/apk/*.apk
+          path: out/*.apk
           if-no-files-found: error
 
   screenshots:
-    needs: apk
+    name: Screenshots (emulator)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+
+      - name: Install Rust Android target
+        run: rustup target add x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
         with:
-          name: noor-apk
-          path: apk
+          key: x86_64
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-34 build-tools;34.0.0 ndk;${{ env.NDK_VERSION }}"
+
+      - name: Install cargo-apk2
+        run: cargo install cargo-apk2 --locked
+
+      - name: Build APK for the emulator
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ env.NDK_VERSION }}
+          ANDROID_NDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ env.NDK_VERSION }}
+        run: |
+          cargo apk2 build --lib --release --target x86_64-linux-android
+          mkdir -p out
+          f=$(find target -name "*.apk" -type f | head -1); echo "apk: $f"; cp "$f" out/noor-x86_64.apk
+          ls -la out/
 
       - name: Enable KVM
         run: |
@@ -55,7 +83,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Boot emulator and take screenshots
+      - name: Boot emulator and capture screens
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -65,25 +93,23 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
+            set -x
             mkdir -p shots
             adb shell wm size
-            APK=$(ls apk/*.apk | head -1)
-            echo "installing $APK"
-            adb install -r "$APK"
+            adb install -r out/noor-x86_64.apk
             adb shell am start -n com.waleed.noor/android.app.NativeActivity
-            sleep 15
+            sleep 18
             adb exec-out screencap -p > shots/01-home.png
-            # tabs: الرئيسية rightmost
-            adb shell input tap 675 2280 && sleep 3 && adb exec-out screencap -p > shots/02-quran.png
-            adb shell input tap 675 420 && sleep 4 && adb exec-out screencap -p > shots/03-reader.png
-            adb shell input tap 60 190 && sleep 3
-            adb shell input tap 405 2280 && sleep 3 && adb exec-out screencap -p > shots/04-adhkar.png
-            adb shell input tap 540 480 && sleep 4 && adb exec-out screencap -p > shots/05-chapter.png
-            adb shell input tap 60 190 && sleep 2
-            adb shell input tap 135 2280 && sleep 3 && adb exec-out screencap -p > shots/06-settings.png
+            adb shell input tap 675 2280; sleep 4; adb exec-out screencap -p > shots/02-quran.png
+            adb shell input tap 675 430; sleep 5; adb exec-out screencap -p > shots/03-reader.png
+            adb shell input tap 60 200; sleep 3
+            adb shell input tap 405 2280; sleep 4; adb exec-out screencap -p > shots/04-adhkar.png
+            adb shell input tap 540 500; sleep 5; adb exec-out screencap -p > shots/05-chapter.png
+            adb shell input tap 60 200; sleep 3
+            adb shell input tap 135 2280; sleep 4; adb exec-out screencap -p > shots/06-settings.png
+            adb shell input tap 540 700; sleep 4; adb exec-out screencap -p > shots/07-city.png
             adb logcat -d > logcat.txt
-            echo "--- crash check ---"
-            grep -i -E "FATAL|AndroidRuntime|libnoor|slint" logcat.txt | tail -40 || true
+            grep -i -E "FATAL|AndroidRuntime|dlopen|libnoor|slint" logcat.txt | tail -60 || true
 
       - name: Upload screenshots
         if: always()

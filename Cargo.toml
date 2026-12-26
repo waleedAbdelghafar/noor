@@ -26,7 +26,7 @@ chrono-tz = "0.10"
 
 [profile.release]
 opt-level = "z"
-lto = true
+lto = "thin"
 codegen-units = 1
 panic = "abort"
 strip = true
@@ -36,7 +36,6 @@ package = "com.waleed.noor"
 apk_name = "noor"
 label = "نور"
 version_code = 1
-version_name = "0.1.0"
 min_sdk_version = 26
 target_sdk_version = 34
 build_targets = ["aarch64-linux-android", "x86_64-linux-android"]
