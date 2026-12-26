@@ -3,17 +3,25 @@
 use crate::{places, prayer, settings::Settings};
 use chrono::{Datelike, Offset, TimeZone, Timelike};
 
-pub const VOICES: [(&str, &str); 9] = [
+pub const VOICES: [(&str, &str); 8] = [
     ("adhan_mishary", "مشاري راشد العفاسي"),
     ("adhan_sobhi", "إسلام صبحي"),
     ("adhan_minshawi", "محمد صديق المنشاوي"),
     ("adhan_sohagy", "محمد عبد الرؤوف السوهاجي — مسجد النور بالعباسية"),
     ("adhan_1", "الحرم المكي"),
-    ("adhan_nabawi", "الحرم النبوي — سامي ديولي"),
     ("adhan_4", "الشيخ صباح فخري — حلب"),
     ("adhan_6", "مسجد الحسن الثاني — الدار البيضاء"),
     ("adhan_7", "أذان — عاقب عزيز"),
 ];
+
+/// يرجّع صوت موجود فعلاً — لو المحفوظ اتشال، نرجع للحرم المكي
+pub fn known_voice(id: &str) -> String {
+    if VOICES.iter().any(|(v, _)| *v == id) {
+        id.to_string()
+    } else {
+        VOICES[0].0.to_string()
+    }
+}
 
 pub fn voice_label(id: &str) -> &'static str {
     VOICES
@@ -79,11 +87,13 @@ pub fn plan(settings: &Settings, lat: f64, lon: f64) -> String {
             if !settings.adhan_on.get(i).copied().unwrap_or(false) {
                 continue;
             }
-            let voice = settings
-                .adhan_voice
-                .get(i)
-                .cloned()
-                .unwrap_or_else(|| "adhan_1".to_string());
+            let voice = known_voice(
+                &settings
+                    .adhan_voice
+                    .get(i)
+                    .cloned()
+                    .unwrap_or_else(|| VOICES[0].0.to_string()),
+            );
             let total = (*h * 60.0).round() as i64;
             let hh = ((total / 60).clamp(0, 23)) as u32;
             let mm = ((total % 60).clamp(0, 59)) as u32;
