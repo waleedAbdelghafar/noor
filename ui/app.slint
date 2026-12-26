@@ -557,7 +557,6 @@ component FeatCard inherits Rectangle {
             color: T.text;
             horizontal-alignment: right;
             wrap: word-wrap;
-            width: parent.width;
         }
         Text {
             text: root.meta;
@@ -565,7 +564,6 @@ component FeatCard inherits Rectangle {
             font-size: 10px;
             color: T.dim;
             horizontal-alignment: right;
-            width: parent.width;
         }
     }
     TouchArea { clicked => { root.clicked(); } }
