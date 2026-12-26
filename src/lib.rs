@@ -9,6 +9,7 @@ pub mod places;
 pub mod data;
 pub mod hijri;
 pub mod prayer;
+pub mod qibla;
 pub mod settings;
 pub mod tasbih;
 #[cfg(target_arch = "wasm32")]
