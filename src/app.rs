@@ -421,7 +421,13 @@ fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
     ui.set_salawat_on(s.salawat_on);
     ui.set_salawat_interval(s.salawat_interval as i32);
     ui.set_salawat_intervals(ModelRc::from(Rc::new(VecModel::from(vec![
-        5i32, 10, 15, 30, 60,
+        5i32, 15, 30, 60,
+    ]))));
+    ui.set_salawat_labels(ModelRc::from(Rc::new(VecModel::from(vec![
+        SharedString::from("٥ دقائق"),
+        SharedString::from("ربع ساعة"),
+        SharedString::from("نص ساعة"),
+        SharedString::from("ساعة"),
     ]))));
     ui.set_salawat_sound(s.salawat_sound);
     ui.set_quiet_from_text(SharedString::from(clock(s.salawat_quiet_from)));
@@ -1658,7 +1664,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
         let weak = ui.as_weak();
         ui.on_salawat_pick(move |i| {
             if let Some(ui) = weak.upgrade() {
-                const OPTS: [u32; 5] = [5, 10, 15, 30, 60];
+                const OPTS: [u32; 4] = [5, 15, 30, 60];
                 {
                     let mut c = core.borrow_mut();
                     if let Some(v) = OPTS.get(i.max(0) as usize) {

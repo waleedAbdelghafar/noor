@@ -107,7 +107,7 @@ pub fn plan(settings: &Settings, lat: f64, lon: f64) -> String {
         while t <= end && out.len() < 400 {
             if !quiet(settings, &tz, t) {
                 out.push(format!(
-                    "{{\"at\":{},\"voice\":\"adhan_salawat\",\"label\":\"الصلاة على النبي ﷺ\",\"kind\":\"salawat\",\"silent\":{}}}",
+                    "{{\"at\":{},\"voice\":\"adhan_salawat\",\"label\":\"الصلاة على النبي صلى الله عليه وسلم\",\"kind\":\"salawat\",\"silent\":{}}}",
                     t,
                     !settings.salawat_sound
                 ));

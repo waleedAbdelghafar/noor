@@ -924,6 +924,7 @@ component TasbihView inherits Rectangle {
     in property <bool> salawat-on;
     in property <int> salawat-interval;
     in property <[int]> salawat-intervals;
+    in property <[string]> salawat-labels;
     in property <bool> salawat-sound;
     in property <string> quiet-from-text;
     in property <string> quiet-to-text;
@@ -1238,7 +1239,7 @@ component TasbihView inherits Rectangle {
                                 TouchArea { clicked => { root.toggle-salawat(); } }
                             }
                             Text {
-                                text: "الصلاة على النبي ﷺ بالصوت";
+                                text: "الصلاة على النبي صلى الله عليه وسلم بالصوت";
                                 font-family: T.ui;
                                 font-size: 13px;
                                 font-weight: 600;
@@ -1251,7 +1252,7 @@ component TasbihView inherits Rectangle {
                             spacing: 8px;
                             alignment: end;
                             for v[i] in root.salawat-intervals: Chip {
-                                label: "\\{v} د";
+                                label: root.salawat-labels[i];
                                 active: root.salawat-interval == v;
                                 clicked => { root.pick-salawat(i); }
                             }
@@ -1715,6 +1716,7 @@ export component App inherits Window {
     in-out property <bool> salawat-on: false;
     in-out property <int> salawat-interval: 15;
     in-out property <[int]> salawat-intervals: [];
+    in-out property <[string]> salawat-labels: [];
     in-out property <bool> salawat-sound: true;
     in-out property <string> quiet-from-text: "٠٠:٠٠";
     in-out property <string> quiet-to-text: "٠٥:٠٠";
@@ -1842,6 +1844,7 @@ export component App inherits Window {
                 salawat-on: root.salawat-on;
                 salawat-interval: root.salawat-interval;
                 salawat-intervals: root.salawat-intervals;
+                salawat-labels: root.salawat-labels;
                 toggle-salawat() => { root.salawat-toggle(); }
                 pick-salawat(i) => { root.salawat-pick(i); }
                 salawat-sound: root.salawat-sound;
