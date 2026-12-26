@@ -1786,6 +1786,8 @@ export component App inherits Window {
     in-out property <string> qibla-line2: "";
     in-out property <string> qibla-note: "";
     callback open-qibla();
+    callback install-update();
+    callback skip-update();
     in-out property <bool> favs-open: false;
     in-out property <[FavRow]> fav-rows: [];
     in-out property <string> fav-count: "";
