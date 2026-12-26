@@ -3,7 +3,7 @@
 use crate::{
     adhan, data, hijri, places, prayer, tasbih,
     settings::{self, Settings},
-    App, AyahRow, CatRow, DhikrRow, PrayerRow, SurahRow, TabRow,
+    App, AyahRow, CatRow, DhikrRow, FeatRow, PrayerRow, SurahRow, TabRow,
 };
 use chrono::{Datelike, Offset, TimeZone, Timelike};
 use slint::{ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel};
