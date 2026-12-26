@@ -884,13 +884,17 @@ component TasbihView inherits Rectangle {
                     }
                 }
 
-                GridLayout {
-                    spacing: 8px;
-                    Row {
-                        for t in 5: NumTile {
-                            label: "\{root.targets[4 - t]}";
-                            active: root.target == root.targets[4 - t];
-                            clicked => { root.pick-target(4 - t); }
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    GridLayout {
+                        spacing: 6px;
+                        Row {
+                            for t in 5: NumTile {
+                                label: "\{root.targets[4 - t]}";
+                                active: root.target == root.targets[4 - t];
+                                clicked => { root.pick-target(4 - t); }
+                            }
                         }
                     }
                 }
