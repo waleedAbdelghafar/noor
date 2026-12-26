@@ -5,15 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>نور — نسخة الويب</title>
     <style>
-      html, body { margin: 0; padding: 0; height: 100%; background: #F6F4EC; }
-      body { display: flex; flex-direction: column; align-items: center; font-family: system-ui, sans-serif; }
-      #app { width: 100%; max-width: 430px; height: 860px; position: relative; flex: 0 0 auto; }
+      html, body { margin: 0; padding: 0; height: 100%; background: #F6F4EC; overflow: hidden; }
+      body { display: flex; align-items: center; justify-content: center; font-family: system-ui, sans-serif; }
+      /* التطبيق مصمّم ٤٠٠×٨٦٠: بنكبّره أو نصغّره ليملا الشاشة من غير سكرول */
+      #app { width: 400px; height: 860px; position: relative; flex: 0 0 auto; transform-origin: center center; }
       #canvas { width: 100%; height: 100%; display: block; }
       #note {
-        max-width: 430px; padding: 6px 12px; font-size: 11px; line-height: 1.5; margin: 6px;
+        position: fixed; left: 0; right: 0; bottom: 0; padding: 6px 12px; font-size: 11px; line-height: 1.5; margin: 6px;
         color: #15211C; background: #E7F0EA; border-radius: 12px; margin: 8px;
       }
       #note b { color: #0E5A46; }
+      #note { max-width: 100%; box-sizing: border-box; }
       #boot { color: #77857E; font-size: 13px; padding: 16px; }
     </style>
   </head>
@@ -25,6 +27,19 @@
       تحديد المدينة بالـGPS بيشتغل لو المتصفح سمح.
     </div>
     <script>
+      // مقاس الشاشة: التطبيق ٤٠٠×٨٦٠، وبنظبطه على قد نافذة المتصفح
+      function fitApp() {
+        const app = document.getElementById("app");
+        const note = document.getElementById("note");
+        const noteH = note ? note.offsetHeight : 0;
+        const availH = Math.max(240, window.innerHeight - noteH);
+        const scale = Math.min(window.innerWidth / 400, availH / 860);
+        app.style.transform = "scale(" + scale + ")";
+        app.style.marginBottom = noteH + "px";
+      }
+      window.addEventListener("resize", fitApp);
+      window.addEventListener("orientationchange", fitApp);
+      document.addEventListener("DOMContentLoaded", fitApp);
       window.__errs = [];
       const _oe = console.error;
       console.error = function () {
@@ -44,6 +59,7 @@
       init().then(() => {
         const boot = document.getElementById("boot");
         if (boot) boot.remove();
+        fitApp();
       }).catch((e) => {
         // winit على الويب بيرمي استثناء عشان يخرج من حلقة الأحداث، وده مش خطأ فعلي.
         const msg = String((e && (e.message || e)) || "");
