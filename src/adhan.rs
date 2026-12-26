@@ -479,6 +479,7 @@ pub fn loc_clear() {}
 #[cfg(not(target_os = "android"))]
 pub fn remember(_vm: *mut std::ffi::c_void, _activity: *mut std::ffi::c_void) {}
 /// هل فيه نسخة أحدث على جيت هاب؟ يرجّع "tag|url" أو "" — بيتنفّذ في ثريد منفصل.
+#[cfg(target_os = "android")]
 pub fn update_check(current: &str) -> String {
     let Some((mut env, activity)) = activity_env() else { return String::new() };
     let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.Updater") else {
@@ -510,6 +511,7 @@ pub fn update_check(current: &str) -> String {
 }
 
 /// تحميل النسخة الجديدة وفتح شاشة التثبيت. يرجّع "install" أو "settings" أو "error".
+#[cfg(target_os = "android")]
 pub fn update_install(url: &str) -> String {
     let Some((mut env, activity)) = activity_env() else { return "error".to_string() };
     let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.Updater") else {
@@ -538,6 +540,7 @@ pub fn update_install(url: &str) -> String {
 }
 
 /// المستخدم قال بعدين — منعرضش النسخة دي تاني
+#[cfg(target_os = "android")]
 pub fn update_skip(tag: &str) {
     let Some((mut env, activity)) = activity_env() else { return };
     let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.Updater") else { return };
@@ -553,3 +556,15 @@ pub fn update_skip(tag: &str) {
     );
     let _ = env.exception_clear();
 }
+
+// على غير أندرويد (الويب والاختبارات) مفيش تحديث ذاتي
+#[cfg(not(target_os = "android"))]
+pub fn update_check(_current: &str) -> String {
+    String::new()
+}
+#[cfg(not(target_os = "android"))]
+pub fn update_install(_url: &str) -> String {
+    "error".to_string()
+}
+#[cfg(not(target_os = "android"))]
+pub fn update_skip(_tag: &str) {}
