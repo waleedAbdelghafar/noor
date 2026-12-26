@@ -3,7 +3,7 @@
 use crate::{
     adhan, data, hijri, places, prayer, tasbih,
     settings::{self, Settings},
-    App, AyahRow, CatRow, DhikrRow, FavRow, FeatRow, PrayerRow, SurahRow, TabRow,
+    App, AyahRow, CatRow, DhikrRow, FavRow, FeatRow, PrayerRow, SurahRow, TabRow, TickRow,
 };
 use chrono::{Datelike, Offset, TimeZone, Timelike};
 use slint::{ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel};
@@ -630,6 +630,17 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
         ui.set_surahs(ModelRc::from(Rc::new(VecModel::from(c.surah_rows.clone()))));
         ui.set_cats(ModelRc::from(Rc::new(VecModel::from(c.cat_rows.clone()))));
     ui.set_feats(ModelRc::from(Rc::new(VecModel::from(c.feat_rows.clone()))));
+    let ticks: Vec<TickRow> = (0..36)
+        .map(|i| {
+            let a = (i as f64) * 10.0_f64.to_radians();
+            TickRow {
+                x: (150.0 + 140.0 * a.sin()) as f32,
+                y: (150.0 - 140.0 * a.cos()) as f32,
+                big: i % 9 == 0,
+            }
+        })
+        .collect();
+    ui.set_qibla_ticks(ModelRc::from(Rc::new(VecModel::from(ticks))));
     ui.set_fav_count(SharedString::from(format!(
         "{} ذكر محفوظ",
         tasbih::ar(c.settings.favs.len().to_string())
@@ -1083,6 +1094,31 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                 }
             };
             let bearing = crate::qibla::bearing(lat, lon);
+            let dist = {
+                let r = 6371.0_f64;
+                let (p1, p2) = (lat.to_radians(), crate::qibla::KAABA_LAT.to_radians());
+                let dp = p2 - p1;
+                let dl = (crate::qibla::KAABA_LON - lon).to_radians();
+                let a = (dp / 2.0).sin().powi(2) + p1.cos() * p2.cos() * (dl / 2.0).sin().powi(2);
+                2.0 * r * a.sqrt().asin()
+            };
+            {
+                let c = core.borrow();
+                let verse = c
+                    .quran
+                    .ayahs
+                    .get(1)
+                    .and_then(|v| v.get(148))
+                    .cloned()
+                    .unwrap_or_default();
+                ui.set_qibla_verse(SharedString::from(verse));
+                ui.set_qibla_place(SharedString::from(format!("{} — {}", c.settings.city, c.settings.gov)));
+            }
+            ui.set_qibla_dist(SharedString::from(format!(
+                "{} كم",
+                tasbih::ar((dist.round() as i64).to_string())
+            )));
+            ui.set_qibla_deg(SharedString::from(tasbih::ar((bearing.round() as i64).to_string())));
             ui.set_qibla_line2(SharedString::from(format!(
                 "اتجاه القبلة من الشمال: {}°",
                 tasbih::ar((bearing.round() as i64).to_string())
@@ -1127,8 +1163,10 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                 ui.set_qibla_tip_y(ty as f32);
                 let abs = off.abs();
                 if abs <= 5.0 {
-                    ui.set_qibla_line1(SharedString::from("القبلة في هذا الاتجاه ✓"));
+                    ui.set_qibla_facing(true);
+                    ui.set_qibla_line1(SharedString::from("انت في اتجاه الكعبة"));
                 } else {
+                    ui.set_qibla_facing(false);
                     let side = if off > 0.0 { "يمين" } else { "شمال" };
                     ui.set_qibla_line1(SharedString::from(format!(
                         "لف {}° {}",
