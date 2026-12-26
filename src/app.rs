@@ -749,9 +749,19 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
         ];
         ui.set_tabs(ModelRc::from(Rc::new(VecModel::from(tabs))));
         ui.set_surahs(ModelRc::from(Rc::new(VecModel::from(c.surah_rows.clone()))));
-        ui.set_cat_pairs(ModelRc::from(Rc::new(VecModel::from(make_pairs(
-            &c.cat_rows,
-        )))));
+        // الأبواب الستة المشهورة الأول، وبعدهم الباقي بترتيبهم
+        let mut ordered: Vec<CatRow> = Vec::with_capacity(c.cat_rows.len());
+        for f in &c.feat_rows {
+            if let Some(r) = c.cat_rows.iter().find(|r| r.idx == f.idx) {
+                ordered.push(r.clone());
+            }
+        }
+        for r in &c.cat_rows {
+            if !ordered.iter().any(|o| o.idx == r.idx) {
+                ordered.push(r.clone());
+            }
+        }
+        ui.set_cat_pairs(ModelRc::from(Rc::new(VecModel::from(make_pairs(&ordered)))));
         ui.set_cats(ModelRc::from(Rc::new(VecModel::from(c.cat_rows.clone()))));
     ui.set_feats(ModelRc::from(Rc::new(VecModel::from(c.feat_rows.clone()))));
     let ticks: Vec<TickRow> = (0..36)
