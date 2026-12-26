@@ -144,7 +144,7 @@ mod android {
     }
 
     /// The Activity object and a JNI env attached to this thread.
-    fn activity_env() -> Option<(jni::JNIEnv<'static>, jni::objects::JObject<'static>)> {
+    pub(super) fn activity_env() -> Option<(jni::JNIEnv<'static>, jni::objects::JObject<'static>)> {
         let vm_ptr = JVM.with(|c| c.get());
         let act_ptr = ACTIVITY.with(|c| c.get());
         if vm_ptr.is_null() || act_ptr.is_null() {
@@ -164,7 +164,7 @@ mod android {
     /// `FindClass` from a native thread uses the system loader and cannot see the
     /// app's classes, which throws ClassNotFoundException and (left pending)
     /// aborts the process. Going through Activity.getClassLoader() fixes both.
-    fn app_class(
+    pub(super) fn app_class(
         env: &mut jni::JNIEnv<'static>,
         activity: &jni::objects::JObject<'static>,
         name: &str,
@@ -481,8 +481,8 @@ pub fn remember(_vm: *mut std::ffi::c_void, _activity: *mut std::ffi::c_void) {}
 /// هل فيه نسخة أحدث على جيت هاب؟ يرجّع "tag|url" أو "" — بيتنفّذ في ثريد منفصل.
 #[cfg(target_os = "android")]
 pub fn update_check(current: &str) -> String {
-    let Some((mut env, activity)) = activity_env() else { return String::new() };
-    let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.Updater") else {
+    let Some((mut env, activity)) = android::activity_env() else { return String::new() };
+    let Some(class) = android::app_class(&mut env, &activity, "com.waleed.noor.Updater") else {
         return String::new();
     };
     let Ok(cur) = env.new_string(current) else { return String::new() };
@@ -513,8 +513,8 @@ pub fn update_check(current: &str) -> String {
 /// تحميل النسخة الجديدة وفتح شاشة التثبيت. يرجّع "install" أو "settings" أو "error".
 #[cfg(target_os = "android")]
 pub fn update_install(url: &str) -> String {
-    let Some((mut env, activity)) = activity_env() else { return "error".to_string() };
-    let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.Updater") else {
+    let Some((mut env, activity)) = android::activity_env() else { return "error".to_string() };
+    let Some(class) = android::app_class(&mut env, &activity, "com.waleed.noor.Updater") else {
         return "error".to_string();
     };
     let Ok(u) = env.new_string(url) else { return "error".to_string() };
@@ -542,8 +542,8 @@ pub fn update_install(url: &str) -> String {
 /// المستخدم قال بعدين — منعرضش النسخة دي تاني
 #[cfg(target_os = "android")]
 pub fn update_skip(tag: &str) {
-    let Some((mut env, activity)) = activity_env() else { return };
-    let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.Updater") else { return };
+    let Some((mut env, activity)) = android::activity_env() else { return };
+    let Some(class) = android::app_class(&mut env, &activity, "com.waleed.noor.Updater") else { return };
     let Ok(t) = env.new_string(tag) else { return };
     let _ = env.call_static_method(
         class,
