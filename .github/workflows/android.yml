@@ -131,6 +131,9 @@ jobs:
             adb shell am start -W -n com.waleed.noor/android.app.NativeActivity | tee start.txt
             sleep 18
             adb exec-out screencap -p > shots/01-home.png
+            # evening adhkar, opened from the 3rd quick card on home
+            adb shell input tap 540 1760; sleep 5; adb exec-out screencap -p > shots/01b-adhkar-evening.png
+            adb shell input tap 1000 294; sleep 3
             # tab: القرآن
             adb shell input tap 648 2230; sleep 4; adb exec-out screencap -p > shots/02-quran.png
             # surah row 2
@@ -160,8 +163,11 @@ jobs:
             adb exec-out screencap -p > shots/11-scrolled.png
             adb shell input tap 540 2100; sleep 5; adb exec-out screencap -p > shots/12-red-sea.png
             # --- adhan settings ---
-            adb shell input tap 60 200; sleep 2
-            adb shell input tap 540 520; sleep 5; adb exec-out screencap -p > shots/13-adhan.png
+            adb shell input tap 166 2230; sleep 3
+            adb shell input tap 166 2230; sleep 3
+            adb exec-out screencap -p > shots/12b-settings-redsea.png
+            adb shell input tap 540 748; sleep 5; adb exec-out screencap -p > shots/13-adhan.png
+            adb shell input tap 700 1060; sleep 4; adb exec-out screencap -p > shots/14-adhan-voices.png
             adb logcat -d > logcat.txt
             grep -i -E "FATAL|AndroidRuntime|dlopen|libnoor|slint" logcat.txt | tail -60 || true
 
