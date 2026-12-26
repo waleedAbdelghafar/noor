@@ -122,7 +122,7 @@ impl Core {
                 idx: i as i32,
                 name: c.title.clone().into(),
                 meta: format!("{} ذكر", ar(c.items.len().to_string())).into(),
-                icon: icon_for(&c.title),
+                icon: icon_for(i),
             })
             .collect();
 
@@ -146,7 +146,7 @@ impl Core {
                         idx: i as i32,
                         name: adhkar.chapters[i].title.clone().into(),
                         meta: format!("{} ذكر", ar(adhkar.chapters[i].items.len().to_string())).into(),
-                        icon: *icon,
+                        icon: icon_for(i),
                     })
             })
             .collect();
@@ -203,18 +203,23 @@ fn make_pairs(rows: &[CatRow]) -> Vec<CatPair> {
         .collect()
 }
 
-/// أيقونة الباب حسب اسمه
-fn icon_for(title: &str) -> i32 {
-    let t = title.trim();
-    match t {
-        "أذكار الصباح" => 1,
-        "أذكار المساء" => 2,
-        "أذكار النوم" => 3,
-        "أذكار الاستيقاظ من النوم" => 4,
-        "الأذكار بعد السلام من الصلاة" => 5,
-        "دعاء الهم والحزن" => 6,
-        _ => 0,
-    }
+const CAT_ICONS: [i32; 133] = [
+    3, 7, 7, 7, 7, 9, 9, 20, 20, 39, 8, 5, 5,
+    5, 5, 47, 47, 47, 47, 47, 47, 47, 16, 47, 5, 47,
+    1, 2, 19, 19, 4, 2, 47, 47, 4, 4, 17, 17, 17,
+    17, 17, 34, 47, 4, 21, 17, 4, 18, 18, 15, 15, 33,
+    4, 4, 4, 4, 18, 4, 4, 4, 4, 32, 31, 31, 31,
+    31, 1, 2, 10, 10, 10, 10, 11, 10, 10, 4, 29, 33,
+    33, 36, 36, 36, 4, 4, 35, 35, 35, 34, 17, 16, 34,
+    34, 17, 16, 4, 14, 13, 12, 23, 14, 13, 13, 13, 13,
+    39, 8, 16, 16, 35, 35, 42, 42, 4, 4, 4, 12, 5,
+    5, 12, 5, 5, 5, 16, 16, 15, 17, 4, 10, 17, 21,
+    47, 47, 6,
+];
+
+/// أيقونة كل باب: لكل ذكر أيقونته الخاصة
+fn icon_for(idx: usize) -> i32 {
+    *CAT_ICONS.get(idx).unwrap_or(&6)
 }
 
 fn fav_key(chapter: usize, item: usize) -> String {
@@ -791,7 +796,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                 idx: i as i32,
                 name: ch.title.clone().into(),
                 meta: format!("{} ذكر", ar(ch.items.len().to_string())).into(),
-                icon: icon_for(&ch.title),
+                icon: icon_for(i),
             })
             .collect();
         ui.set_quick(ModelRc::from(Rc::new(VecModel::from(quick))));

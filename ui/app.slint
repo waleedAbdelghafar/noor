@@ -1,5 +1,5 @@
 // Noor — القرآن والأذكار ومواقيت الصلاة
-import { IconBook, IconSun, IconMoon, IconDawn, IconCalm, IconMosque } from "icons.slint";
+import { IconBook, IconSun, IconMoon, IconDawn, IconCalm, IconMosque, IconClothes, IconHome, IconToilet, IconFood, IconDrink, IconWalk, IconPlane, IconCar, IconHealing, IconHeart, IconShield, IconChild, IconBed, IconWash, IconHands, IconPill, IconShopping, IconCelebrate, IconSchool, IconWork, IconPhone, IconFire, IconGarden, IconClock, IconUmbrella, IconWind, IconSick, IconGive, IconPeople, IconFamily, IconMenu, IconCake, IconDoor, IconLaundry, IconDrop, IconPets, IconCart, IconNightlight, IconGrain, IconBook2, IconPray, IconDawn2 } from "icons.slint";
 
 // واجهة عربية (من اليمين لليسار) مكتوبة بالكامل بـ Slint + Rust.
 //
@@ -35,6 +35,62 @@ export struct CatPair { a-name: string, a-meta: string, a-icon: int, a-idx: int,
 export struct FeatRow { idx: int, name: string, meta: string, icon: int }
 export struct FavRow { text: string, source: string, chapter: int }
 export struct TickRow { x: float, y: float, big: bool }
+
+// أيقونة أي باب حسب رقمها
+component CatIcon inherits Rectangle {
+    in property <int> icon: 6;
+    in property <length> sz: 24px;
+    in property <color> tint: T.green;
+    width: root.sz;
+    height: root.sz;
+    if root.icon == 1: IconSun { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 2: IconMoon { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 3: IconDawn2 { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 4: IconCalm { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 5: IconMosque { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 6: IconBook { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 7: IconClothes { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 8: IconHome { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 9: IconToilet { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 10: IconFood { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 11: IconDrink { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 12: IconWalk { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 13: IconPlane { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 14: IconCar { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 15: IconHealing { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 16: IconHeart { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 17: IconShield { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 18: IconChild { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 19: IconBed { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 20: IconWash { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 21: IconHands { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 22: IconPill { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 23: IconShopping { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 24: IconCelebrate { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 25: IconSchool { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 26: IconWork { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 27: IconPhone { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 28: IconFire { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 29: IconGarden { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 30: IconClock { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 31: IconUmbrella { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 32: IconWind { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 33: IconSick { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 34: IconGive { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 35: IconPeople { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 36: IconFamily { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 37: IconMenu { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 38: IconCake { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 39: IconDoor { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 40: IconLaundry { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 41: IconDrop { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 42: IconPets { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 43: IconCart { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 44: IconNightlight { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 45: IconGrain { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 46: IconBook2 { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 47: IconPray { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+}
 
 // الكعبة: مربع أسود بحزام ذهبي
 component Kaaba inherits Rectangle {
@@ -177,13 +233,7 @@ component QuickCard inherits Rectangle {
             height: 36px;
             border-radius: 18px;
             background: T.green-soft;
-            if root.icon == 1: IconSun { x: 6px; y: 6px; sz: 24px; tint: T.green; }
-            if root.icon == 2: IconMoon { x: 6px; y: 6px; sz: 24px; tint: T.green; }
-            if root.icon == 3: IconMoon { x: 6px; y: 6px; sz: 24px; tint: T.green; }
-            if root.icon == 4: IconDawn { x: 6px; y: 6px; sz: 24px; tint: T.green; }
-            if root.icon == 5: IconMosque { x: 6px; y: 6px; sz: 24px; tint: T.green; }
-            if root.icon == 6: IconCalm { x: 6px; y: 6px; sz: 24px; tint: T.green; }
-            if root.icon == 0: IconBook { x: 6px; y: 6px; sz: 24px; tint: T.green; }
+            CatIcon { x: 6px; y: 6px; sz: 24px; icon: root.icon; }
         }
     }
     TouchArea { clicked => { root.clicked(); } }
@@ -627,13 +677,7 @@ component FeatCard inherits Rectangle {
                 height: 36px;
                 border-radius: 18px;
                 background: T.green-soft;
-                if root.icon == 1: IconSun { x: 6px; y: 6px; sz: 24px; tint: T.green; }
-                if root.icon == 2: IconMoon { x: 6px; y: 6px; sz: 24px; tint: T.green; }
-                if root.icon == 3: IconMoon { x: 6px; y: 6px; sz: 24px; tint: T.green; }
-                if root.icon == 4: IconDawn { x: 6px; y: 6px; sz: 24px; tint: T.green; }
-                if root.icon == 5: IconMosque { x: 6px; y: 6px; sz: 24px; tint: T.green; }
-                if root.icon == 6: IconCalm { x: 6px; y: 6px; sz: 24px; tint: T.green; }
-                if root.icon == 0: IconBook { x: 6px; y: 6px; sz: 24px; tint: T.green; }
+                CatIcon { x: 6px; y: 6px; sz: 24px; icon: root.icon; }
             }
         }
         Text {
