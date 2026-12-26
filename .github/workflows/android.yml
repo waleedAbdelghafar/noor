@@ -186,6 +186,10 @@ jobs:
             adb exec-out screencap -p > shots/12b-settings-redsea.png
             adb shell input tap 540 748; sleep 5; adb exec-out screencap -p > shots/13-adhan.png
             adb shell input tap 700 1460; sleep 4; adb exec-out screencap -p > shots/14-adhan-voices.png
+            # --- القبلة ---
+            adb shell input tap 972 2230; sleep 4
+            adb shell input tap 540 1300; sleep 5; adb exec-out screencap -p > shots/18-qibla.png
+            adb shell input tap 60 120; sleep 3
             # --- tasbih ---
             adb shell input tap 540 2230; sleep 5; adb exec-out screencap -p > shots/15-tasbih.png
             adb shell input tap 540 1862; sleep 1
