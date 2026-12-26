@@ -1322,7 +1322,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                                 }
                             };
                             if let (Some(ui2), Some((gov, city))) = (weak2.upgrade(), placed) {
-                                ui2.set_locate_msg(&format!("مدينتك: {city} — {gov}"));
+                                ui2.set_locate_msg(SharedString::from(format!("مدينتك: {city} — {gov}")));
                                 refresh_home(&ui2, &core2);
                             }
                             adhan::loc_clear();
