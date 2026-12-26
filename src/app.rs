@@ -373,19 +373,23 @@ fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
     ui.set_quiet_to_text(SharedString::from(clock(s.salawat_quiet_to)));
 }
 
-/// سهم القبلة: مثلث من مركز الدايرة ناحية الزاوية بالسالب من الشمال.
+/// سهم القبلة: ساق من مركز الدايرة وراس مدبب ناحية الزاوية بالسالب من الشمال.
 fn needle_path(off_deg: f64) -> String {
     let a = off_deg.to_radians();
     let (cx, cy) = (120.0, 120.0);
-    let (r_tip, r_base, half) = (96.0, 64.0, 11.0);
     let (ux, uy) = (a.sin(), -a.cos());
     let (px, py) = (uy, -ux);
-    let tip = (cx + r_tip * ux, cy + r_tip * uy);
-    let b1 = (cx + r_base * ux + half * px, cy + r_base * uy + half * py);
-    let b2 = (cx + r_base * ux - half * px, cy + r_base * uy - half * py);
+    let pt = |along: f64, side: f64| (cx + along * ux + side * px, cy + along * uy + side * py);
+    let a0 = pt(0.0, 4.0);
+    let b0 = pt(70.0, 4.0);
+    let c0 = pt(70.0, 13.0);
+    let d0 = pt(96.0, 0.0);
+    let e0 = pt(70.0, -13.0);
+    let f0 = pt(70.0, -4.0);
+    let g0 = pt(0.0, -4.0);
     format!(
-        "M {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} Z",
-        tip.0, tip.1, b1.0, b1.1, b2.0, b2.1
+        "M {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} Z",
+        a0.0, a0.1, b0.0, b0.1, c0.0, c0.1, d0.0, d0.1, e0.0, e0.1, f0.0, f0.1, g0.0, g0.1
     )
 }
 
