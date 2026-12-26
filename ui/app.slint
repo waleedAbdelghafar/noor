@@ -124,12 +124,6 @@ component QuickCard inherits Rectangle {
         alignment: start;
         padding: 12px;
         spacing: 8px;
-        Rectangle {
-            width: 4px;
-            height: 32px;
-            border-radius: 2px;
-            background: T.green-soft;
-        }
         VerticalLayout {
             alignment: center;
             spacing: 3px;
@@ -149,6 +143,12 @@ component QuickCard inherits Rectangle {
                 color: T.dim;
                 horizontal-alignment: right;
             }
+        }
+        Rectangle {
+            width: 4px;
+            height: 32px;
+            border-radius: 2px;
+            background: T.green-soft;
         }
     }
     TouchArea { clicked => { root.clicked(); } }
@@ -876,6 +876,7 @@ export component App inherits Window {
     in-out property <int> voice-level: 0;
     in-out property <[string]> voice-list: [];
     in-out property <string> voice-title: "";
+    in-out property <int> voice-selected: 0;
 
     callback go-tab(int);
     callback open-surah(int);
@@ -897,6 +898,7 @@ export component App inherits Window {
     callback toggle-adhan(int);
     callback open-voices(int);
     callback pick-voice(int);
+    callback preview-voice(int);
     callback voice-back();
     callback mark-ayah(int);
     callback open-method();
@@ -1207,9 +1209,9 @@ export component App inherits Window {
         background: #00000066;
         TouchArea { clicked => { root.close-city(); } }
         Rectangle {
-            y: root.height - 620px;
+            y: root.height - 470px;
             width: root.width;
-            height: 620px;
+            height: 470px;
             border-radius: 26px;
             background: T.card;
             VerticalLayout {
@@ -1397,16 +1399,42 @@ export component App inherits Window {
                 }
                 if root.voice-level == 1: ListView {
                     for v[i] in root.voice-list: Rectangle {
-                        height: 54px;
-                        Text {
-                            text: v;
-                            font-family: T.ui;
-                            font-size: 15px;
-                            color: T.text;
-                            vertical-alignment: center;
-                            horizontal-alignment: right;
+                        height: 56px;
+                        HorizontalLayout {
+                            alignment: space-between;
+                            padding-left: 4px;
+                            padding-right: 4px;
+                            spacing: 10px;
+                            Text {
+                                text: "تجربة";
+                                font-family: T.ui;
+                                font-size: 13px;
+                                color: T.green;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                text: i == root.voice-selected ? v + "  ✓" : v;
+                                font-family: T.ui;
+                                font-size: 15px;
+                                font-weight: i == root.voice-selected ? 700 : 400;
+                                color: T.text;
+                                vertical-alignment: center;
+                                horizontal-alignment: right;
+                            }
                         }
-                        TouchArea { clicked => { root.pick-voice(i); } }
+                        TouchArea {
+                            clicked => { root.pick-voice(i); }
+                        }
+                        Rectangle {
+                            x: 4px;
+                            y: 0px;
+                            width: 76px;
+                            height: parent.height;
+                            background: transparent;
+                            TouchArea {
+                                clicked => { root.preview-voice(i); }
+                            }
+                        }
                     }
                 }
             }

@@ -901,7 +901,23 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                     .copied()
                     .unwrap_or("الصلاة");
                 ui.set_voice_title(SharedString::from(name));
+                let sel = {
+                    let c = core.borrow();
+                    let cur = c.settings.adhan_voice.get(idx).cloned().unwrap_or_default();
+                    adhan::VOICES.iter().position(|(id, _)| *id == cur).unwrap_or(0) as i32
+                };
+                ui.set_voice_selected(sel);
                 ui.set_voice_level(1);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_preview_voice(move |i| {
+            if weak.upgrade().is_some() {
+                if let Some((id, _)) = adhan::VOICES.get(i.max(0) as usize) {
+                    adhan::preview(id);
+                }
             }
         });
     }

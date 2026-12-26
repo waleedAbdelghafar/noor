@@ -184,7 +184,7 @@ jobs:
             adb shell input tap 166 2230; sleep 3
             adb exec-out screencap -p > shots/12b-settings-redsea.png
             adb shell input tap 540 748; sleep 5; adb exec-out screencap -p > shots/13-adhan.png
-            adb shell input tap 700 1060; sleep 4; adb exec-out screencap -p > shots/14-adhan-voices.png
+            adb shell input tap 700 1460; sleep 4; adb exec-out screencap -p > shots/14-adhan-voices.png
             adb logcat -d > logcat.txt
             grep -i -E "FATAL|AndroidRuntime|dlopen|libnoor|slint" logcat.txt | tail -60 || true
 
