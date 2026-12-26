@@ -660,8 +660,6 @@ component TasbihView inherits Rectangle {
     callback toggle-salawat-sound();
     callback quiet-from-step(int);
     callback quiet-to-step(int);
-    callback salawat-preview();
-    callback preview-salawat();
     callback preview-salawat();
     callback pick-dhikr(int);
     callback pick-target(int);
@@ -1436,6 +1434,7 @@ export component App inherits Window {
     callback salawat-sound-toggle();
     callback quiet-from-step(int);
     callback quiet-to-step(int);
+    callback salawat-preview();
     callback resume();
     callback quick-open(int);
 
