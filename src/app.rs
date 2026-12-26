@@ -460,6 +460,12 @@ fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
             })
             .collect();
         ui.set_hadith_rows(ModelRc::from(Rc::new(VecModel::from(hadiths))));
+        ui.set_own_rows(ModelRc::from(Rc::new(VecModel::from(
+            s.custom_adhkar
+                .iter()
+                .map(|x| SharedString::from(x.clone()))
+                .collect::<Vec<_>>(),
+        ))));
         ui.set_moods(ModelRc::from(Rc::new(VecModel::from(
             MOODS.iter()
                 .map(|(m, _)| SharedString::from(*m))
@@ -1137,6 +1143,68 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
         ui.on_open_mood(move || {
             if let Some(ui) = weak.upgrade() {
                 ui.set_mood_open(true);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_open_own(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_own_open(true);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_close_own(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_own_open(false);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_add_own(move |text| {
+            if let Some(ui) = weak.upgrade() {
+                let t = text.trim().to_string();
+                if t.is_empty() {
+                    return;
+                }
+                let rows = {
+                    let mut c = core.borrow_mut();
+                    c.settings.custom_adhkar.push(t);
+                    c.settings.save(&c.dir);
+                    c.settings
+                        .custom_adhkar
+                        .iter()
+                        .map(|x| SharedString::from(x.clone()))
+                        .collect::<Vec<_>>()
+                };
+                ui.set_own_rows(ModelRc::from(Rc::new(VecModel::from(rows))));
+                ui.set_own_draft(SharedString::from(""));
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_del_own(move |i| {
+            if let Some(ui) = weak.upgrade() {
+                let rows = {
+                    let mut c = core.borrow_mut();
+                    let idx = i.max(0) as usize;
+                    if idx < c.settings.custom_adhkar.len() {
+                        c.settings.custom_adhkar.remove(idx);
+                        c.settings.save(&c.dir);
+                    }
+                    c.settings
+                        .custom_adhkar
+                        .iter()
+                        .map(|x| SharedString::from(x.clone()))
+                        .collect::<Vec<_>>()
+                };
+                ui.set_own_rows(ModelRc::from(Rc::new(VecModel::from(rows))));
             }
         });
     }

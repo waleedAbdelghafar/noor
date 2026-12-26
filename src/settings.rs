@@ -12,6 +12,8 @@ pub struct Settings {
     pub last_surah: u32,
     pub last_ayah: u32,
     #[serde(default)]
+    pub custom_adhkar: Vec<String>,
+    #[serde(default)]
     pub adhan_on: Vec<bool>,
     #[serde(default)]
     pub adhan_voice: Vec<String>,
@@ -79,6 +81,7 @@ impl Default for Settings {
             quran_font_size: 26,
             last_surah: 1,
             last_ayah: 1,
+            custom_adhkar: Vec::new(),
             adhan_on: vec![false; 5],
             adhan_voice: vec!["adhan_mishary".to_string(); 5],
             tasbih_dhikr: 0,
