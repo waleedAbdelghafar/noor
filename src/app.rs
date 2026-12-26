@@ -1284,7 +1284,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
         ui.on_locate_ask(move || {
             if let Some(ui) = weak.upgrade() {
                 ui.set_locate_open(false);
-                ui.set_locate_msg("بندوّر على موقعك…");
+                ui.set_locate_msg(SharedString::from("بندوّر على موقعك…"));
                 ui.set_locate_msg_on(true);
                 adhan::loc_request();
                 if adhan::loc_has_permission() {
@@ -1331,7 +1331,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                         if done || ticks >= 32 {
                             if !done {
                                 if let Some(ui2) = weak2.upgrade() {
-                                    ui2.set_locate_msg("معرفناش نحدد موقعك. اختار مدينتك من القايمة.");
+                                    ui2.set_locate_msg(SharedString::from("معرفناش نحدد موقعك. اختار مدينتك من القايمة."));
                                 }
                             }
                             t2.stop();

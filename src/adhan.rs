@@ -141,8 +141,7 @@ mod android {
             return None;
         }
         let vm = unsafe { jni::JavaVM::from_raw(vm_ptr.cast()) }.ok()?;
-        let env = vm.attach_current_thread().ok()?;
-        let env: jni::JNIEnv<'static> = unsafe { std::mem::transmute(env) };
+        let env: jni::JNIEnv<'static> = vm.attach_current_thread_permanently().ok()?;
         let activity = unsafe { jni::objects::JObject::from_raw(act_ptr.cast()) };
         Some((env, activity))
     }
