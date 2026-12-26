@@ -1,5 +1,5 @@
 // Noor — القرآن والأذكار ومواقيت الصلاة
-import { IconRainy, IconBook, IconSun, IconMoon, IconDawn, IconCalm, IconMosque, IconClothes, IconHome, IconToilet, IconFood, IconDrink, IconWalk, IconPlane, IconCar, IconHealing, IconHeart, IconShield, IconChild, IconBed, IconWash, IconHands, IconPill, IconShopping, IconCelebrate, IconSchool, IconWork, IconPhone, IconFire, IconGarden, IconClock, IconUmbrella, IconWind, IconSick, IconGive, IconPeople, IconFamily, IconMenu, IconCake, IconDoor, IconLaundry, IconDrop, IconPets, IconCart, IconNightlight, IconGrain, IconBook2, IconPray, IconDawn2 } from "icons.slint";
+import { IconRainy, IconBook, IconSun, IconMoon, IconCalm, IconMosque, IconClothes, IconHome, IconToilet, IconFood, IconDrink, IconWalk, IconPlane, IconCar, IconHealing, IconHeart, IconShield, IconChild, IconBed, IconWash, IconHands, IconPill, IconShopping, IconCelebrate, IconSchool, IconWork, IconPhone, IconFire, IconGarden, IconClock, IconUmbrella, IconWind, IconSick, IconGive, IconPeople, IconFamily, IconMenu, IconCake, IconDoor, IconLaundry, IconDrop, IconPets, IconCart, IconNightlight, IconGrain, IconBook2, IconPray, IconDawn2 } from "icons.slint";
 
 // واجهة عربية (من اليمين لليسار) مكتوبة بالكامل بـ Slint + Rust.
 //
@@ -705,7 +705,6 @@ component FeatCard inherits Rectangle {
 
 // ---------------------------------------------------------------- الأذكار
 component AdhkarView inherits Rectangle {
-    in property <[CatRow]> cats;
     in property <[CatPair]> pairs;
     in property <[FeatRow]> feats;
     in property <string> fav-count;
@@ -1654,7 +1653,6 @@ export component App inherits Window {
     in-out property <int> q-font: 26;
 
     // الأذكار
-    in-out property <[CatRow]> cats: [];
     in-out property <[CatPair]> cat-pairs: [];
     in-out property <bool> adhkar-open: false;
     in-out property <string> adhkar-title: "";
@@ -1807,7 +1805,6 @@ export component App inherits Window {
                 filter-surahs(t) => { root.filter-surahs(t); }
             }
             if root.tab == 2: AdhkarView {
-                cats: root.cats;
                 pairs: root.cat-pairs;
                 feats: root.feats;
                 fav-count: root.fav-count;

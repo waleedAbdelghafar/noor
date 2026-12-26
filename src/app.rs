@@ -673,7 +673,6 @@ fn filter_cats(ui: &App, core: &Rc<RefCell<Core>>, text: &str) {
         c.cat_rows.iter().filter(|r| r.name.contains(q)).cloned().collect()
     };
     ui.set_cat_pairs(ModelRc::from(Rc::new(VecModel::from(make_pairs(&rows)))));
-    ui.set_cats(ModelRc::from(Rc::new(VecModel::from(rows))));
 }
 
 fn show_govs(ui: &App, core: &Rc<RefCell<Core>>) {
@@ -773,7 +772,6 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
             }
         }
         ui.set_cat_pairs(ModelRc::from(Rc::new(VecModel::from(make_pairs(&ordered)))));
-        ui.set_cats(ModelRc::from(Rc::new(VecModel::from(c.cat_rows.clone()))));
     ui.set_feats(ModelRc::from(Rc::new(VecModel::from(c.feat_rows.clone()))));
     let ticks: Vec<TickRow> = (0..36)
         .map(|i| {
