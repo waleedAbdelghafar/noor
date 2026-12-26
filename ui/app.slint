@@ -585,8 +585,10 @@ component SettingsView inherits Rectangle {
     in property <string> hijri-adj-label;
     in property <string> font-label;
     in property <string> version;
+    in property <string> adhan-summary;
     callback open-city();
     callback open-method();
+    callback open-adhan();
     callback toggle-asr();
     callback shift-hijri(int);
     callback zoom(int);
@@ -914,8 +916,10 @@ export component App inherits Window {
                 hijri-adj-label: root.hijri-adj-label;
                 font-label: root.font-label;
                 version: root.version;
+                adhan-summary: root.adhan-summary;
                 open-city() => { root.open-city(); }
                 open-method() => { root.open-method(); }
+                open-adhan() => { root.open-adhan(); }
                 toggle-asr() => { root.toggle-asr(); }
                 shift-hijri(d) => { root.shift-hijri(d); }
                 zoom(d) => { root.zoom(d); }
