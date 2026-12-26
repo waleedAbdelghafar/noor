@@ -133,8 +133,11 @@ jobs:
             adb shell am start -W -n com.waleed.noor/android.app.NativeActivity | tee start.txt
             sleep 18
             adb exec-out screencap -p > shots/01-home.png
-            # evening adhkar, opened from the 3rd quick card on home
-            adb shell input tap 540 1760; sleep 5; adb exec-out screencap -p > shots/01b-adhkar-evening.png
+            # evening adhkar from the home quick cards (2x2 grid: bottom-right cell)
+            adb shell input tap 800 1655; sleep 5; adb exec-out screencap -p > shots/01b-adhkar-evening.png
+            adb shell input tap 1000 294; sleep 3
+            # fallback position (vertical card stack)
+            adb shell input tap 540 1760; sleep 5; adb exec-out screencap -p > shots/01c-adhkar-evening-alt.png
             adb shell input tap 1000 294; sleep 3
             # tab: القرآن
             adb shell input tap 648 2230; sleep 4; adb exec-out screencap -p > shots/02-quran.png
