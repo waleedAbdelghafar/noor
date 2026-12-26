@@ -33,9 +33,8 @@ pub fn android_main(android_app: slint::android::AndroidApp) {
 
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen::prelude::wasm_bindgen(start)]
-pub fn wasm_start() -> Result<(), wasm_bindgen::JsValue> {
-    let ui = App::new().map_err(|e| wasm_bindgen::JsValue::from_str(&e.to_string()))?;
+pub fn wasm_start() {
+    let ui = App::new().expect("Noor: could not create the UI");
     app::setup(&ui);
-    ui.run().map_err(|e| wasm_bindgen::JsValue::from_str(&e.to_string()))?;
-    Ok(())
+    ui.run().expect("Noor: event loop failed");
 }

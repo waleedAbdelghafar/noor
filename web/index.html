@@ -23,13 +23,29 @@
       اللي مش شغال هنا لأن المتصفح مابيسمحش: <b>الأذان</b> والإشعارات، مؤقت الصلاة على النبي، والاهتزاز.
       تحديد المدينة بالـGPS بيشتغل لو المتصفح سمح.
     </div>
+    <script>
+      window.__errs = [];
+      const _oe = console.error;
+      console.error = function () {
+        try { window.__errs.push(Array.from(arguments).map(String).join(" ")); } catch (e) {}
+        _oe.apply(console, arguments);
+      };
+      window.addEventListener("unhandledrejection", function (e) {
+        window.__errs.push("rejection: " + (e.reason && (e.reason.message || e.reason)));
+      });
+      window.addEventListener("error", function (e) {
+        window.__errs.push("error: " + (e.message || e));
+      });
+    </script>
     <script type="module">
       import init from "./noor.js";
       init().then(() => {
         const boot = document.getElementById("boot");
         if (boot) boot.remove();
       }).catch((e) => {
-        document.getElementById("boot").textContent = "حصلت مشكلة في التحميل: " + e;
+        document.getElementById("boot").textContent =
+          "حصلت مشكلة في التحميل: " + (e && (e.message || e)) +
+          " | " + (window.__errs || []).join(" || ");
       });
     </script>
   </body>
