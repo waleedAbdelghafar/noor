@@ -956,17 +956,6 @@ component SettingsView inherits Rectangle {
     callback toggle-asr();
     callback shift-hijri(int);
     callback zoom(int);
-    callback tasbih-tap();
-    callback tasbih-dhikr(int);
-    callback tasbih-target(int);
-    callback tasbih-goal(int);
-    callback tasbih-custom-goal();
-    callback tasbih-goal-step(int);
-    callback tasbih-goal-save();
-    callback tasbih-close-goal();
-    callback tasbih-vibrate-toggle();
-    callback tasbih-remind-toggle();
-    callback tasbih-reset();
 
     background: T.bg;
     Flickable {
@@ -1276,6 +1265,17 @@ export component App inherits Window {
     callback toggle-asr();
     callback shift-hijri(int);
     callback zoom(int);
+    callback tasbih-tap();
+    callback tasbih-pick-dhikr(int);
+    callback tasbih-pick-target(int);
+    callback tasbih-pick-goal(int);
+    callback tasbih-custom-goal();
+    callback tasbih-goal-step(int);
+    callback tasbih-goal-save();
+    callback tasbih-close-goal();
+    callback tasbih-vibrate-toggle();
+    callback tasbih-remind-toggle();
+    callback tasbih-reset();
     callback resume();
     callback quick-open(int);
 
@@ -1326,9 +1326,9 @@ export component App inherits Window {
                 toast-on: root.tasbih-toast-on;
                 toast-text: root.tasbih-toast-text;
                 tap-counter() => { root.tasbih-tap(); }
-                pick-dhikr(i) => { root.tasbih-dhikr(i); }
-                pick-target(i) => { root.tasbih-target(i); }
-                pick-goal(i) => { root.tasbih-goal(i); }
+                pick-dhikr(i) => { root.tasbih-pick-dhikr(i); }
+                pick-target(i) => { root.tasbih-pick-target(i); }
+                pick-goal(i) => { root.tasbih-pick-goal(i); }
                 open-goal() => { root.tasbih-custom-goal(); }
                 toggle-vibrate() => { root.tasbih-vibrate-toggle(); }
                 toggle-remind() => { root.tasbih-remind-toggle(); }

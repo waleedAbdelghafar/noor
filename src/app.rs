@@ -1043,7 +1043,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
     {
         let core = core.clone();
         let weak = ui.as_weak();
-        ui.on_tasbih_dhikr(move |i| {
+        ui.on_tasbih_pick_dhikr(move |i| {
             if let Some(ui) = weak.upgrade() {
                 {
                     let mut c = core.borrow_mut();
@@ -1066,7 +1066,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
     {
         let core = core.clone();
         let weak = ui.as_weak();
-        ui.on_tasbih_target(move |i| {
+        ui.on_tasbih_pick_target(move |i| {
             if let Some(ui) = weak.upgrade() {
                 {
                     let mut c = core.borrow_mut();
@@ -1082,7 +1082,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
     {
         let core = core.clone();
         let weak = ui.as_weak();
-        ui.on_tasbih_goal(move |i| {
+        ui.on_tasbih_pick_goal(move |i| {
             if let Some(ui) = weak.upgrade() {
                 {
                     let mut c = core.borrow_mut();
