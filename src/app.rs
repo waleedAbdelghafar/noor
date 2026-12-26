@@ -367,7 +367,7 @@ fn show_places(ui: &App, core: &Rc<RefCell<Core>>) {
         .place_view
         .iter()
         .filter_map(|i| c.places.all.get(*i))
-        .map(|p| SharedString::from(p.gov.as_str()))
+        .map(|_| SharedString::from(""))
         .collect();
     ui.set_picker_list(ModelRc::from(Rc::new(VecModel::from(names))));
     ui.set_picker_meta(ModelRc::from(Rc::new(VecModel::from(metas))));
