@@ -28,11 +28,16 @@ jobs:
         with:
           key: wasm
 
-      - name: Install wasm-pack
-        run: curl -sSf https://rustwasm.github.io/wasm-pack/installer/init.sh | sh
+      - name: Build the wasm module
+        run: cargo build --release --target wasm32-unknown-unknown --lib
 
-      - name: Build
-        run: wasm-pack build --release --no-opt --target web --out-dir pkg --out-name noor
+      - name: Bind the module to JavaScript
+        run: |
+          WB=$(awk '/^name = "wasm-bindgen"$/{getline; gsub(/[" ]/,""); sub("version=",""); print; exit}' Cargo.lock)
+          echo "wasm-bindgen crate version: $WB"
+          cargo install wasm-bindgen-cli --version "$WB" --locked
+          wasm-bindgen --target web --out-dir pkg --out-name noor \
+            target/wasm32-unknown-unknown/release/noor.wasm
 
       - name: Add the page
         run: |
