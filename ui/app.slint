@@ -1520,6 +1520,7 @@ export component App inherits Window {
     // القبلة
     in-out property <bool> qibla-open: false;
     in-out property <float> qibla-turn: 0.0;
+    in-out property <string> qibla-needle: "M 120 120 L 120 34";
     in-out property <string> qibla-line1: "";
     in-out property <string> qibla-line2: "";
     in-out property <string> qibla-note: "";
@@ -2495,17 +2496,15 @@ export component App inherits Window {
                         font-weight: 700;
                         color: T.dim;
                     }
-                    // الإبرة
-                    needle := Rectangle {
-                        x: parent.width / 2 - 3px;
-                        y: 24px;
-                        width: 6px;
-                        height: 96px;
-                        border-radius: 3px;
-                        background: T.green;
-                        transform-origin-x: 3px;
-                        transform-origin-y: 96px;
-                        rotation-angle: root.qibla-turn;
+                    // الإبرة: خط من مركز الدايرة لاتجاه القبلة
+                    Path {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: parent.height;
+                        commands: root.qibla-needle;
+                        stroke: T.green;
+                        stroke-width: 6px;
                     }
                     Rectangle {
                         x: parent.width / 2 - 10px;

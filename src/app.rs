@@ -373,6 +373,15 @@ fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
     ui.set_quiet_to_text(SharedString::from(clock(s.salawat_quiet_to)));
 }
 
+/// خط الإبرة: من مركز الدايرة (١٢٠،١٢٠) ناحية الزاوية بالسالب من الشمال.
+fn needle_path(off_deg: f64) -> String {
+    let a = off_deg.to_radians();
+    let (cx, cy, r) = (120.0, 120.0, 88.0);
+    let tx = cx + r * a.sin();
+    let ty = cy - r * a.cos();
+    format!("M {cx} {cy} L {tx:.1} {ty:.1}")
+}
+
 fn parse_fix(fix: &str) -> Option<(f64, f64)> {
     let (a, b) = fix.split_once(',')?;
     Some((a.trim().parse().ok()?, b.trim().parse().ok()?))
@@ -983,6 +992,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                 tasbih::ar((bearing.round() as i64).to_string())
             )));
             ui.set_qibla_turn(0.0);
+            ui.set_qibla_needle(SharedString::from(needle_path(0.0)));
             ui.set_qibla_open(true);
 
             let has = adhan::compass_has();
@@ -1012,6 +1022,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                 }
                 let off = crate::qibla::signed_diff(heading as f64, bearing);
                 ui.set_qibla_turn(off as f32);
+                ui.set_qibla_needle(SharedString::from(needle_path(off)));
                 let abs = off.abs();
                 if abs <= 5.0 {
                     ui.set_qibla_line1(SharedString::from("القبلة في هذا الاتجاه ✓"));
