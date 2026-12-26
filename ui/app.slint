@@ -759,7 +759,7 @@ component TasbihView inherits Rectangle {
                         }
                         HorizontalLayout {
                             spacing: 8px;
-                            alignment: start;
+                            alignment: end;
                             Rectangle {
                                 width: 46px;
                                 height: 34px;
@@ -815,24 +815,38 @@ component TasbihView inherits Rectangle {
                 GridLayout {
                     spacing: 8px;
                     Row {
-                        for d in 4: Chip {
+                        for d in 2: Chip {
+                            label: root.dhikrs[7 - d];
+                            active: root.dhikr-idx == 7 - d;
+                            clicked => { root.pick-dhikr(7 - d); }
+                        }
+                    }
+                    Row {
+                        for d in 2: Chip {
+                            label: root.dhikrs[5 - d];
+                            active: root.dhikr-idx == 5 - d;
+                            clicked => { root.pick-dhikr(5 - d); }
+                        }
+                    }
+                    Row {
+                        for d in 2: Chip {
                             label: root.dhikrs[3 - d];
                             active: root.dhikr-idx == 3 - d;
                             clicked => { root.pick-dhikr(3 - d); }
                         }
                     }
                     Row {
-                        for d in 4: Chip {
-                            label: root.dhikrs[7 - d];
-                            active: root.dhikr-idx == 7 - d;
-                            clicked => { root.pick-dhikr(7 - d); }
+                        for d in 2: Chip {
+                            label: root.dhikrs[1 - d];
+                            active: root.dhikr-idx == 1 - d;
+                            clicked => { root.pick-dhikr(1 - d); }
                         }
                     }
                 }
 
                 HorizontalLayout {
                     spacing: 8px;
-                    alignment: start;
+                    alignment: end;
                     for t in 5: Chip {
                         label: "\{root.targets[4 - t]}";
                         active: root.target == root.targets[4 - t];
@@ -962,7 +976,7 @@ component TasbihView inherits Rectangle {
                         }
                         HorizontalLayout {
                             spacing: 8px;
-                            alignment: start;
+                            alignment: end;
                             for v[i] in root.salawat-intervals: Chip {
                                 label: "\\{v} د";
                                 active: root.salawat-interval == v;
