@@ -526,15 +526,18 @@ component FeatCard inherits Rectangle {
     in property <string> name;
     in property <string> meta;
     in property <int> icon;
+    in property <length> card-w: 160px;
     callback clicked();
-    height: 104px;
+    width: root.card-w;
+    height: 118px;
     border-radius: 18px;
     background: T.card;
     border-width: 1px;
     border-color: T.line;
+    clip: true;
     VerticalLayout {
         padding: 12px;
-        spacing: 6px;
+        spacing: 5px;
         alignment: start;
         Rectangle {
             width: 38px;
@@ -552,11 +555,13 @@ component FeatCard inherits Rectangle {
         Text {
             text: root.name;
             font-family: T.ui;
-            font-size: 13px;
+            font-size: 12px;
             font-weight: 700;
             color: T.text;
             horizontal-alignment: right;
             wrap: word-wrap;
+            max-lines: 2;
+            overflow: elide;
         }
         Text {
             text: root.meta;
@@ -622,6 +627,7 @@ component AdhkarView inherits Rectangle {
             padding-bottom: 10px;
             Row {
                 for f in 2: FeatCard {
+                    card-w: (root.width - 52px) / 2;
                     name: root.feats[f].name;
                     meta: root.feats[f].meta;
                     icon: root.feats[f].icon;
@@ -630,6 +636,7 @@ component AdhkarView inherits Rectangle {
             }
             Row {
                 for f in 2: FeatCard {
+                    card-w: (root.width - 52px) / 2;
                     name: root.feats[f + 2].name;
                     meta: root.feats[f + 2].meta;
                     icon: root.feats[f + 2].icon;
@@ -638,6 +645,7 @@ component AdhkarView inherits Rectangle {
             }
             Row {
                 for f in 2: FeatCard {
+                    card-w: (root.width - 52px) / 2;
                     name: root.feats[f + 4].name;
                     meta: root.feats[f + 4].meta;
                     icon: root.feats[f + 4].icon;
