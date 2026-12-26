@@ -290,6 +290,74 @@ mod android {
         let _ = env.exception_clear();
     }
 
+    pub fn compass_has() -> bool {
+        let Some((mut env, activity)) = activity_env() else { return false };
+        let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.CompassSensor") else {
+            return false;
+        };
+        let out = match env.call_static_method(
+            class,
+            "hasCompass",
+            "(Landroid/content/Context;)Z",
+            &[jni::objects::JValue::Object(&activity)],
+        ) {
+            Ok(v) => v.z().unwrap_or(false),
+            Err(_) => false,
+        };
+        let _ = env.exception_clear();
+        out
+    }
+
+    pub fn compass_start() {
+        let Some((mut env, activity)) = activity_env() else { return };
+        let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.CompassSensor") else {
+            return;
+        };
+        let _ = env.call_static_method(
+            class,
+            "start",
+            "(Landroid/app/Activity;)V",
+            &[jni::objects::JValue::Object(&activity)],
+        );
+        let _ = env.exception_clear();
+    }
+
+    pub fn compass_stop() {
+        let Some((mut env, activity)) = activity_env() else { return };
+        let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.CompassSensor") else {
+            return;
+        };
+        let _ = env.call_static_method(class, "stop", "()V", &[]);
+        let _ = env.exception_clear();
+    }
+
+    /// اتجاه الموبايل بالدرجات، أو -١ لو لسه مفيش قراية.
+    pub fn compass_azimuth() -> f32 {
+        let Some((mut env, activity)) = activity_env() else { return -1.0 };
+        let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.CompassSensor") else {
+            return -1.0;
+        };
+        let out = match env.call_static_method(class, "azimuth", "()F", &[]) {
+            Ok(v) => v.f().unwrap_or(-1.0),
+            Err(_) => -1.0,
+        };
+        let _ = env.exception_clear();
+        out
+    }
+
+    pub fn compass_accuracy() -> i32 {
+        let Some((mut env, activity)) = activity_env() else { return 0 };
+        let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.CompassSensor") else {
+            return 0;
+        };
+        let out = match env.call_static_method(class, "accuracy", "()I", &[]) {
+            Ok(v) => v.i().unwrap_or(0),
+            Err(_) => 0,
+        };
+        let _ = env.exception_clear();
+        out
+    }
+
     /// "lat,lon" or "" when there is no fix.
     pub fn loc_fix() -> String {
         let Some((mut env, activity)) = activity_env() else { return String::new() };
@@ -334,7 +402,7 @@ mod android {
 }
 
 #[cfg(target_os = "android")]
-pub use android::{loc_clear, loc_fix, loc_has_permission, loc_request, loc_start, preview, remember, sync, vibrate};
+pub use android::{compass_accuracy, compass_azimuth, compass_has, compass_start, compass_stop, loc_clear, loc_fix, loc_has_permission, loc_request, loc_start, preview, remember, sync, vibrate};
 
 #[cfg(not(target_os = "android"))]
 pub fn sync(_json: &str) {}
@@ -358,6 +426,27 @@ pub fn loc_has_permission() -> bool {
 
 #[cfg(not(any(target_os = "android", target_arch = "wasm32")))]
 pub fn loc_start() {}
+
+#[cfg(not(target_os = "android"))]
+pub fn compass_has() -> bool {
+    false
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn compass_start() {}
+
+#[cfg(not(target_os = "android"))]
+pub fn compass_stop() {}
+
+#[cfg(not(target_os = "android"))]
+pub fn compass_azimuth() -> f32 {
+    -1.0
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn compass_accuracy() -> i32 {
+    0
+}
 
 #[cfg(target_os = "android")]
 pub fn loc_failed() -> bool {

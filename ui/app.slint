@@ -170,6 +170,7 @@ component HomeView inherits Rectangle {
     in property <string> calc-note;
     callback resume();
     callback quick-open(int);
+    callback open-qibla();
 
     background: T.bg;
     Flickable {
@@ -371,6 +372,47 @@ component HomeView inherits Rectangle {
                         }
                     }
                     TouchArea { clicked => { root.resume(); } }
+                }
+                // القبلة
+                Rectangle {
+                    height: 56px;
+                    border-radius: 16px;
+                    background: T.card;
+                    border-width: 1px;
+                    border-color: T.line;
+                    HorizontalLayout {
+                        alignment: space-between;
+                        padding-left: 14px;
+                        padding-right: 14px;
+                        spacing: 10px;
+                        Text {
+                            text: "‹";
+                            font-family: T.ui;
+                            font-size: 18px;
+                            color: T.green;
+                            vertical-alignment: center;
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: end;
+                            Rectangle {
+                                width: 30px;
+                                height: 30px;
+                                border-radius: 15px;
+                                background: T.green-soft;
+                                IconMosque { x: 3px; y: 3px; sz: 24px; tint: T.green; }
+                            }
+                            Text {
+                                text: "اتجاه القبلة";
+                                font-family: T.ui;
+                                font-size: 14px;
+                                font-weight: 700;
+                                color: T.text;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                    TouchArea { clicked => { root.open-qibla(); } }
                 }
                 Text {
                     text: "أذكار";
@@ -1475,6 +1517,14 @@ export component App inherits Window {
     in-out property <int> tab: 0;
     in-out property <[TabRow]> tabs: [];
     in-out property <[FeatRow]> feats: [];
+    // القبلة
+    in-out property <bool> qibla-open: false;
+    in-out property <float> qibla-turn: 0.0;
+    in-out property <string> qibla-line1: "";
+    in-out property <string> qibla-line2: "";
+    in-out property <string> qibla-note: "";
+    callback open-qibla();
+    callback close-qibla();
 
     // الرئيسية
     in-out property <string> hijri: "";
@@ -1625,6 +1675,7 @@ export component App inherits Window {
                 quick: root.quick;
                 calc-note: root.calc-note;
                 resume() => { root.resume(); }
+                open-qibla() => { root.open-qibla(); }
                 quick-open(idx) => { root.quick-open(idx); }
             }
             if root.tab == 1: QuranView {
@@ -2380,6 +2431,113 @@ export component App inherits Window {
                         }
                         TouchArea { clicked => { root.pick-method(i); } }
                     }
+                }
+            }
+        }
+    }
+
+    // ---------------- القبلة ----------------
+    if root.qibla-open: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        background: T.bg;
+        VerticalLayout {
+            Rectangle {
+                height: 100px;
+                background: T.card;
+                HorizontalLayout {
+                    padding-top: 46px;
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 10px;
+                    Text {
+                        text: "→";
+                        font-family: T.ui;
+                        font-size: 20px;
+                        color: T.text;
+                        vertical-alignment: center;
+                        TouchArea { clicked => { root.close-qibla(); } }
+                    }
+                    Text {
+                        text: "القبلة";
+                        font-family: T.ui;
+                        font-size: 19px;
+                        font-weight: 700;
+                        color: T.text;
+                        vertical-alignment: center;
+                        horizontal-alignment: right;
+                    }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 18px;
+                padding-left: 22px;
+                padding-right: 22px;
+                Rectangle {
+                    width: 240px;
+                    height: 240px;
+                    border-radius: 120px;
+                    background: T.card;
+                    border-width: 2px;
+                    border-color: T.line;
+                    // الشمال فوق
+                    Text {
+                        text: "ش";
+                        x: 0px;
+                        y: 6px;
+                        width: parent.width;
+                        horizontal-alignment: center;
+                        font-family: T.ui;
+                        font-size: 13px;
+                        font-weight: 700;
+                        color: T.dim;
+                    }
+                    // الإبرة
+                    needle := Rectangle {
+                        x: parent.width / 2 - 3px;
+                        y: 24px;
+                        width: 6px;
+                        height: 96px;
+                        border-radius: 3px;
+                        background: T.green;
+                        transform-origin-x: 3px;
+                        transform-origin-y: 96px;
+                        rotation-angle: root.qibla-turn;
+                    }
+                    Rectangle {
+                        x: parent.width / 2 - 10px;
+                        y: parent.height / 2 - 10px;
+                        width: 20px;
+                        height: 20px;
+                        border-radius: 10px;
+                        background: T.gold;
+                    }
+                }
+                Text {
+                    text: root.qibla-line1;
+                    font-family: T.ui;
+                    font-size: 20px;
+                    font-weight: 700;
+                    color: T.green;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: root.qibla-line2;
+                    font-family: T.ui;
+                    font-size: 13px;
+                    color: T.text;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: root.qibla-note;
+                    font-family: T.ui;
+                    font-size: 11px;
+                    color: T.dim;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
                 }
             }
         }

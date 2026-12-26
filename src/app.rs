@@ -963,6 +963,84 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
             }
         });
     }
+
+    // ---------------- القبلة ----------------
+    {
+        let weak = ui.as_weak();
+        let core = core.clone();
+        ui.on_open_qibla(move || {
+            let Some(ui) = weak.upgrade() else { return };
+            let (lat, lon) = {
+                let c = core.borrow();
+                match c.places.find(&c.settings.gov, &c.settings.city) {
+                    Some(p) => (p.lat, p.lon),
+                    None => (30.0444, 31.2357),
+                }
+            };
+            let bearing = crate::qibla::bearing(lat, lon);
+            ui.set_qibla_line2(SharedString::from(format!(
+                "اتجاه القبلة من الشمال: {}°",
+                tasbih::ar((bearing.round() as i64).to_string())
+            )));
+            ui.set_qibla_turn(0.0);
+            ui.set_qibla_open(true);
+
+            let has = adhan::compass_has();
+            if has {
+                adhan::compass_start();
+                ui.set_qibla_line1(SharedString::from("حرّك الموبايل لحد ما الإبرة تقف قدامك"));
+                ui.set_qibla_note(SharedString::from(
+                    "الدقة بتعتمد على موبايلك وعلى المعادن اللي حواليك. لو الرقم مش ثابت، حرّك الموبايل على شكل ٨.",
+                ));
+            } else {
+                ui.set_qibla_line1(SharedString::from("بوصلة الموبايل مش متاحة"));
+                ui.set_qibla_note(SharedString::from(
+                    "الموبايل ده مافيهوش بوصلة، فبنعرض اتجاه القبلة من الشمال بالأرقام بس.",
+                ));
+            }
+
+            let weak2 = ui.as_weak();
+            let timer = Rc::new(Timer::default());
+            timer.start(TimerMode::Repeated, Duration::from_millis(120), move || {
+                let Some(ui) = weak2.upgrade() else { return };
+                if !has {
+                    return;
+                }
+                let heading = adhan::compass_azimuth();
+                if heading < 0.0 {
+                    return;
+                }
+                let off = crate::qibla::signed_diff(heading as f64, bearing);
+                ui.set_qibla_turn(off as f32);
+                let abs = off.abs();
+                if abs <= 5.0 {
+                    ui.set_qibla_line1(SharedString::from("القبلة في هذا الاتجاه ✓"));
+                } else {
+                    let side = if off > 0.0 { "يمين" } else { "شمال" };
+                    ui.set_qibla_line1(SharedString::from(format!(
+                        "لف {}° {}",
+                        tasbih::ar((abs.round() as i64).to_string()),
+                        side
+                    )));
+                }
+                if adhan::compass_accuracy() <= 1 {
+                    ui.set_qibla_note(SharedString::from(
+                        "حساسية البوصلة ضعيفة: حرّك الموبايل على شكل ٨ كام مرة، وابعد عن المعادن.",
+                    ));
+                }
+            });
+            std::mem::forget(timer);
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_close_qibla(move || {
+            adhan::compass_stop();
+            if let Some(ui) = weak.upgrade() {
+                ui.set_qibla_open(false);
+            }
+        });
+    }
     {
         let core = core.clone();
         let weak = ui.as_weak();
