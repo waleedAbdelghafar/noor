@@ -394,20 +394,21 @@ fn needle_geo(off_deg: f64) -> (String, f64, f64) {
     let (ux, uy) = (a.sin(), -a.cos());
     let (px, py) = (uy, -ux);
     let pt = |along: f64, side: f64| (cx + along * ux + side * px, cy + along * uy + side * py);
-    let a0 = pt(0.0, 4.0);
-    let b0 = pt(70.0, 4.0);
-    let c0 = pt(70.0, 13.0);
-    let d0 = pt(96.0, 0.0);
-    let e0 = pt(70.0, -13.0);
-    let f0 = pt(70.0, -4.0);
-    let g0 = pt(0.0, -4.0);
+    // إبرة رفيعة قصيرة: تقف قبل الكعبة بمسافة صغيرة
+    let a0 = pt(10.0, 2.6);
+    let b0 = pt(70.0, 2.6);
+    let c0 = pt(70.0, 9.0);
+    let d0 = pt(84.0, 0.0);
+    let e0 = pt(70.0, -9.0);
+    let f0 = pt(70.0, -2.6);
+    let g0 = pt(10.0, -2.6);
     (
         format!(
             "M {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} Z",
             a0.0, a0.1, b0.0, b0.1, c0.0, c0.1, d0.0, d0.1, e0.0, e0.1, f0.0, f0.1, g0.0, g0.1
         ),
-        d0.0,
-        d0.1,
+        cx + 100.0 * ux,
+        cy + 100.0 * uy,
     )
 }
 

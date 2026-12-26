@@ -2613,6 +2613,449 @@ export component App inherits Window {
     }
 
     // ---------------- القبلة ----------------
+    // ---------------- اختيار المحافظة والمدينة ----------------
+    if root.city-picker: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        background: #00000066;
+        TouchArea { clicked => { root.close-city(); } }
+        Rectangle {
+            y: root.height - 470px;
+            width: root.width;
+            height: 470px;
+            border-radius: 26px;
+            background: T.card;
+            VerticalLayout {
+                padding-top: 14px;
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-bottom: 12px;
+                spacing: 10px;
+                Rectangle {
+                    height: 4px;
+                    width: 44px;
+                    border-radius: 2px;
+                    background: T.line;
+                }
+                HorizontalLayout {
+                    alignment: space-between;
+                    spacing: 8px;
+                    Text {
+                        text: root.picker-level == 1 ? "اختر مدينة" : "اختر محافظة";
+                        font-family: T.ui;
+                        font-size: 11px;
+                        color: T.dim;
+                        vertical-alignment: center;
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Text {
+                            text: root.picker-title;
+                            font-family: T.ui;
+                            font-size: 17px;
+                            font-weight: 700;
+                            color: T.text;
+                            vertical-alignment: center;
+                            horizontal-alignment: right;
+                        }
+                        if root.picker-level == 1: RoundButton {
+                            label: "→";
+                            clicked => { root.picker-back(); }
+                        }
+                    }
+                }
+                Rectangle {
+                    height: 42px;
+                    border-radius: 14px;
+                    background: T.bg;
+                    border-width: 1px;
+                    border-color: T.line;
+                    clip: true;
+                    LineEdit {
+                        x: 10px;
+                        width: parent.width - 20px;
+                        height: parent.height;
+                        text <=> root.picker-search;
+                        placeholder-text: "ابحث بالاسم";
+                        font-family: T.ui;
+                        font-size: 14px;
+                        edited(t) => { root.filter-places(t); }
+                    }
+                }
+                ListView {
+                    for c[i] in root.picker-list: Rectangle {
+                        height: 54px;
+                        HorizontalLayout {
+                            alignment: space-between;
+                            spacing: 8px;
+                            Text {
+                                text: root.picker-meta[i];
+                                font-family: T.ui;
+                                font-size: 11px;
+                                color: T.dim;
+                                vertical-alignment: center;
+                                horizontal-alignment: left;
+                            }
+                            Text {
+                                text: c;
+                                font-family: T.ui;
+                                font-size: 15px;
+                                color: T.text;
+                                vertical-alignment: center;
+                                horizontal-alignment: right;
+                            }
+                        }
+                        TouchArea { clicked => { root.pick-place(i); } }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---------------- الأذان ----------------
+    if root.adhan-open: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        background: #00000066;
+        TouchArea { clicked => { root.close-adhan(); } }
+        Rectangle {
+            y: root.height - 620px;
+            width: root.width;
+            height: 620px;
+            border-radius: 26px;
+            background: T.card;
+            VerticalLayout {
+                padding-top: 14px;
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-bottom: 12px;
+                spacing: 10px;
+                Rectangle {
+                    height: 4px;
+                    width: 44px;
+                    border-radius: 2px;
+                    background: T.line;
+                }
+                HorizontalLayout {
+                    alignment: space-between;
+                    spacing: 8px;
+                    Text {
+                        text: root.voice-level == 1 ? "اختر الصوت" : "لكل صلاة صوتها";
+                        font-family: T.ui;
+                        font-size: 11px;
+                        color: T.dim;
+                        vertical-alignment: center;
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Text {
+                            text: root.voice-level == 1 ? root.voice-title : "الأذان";
+                            font-family: T.ui;
+                            font-size: 17px;
+                            font-weight: 700;
+                            color: T.text;
+                            vertical-alignment: center;
+                            horizontal-alignment: right;
+                        }
+                        if root.voice-level == 1: RoundButton {
+                            label: "→";
+                            clicked => { root.voice-back(); }
+                        }
+                    }
+                }
+                if root.voice-level == 0: ListView {
+                    for p[i] in root.adhan-prayers: Rectangle {
+                        height: 62px;
+                        HorizontalLayout {
+                            alignment: space-between;
+                            spacing: 8px;
+                            Rectangle {
+                                width: 48px;
+                                height: 28px;
+                                border-radius: 14px;
+                                background: root.adhan-on[i] ? T.green : T.line;
+                                Rectangle {
+                                    x: root.adhan-on[i] ? 22px : 2px;
+                                    y: 2px;
+                                    width: 24px;
+                                    height: 24px;
+                                    border-radius: 12px;
+                                    background: #FFFFFF;
+                                    animate x { duration: 140ms; }
+                                }
+                                TouchArea { clicked => { root.toggle-adhan(i); } }
+                            }
+                            Text {
+                                text: root.adhan-labels[i] + " ‹";
+                                font-family: T.ui;
+                                font-size: 13px;
+                                color: T.green;
+                                vertical-alignment: center;
+                                horizontal-alignment: left;
+                            }
+                            Text {
+                                text: p;
+                                font-family: T.ui;
+                                font-size: 16px;
+                                font-weight: 700;
+                                color: T.text;
+                                vertical-alignment: center;
+                                horizontal-alignment: right;
+                            }
+                        }
+                        TouchArea { clicked => { root.open-voices(i); } }
+                    }
+                }
+                if root.voice-level == 1: ListView {
+                    for v[i] in root.voice-list: Rectangle {
+                        height: 56px;
+                        HorizontalLayout {
+                            alignment: space-between;
+                            padding-left: 4px;
+                            padding-right: 4px;
+                            spacing: 10px;
+                            Text {
+                                text: "تجربة";
+                                font-family: T.ui;
+                                font-size: 13px;
+                                color: T.green;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                text: i == root.voice-selected ? v + "  ✓" : v;
+                                font-family: T.ui;
+                                font-size: 15px;
+                                font-weight: i == root.voice-selected ? 700 : 400;
+                                color: T.text;
+                                vertical-alignment: center;
+                                horizontal-alignment: right;
+                            }
+                        }
+                        TouchArea {
+                            clicked => { root.pick-voice(i); }
+                        }
+                        Rectangle {
+                            x: 4px;
+                            y: 0px;
+                            width: 76px;
+                            height: parent.height;
+                            background: transparent;
+                            TouchArea {
+                                clicked => { root.preview-voice(i); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---------------- تحديد المدينة تلقائيًا ----------------
+    if root.locate-open: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        background: #00000066;
+        TouchArea { clicked => { root.locate-close(); } }
+        Rectangle {
+            y: (root.height - 260px) / 2;
+            x: 24px;
+            width: root.width - 48px;
+            height: 260px;
+            border-radius: 24px;
+            background: T.card;
+            VerticalLayout {
+                padding: 18px;
+                spacing: 12px;
+                Text {
+                    text: "نحدد مدينتك تلقائيًا؟";
+                    font-family: T.ui;
+                    font-size: 17px;
+                    font-weight: 700;
+                    color: T.text;
+                    horizontal-alignment: right;
+                }
+                Text {
+                    text: "بناخد موقعك مرة واحدة بس عشان نختار أقرب مدينة، ومش بنتتبعه بعد كده.";
+                    font-family: T.ui;
+                    font-size: 12px;
+                    color: T.dim;
+                    horizontal-alignment: right;
+                    wrap: word-wrap;
+                }
+                Rectangle {
+                    height: 46px;
+                    border-radius: 23px;
+                    background: T.green;
+                    Text {
+                        text: "حدد مدينتي";
+                        font-family: T.ui;
+                        font-size: 15px;
+                        font-weight: 700;
+                        color: #FFFFFF;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    TouchArea { clicked => { root.locate-ask(); } }
+                }
+                Rectangle {
+                    height: 46px;
+                    border-radius: 23px;
+                    background: T.green-soft;
+                    Text {
+                        text: "أختار من القايمة";
+                        font-family: T.ui;
+                        font-size: 15px;
+                        font-weight: 700;
+                        color: T.green;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    TouchArea { clicked => { root.locate-no(); } }
+                }
+            }
+        }
+    }
+
+    if root.locate-msg-on: Rectangle {
+        y: parent.height - 210px;
+        x: (parent.width - self.width) / 2;
+        width: min(parent.width - 60px, 340px);
+        height: 56px;
+        border-radius: 28px;
+        background: T.green-deep;
+        Text {
+            text: root.locate-msg;
+            font-family: T.ui;
+            font-size: 13px;
+            font-weight: 700;
+            color: #FFFFFF;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+        TouchArea { clicked => { root.locate-dismiss-msg(); } }
+    }
+
+    // ---------------- هدف السبحة المخصص ----------------
+    if root.goal-open: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        background: #00000066;
+        TouchArea { clicked => { root.tasbih-close-goal(); } }
+        Rectangle {
+            y: (root.height - 300px) / 2;
+            x: 24px;
+            width: root.width - 48px;
+            height: 300px;
+            border-radius: 24px;
+            background: T.card;
+            VerticalLayout {
+                padding: 18px;
+                spacing: 14px;
+                Text {
+                    text: "هدفك اليومي";
+                    font-family: T.ui;
+                    font-size: 17px;
+                    font-weight: 700;
+                    color: T.text;
+                    horizontal-alignment: right;
+                }
+                Text {
+                    text: root.goal-edit;
+                    font-family: T.ui;
+                    font-size: 40px;
+                    font-weight: 700;
+                    color: T.green;
+                    horizontal-alignment: center;
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 24px;
+                    RoundButton { label: "+"; clicked => { root.tasbih-goal-step(100); } }
+                    RoundButton { label: "−"; clicked => { root.tasbih-goal-step(-100); } }
+                }
+                Rectangle {
+                    height: 46px;
+                    border-radius: 23px;
+                    background: T.green;
+                    Text {
+                        text: "حفظ";
+                        font-family: T.ui;
+                        font-size: 15px;
+                        font-weight: 700;
+                        color: #FFFFFF;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    TouchArea { clicked => { root.tasbih-goal-save(); } }
+                }
+            }
+        }
+    }
+
+    // ---------------- اختيار طريقة الحساب ----------------
+    if root.method-picker: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        background: #00000066;
+        TouchArea { clicked => { root.close-method(); } }
+        Rectangle {
+            y: root.height - 470px;
+            width: root.width;
+            height: 470px;
+            border-radius: 26px;
+            background: T.card;
+            VerticalLayout {
+                padding-top: 14px;
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-bottom: 12px;
+                spacing: 8px;
+                Rectangle {
+                    height: 4px;
+                    width: 44px;
+                    border-radius: 2px;
+                    background: T.line;
+                }
+                Text {
+                    text: "طريقة الحساب";
+                    font-family: T.ui;
+                    font-size: 17px;
+                    font-weight: 700;
+                    color: T.text;
+                    horizontal-alignment: right;
+                    height: 24px;
+                }
+                ListView {
+                    for m[i] in root.methods: Rectangle {
+                        height: 52px;
+                        Text {
+                            text: m;
+                            font-family: T.ui;
+                            font-size: 14px;
+                            color: T.text;
+                            vertical-alignment: center;
+                            horizontal-alignment: right;
+                            wrap: word-wrap;
+                        }
+                        TouchArea { clicked => { root.pick-method(i); } }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---------------- القبلة ----------------
     if root.qibla-open: Rectangle {
         x: 0px;
         y: 0px;
