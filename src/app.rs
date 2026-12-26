@@ -549,7 +549,40 @@ fn open_surah_from(ui: &App, core: &Rc<RefCell<Core>>, n: u32, from_ayah: u32) {
     }
 }
 
+fn rebuild_favs(ui: &App, core: &Rc<RefCell<Core>>) {
+    let rows = {
+        let c = core.borrow();
+        c.settings
+            .favs
+            .iter()
+            .filter_map(|k| {
+                let (a, b) = k.split_once(':')?;
+                let ch = a.parse::<usize>().ok()?;
+                let it = b.parse::<usize>().ok()?;
+                let chapter = c.adhkar.chapters.get(ch)?;
+                let item = chapter.items.get(it)?;
+                Some(FavRow {
+                    text: item.text.clone().into(),
+                    source: format!("{} — ذكر {}", chapter.title, tasbih::ar((it + 1).to_string()))
+                        .into(),
+                    chapter: ch as i32,
+                    item: it as i32,
+                })
+            })
+            .collect::<Vec<_>>()
+    };
+    ui.set_fav_rows(ModelRc::from(Rc::new(VecModel::from(rows))));
+    ui.set_fav_count(SharedString::from(format!(
+        "{} ذكر محفوظ",
+        tasbih::ar(core.borrow().settings.favs.len().to_string())
+    )));
+}
+
 fn open_chapter(ui: &App, core: &Rc<RefCell<Core>>, idx: usize) {
+    open_chapter_at(ui, core, idx, 0);
+}
+
+fn open_chapter_at(ui: &App, core: &Rc<RefCell<Core>>, idx: usize, item: usize) {
     {
         let mut c = core.borrow_mut();
         let chapter = match c.adhkar.chapters.get(idx) {
@@ -558,7 +591,7 @@ fn open_chapter(ui: &App, core: &Rc<RefCell<Core>>, idx: usize) {
         };
         c.counts = vec![0; chapter.items.len()];
         c.chapter = idx;
-        c.active = 0;
+        c.active = item.min(chapter.items.len().saturating_sub(1));
         let rows = build_dhikr_rows(&chapter, &c.counts, idx, &c.settings.favs);
         let model = Rc::new(VecModel::from(rows));
         ui.set_dhikr(ModelRc::from(model.clone()));
@@ -1008,27 +1041,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
         let weak = ui.as_weak();
         ui.on_open_favs(move || {
             if let Some(ui) = weak.upgrade() {
-                let rows = {
-                    let c = core.borrow();
-                    c.settings
-                        .favs
-                        .iter()
-                        .filter_map(|k| {
-                            let (a, b) = k.split_once(':')?;
-                            let ch = a.parse::<usize>().ok()?;
-                            let it = b.parse::<usize>().ok()?;
-                            let chapter = c.adhkar.chapters.get(ch)?;
-                            let item = chapter.items.get(it)?;
-                            Some(FavRow {
-                                text: item.text.clone().into(),
-                                source: format!("{} — ذكر {}", chapter.title, tasbih::ar((it + 1).to_string()))
-                                    .into(),
-                                chapter: ch as i32,
-                            })
-                        })
-                        .collect::<Vec<_>>()
-                };
-                ui.set_fav_rows(ModelRc::from(Rc::new(VecModel::from(rows))));
+                rebuild_favs(&ui, &core);
                 ui.set_favs_open(true);
             }
         });
@@ -1036,10 +1049,41 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
     {
         let core = core.clone();
         let weak = ui.as_weak();
-        ui.on_open_fav(move |ch| {
+        ui.on_unfav(move |i| {
             if let Some(ui) = weak.upgrade() {
+                {
+                    let mut c = core.borrow_mut();
+                    let idx = i.max(0) as usize;
+                    if idx < c.settings.favs.len() {
+                        c.settings.favs.remove(idx);
+                        c.settings.save(&c.dir);
+                    }
+                }
+                // نعيد بناء القائمة من غير الذكر اللي اتشال
+                rebuild_favs(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_open_fav(move |i| {
+            if let Some(ui) = weak.upgrade() {
+                let (ch, it) = {
+                    let c = core.borrow();
+                    match c.settings.favs.get(i.max(0) as usize) {
+                        Some(k) => match k.split_once(':') {
+                            Some((a, b)) => (
+                                a.parse::<usize>().unwrap_or(0),
+                                b.parse::<usize>().unwrap_or(0),
+                            ),
+                            None => (0, 0),
+                        },
+                        None => return,
+                    }
+                };
                 ui.set_favs_open(false);
-                open_chapter(&ui, &core, ch.max(0) as usize);
+                open_chapter_at(&ui, &core, ch, it);
             }
         });
     }
