@@ -1,8 +1,8 @@
 {
-  "version_code": 39,
-  "version_name": "0.5.9",
-  "apk_url": "https://github.com/waleedabdelghafar/noor/releases/download/v0.5.9/noor-0.5.9-arm64.apk",
+  "version_code": 40,
+  "version_name": "0.5.10",
+  "apk_url": "https://github.com/waleedabdelghafar/noor/releases/download/v0.5.10/noor-0.5.10-arm64.apk",
   "size": 15971864,
-  "sha256": "f3f3f6683916ef440db076c33c84913c3835ca6c32f54a2c572292e2997c1fab",
-  "notes": "المدينة بتتغيّر لوحدها لما تفتح التطبيق وانت بعيد عن مكانك أكتر من ٣٠ كم. وأي منبّه تذكير قديم بيتلغي ويتظبط من جديد بعد التحديث."
+  "sha256": "517fc3a536d6239592a5d65e49627abec6a43c1b8832859c2bb55d4da2a36a9f",
+  "notes": "تنظيم الكود: كل حاجة عن تذكير الصلاة على النبي في مكان واحد، ومنبّه واحد بس على مضاعفات الفاصل من نص الليل."
 }
