@@ -1130,21 +1130,24 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
             }
         });
     }
-    // فحص التحديث من جيت هاب (أندرويد فقط، ومرة عند الفتح)
+    // فحص التحديث من جيت هاب (أندرويد فقط) — بعد ما التطبيق يقوم بثواني
     {
         let weak = ui.as_weak();
-        std::thread::spawn(move || {
+        Timer::single_shot(std::time::Duration::from_secs(4), move || {
+            let weak2 = weak.clone();
+            std::thread::spawn(move || {
             let found = adhan::update_check(env!("CARGO_PKG_VERSION"));
             if found.is_empty() {
                 return;
             }
-            let _ = weak.upgrade_in_event_loop(move |ui| {
+            let _ = weak2.upgrade_in_event_loop(move |ui| {
                 if let Some((tag, url)) = found.split_once('|') {
                     ui.set_update_tag(SharedString::from(tag.to_string()));
                     ui.set_update_url(SharedString::from(url.to_string()));
                     ui.set_update_text(SharedString::from(format!("في نسخة جديدة {}", tag)));
                     ui.set_update_on(true);
                 }
+            });
             });
         });
     }
