@@ -44,8 +44,11 @@
       window.__gps = { state: "idle", fix: null };
       window.noor_gps_request = function () {
         if (!navigator.geolocation) { window.__gps.state = "unsupported"; return; }
-        if (window.__gps.state === "denied") { return; }
+        // بنسأل كل مرة من جديد: لو المستخدم كان رفض وبعدين سمح من إعدادات
+        // المتصفح، الطلب الجديد بينجح على طول. الطلب المتزامن بس هو اللي بنمنعه.
+        if (window.__gps.state === "asking") { return; }
         window.__gps.state = "asking";
+        window.__gps.fix = null;
         navigator.geolocation.getCurrentPosition(
           function (pos) {
             window.__gps.fix = pos.coords.latitude.toFixed(6) + "," + pos.coords.longitude.toFixed(6);
@@ -54,7 +57,7 @@
           function (err) {
             window.__gps.state = (err && err.code === 1) ? "denied" : "error";
           },
-          { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
+          { enableHighAccuracy: false, timeout: 20000, maximumAge: 0 }
         );
       };
       window.noor_gps_failed = function () {

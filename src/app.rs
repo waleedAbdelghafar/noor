@@ -1131,6 +1131,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
         });
     }
     // فحص التحديث من جيت هاب (أندرويد فقط) — بعد ما التطبيق يقوم بثواني
+    #[cfg(target_os = "android")]
     {
         let weak = ui.as_weak();
         Timer::single_shot(std::time::Duration::from_secs(4), move || {
@@ -1151,6 +1152,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
             });
         });
     }
+    #[cfg(target_os = "android")]
     {
         let weak = ui.as_weak();
         ui.on_install_update(move || {
@@ -1170,6 +1172,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
             }
         });
     }
+    #[cfg(target_os = "android")]
     {
         let weak = ui.as_weak();
         ui.on_skip_update(move || {
