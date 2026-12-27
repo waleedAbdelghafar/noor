@@ -1,8 +1,8 @@
 {
-  "version_code": 38,
-  "version_name": "0.5.8",
-  "apk_url": "https://github.com/waleedAbdelghafar/noor/releases/download/v0.5.8/noor-0.5.8-arm64.apk",
-  "size": 15967768,
-  "sha256": "65d94b4ab82a8160a7a2941205a2803a3b3fc33229d835d236346886f3fa00df",
-  "notes": "البطارية: اتشال مؤقت الـ٢٠ ثانية والتطبيق مابيعملش حاجة في الخلفية. تذكير الصلاة على النبي مابقاش ينوّر الشاشة، ومفتاح واحد بدل اتنين، وعطل الفاصل اتصلح."
+  "version_code": 39,
+  "version_name": "0.5.9",
+  "apk_url": "https://github.com/waleedabdelghafar/noor/releases/download/v0.5.9/noor-0.5.9-arm64.apk",
+  "size": 15971864,
+  "sha256": "f3f3f6683916ef440db076c33c84913c3835ca6c32f54a2c572292e2997c1fab",
+  "notes": "المدينة بتتغيّر لوحدها لما تفتح التطبيق وانت بعيد عن مكانك أكتر من ٣٠ كم. وأي منبّه تذكير قديم بيتلغي ويتظبط من جديد بعد التحديث."
 }
