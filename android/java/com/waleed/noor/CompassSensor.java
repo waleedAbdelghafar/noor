@@ -17,6 +17,12 @@ public final class CompassSensor {
     private static volatile float azimuth = -1f;
     private static volatile int accuracy = SensorManager.SENSOR_STATUS_UNRELIABLE;
     private static boolean running = false;
+    /** آخر نبضة من الشاشة — لو وقفت، الحساس بيقفل لوحده. */
+    private static volatile long lastBeat = 0L;
+    private static final long LEASE_MS = 3000L;
+    private static android.os.Handler watch;
+    private static Runnable watchTask;
+    private static android.app.Application.ActivityLifecycleCallbacks lifecycle;
 
     private static final float[] rot = new float[9];
     private static final float[] orient = new float[3];
@@ -72,6 +78,64 @@ public final class CompassSensor {
             if (m != null) mgr.registerListener(listener, m, SensorManager.SENSOR_DELAY_UI);
         }
         running = true;
+        beat();
+        startWatch();
+        watchLifecycle(act);
+    }
+
+    /** الشاشة لسه مفتوحة: جدّد الإجازة بتاعة الحساس. */
+    public static void beat() {
+        lastBeat = android.os.SystemClock.elapsedRealtime();
+    }
+
+    private static void startWatch() {
+        stopWatch();
+        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        Runnable r = new Runnable() {
+            @Override
+            public void run() {
+                if (!running) return;
+                if (android.os.SystemClock.elapsedRealtime() - lastBeat > LEASE_MS) {
+                    // مفيش نبض: الشاشة اتقفلت أو التطبيق راح للخلفية
+                    stop();
+                    return;
+                }
+                h.postDelayed(this, 1000);
+            }
+        };
+        watch = h;
+        watchTask = r;
+        h.postDelayed(r, 1000);
+    }
+
+    /** لو التطبيق راح للخلفية أو الشاشة اتقفلت: نفصل الحساس فورًا. */
+    private static void watchLifecycle(final Activity act) {
+        try {
+            android.app.Application app = act.getApplication();
+            if (app == null) return;
+            if (lifecycle != null) {
+                app.unregisterActivityLifecycleCallbacks(lifecycle);
+                lifecycle = null;
+            }
+            lifecycle = new android.app.Application.ActivityLifecycleCallbacks() {
+                @Override public void onActivityCreated(Activity a, android.os.Bundle b) {}
+                @Override public void onActivityStarted(Activity a) {}
+                @Override public void onActivityResumed(Activity a) {}
+                @Override public void onActivityPaused(Activity a) { if (a == act) stop(); }
+                @Override public void onActivityStopped(Activity a) { if (a == act) stop(); }
+                @Override public void onActivitySaveInstanceState(Activity a, android.os.Bundle b) {}
+                @Override public void onActivityDestroyed(Activity a) { if (a == act) stop(); }
+            };
+            app.registerActivityLifecycleCallbacks(lifecycle);
+        } catch (Throwable ignored) {}
+    }
+
+    private static void stopWatch() {
+        if (watch != null && watchTask != null) {
+            try { watch.removeCallbacks(watchTask); } catch (Throwable ignored) {}
+        }
+        watch = null;
+        watchTask = null;
     }
 
     private static void computeFromRaw() {
@@ -82,6 +146,7 @@ public final class CompassSensor {
     }
 
     public static synchronized void stop() {
+        stopWatch();
         if (mgr != null && listener != null) {
             try { mgr.unregisterListener(listener); } catch (Throwable ignored) {}
         }

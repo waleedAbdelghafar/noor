@@ -191,7 +191,6 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                             c.settings.tz = crate::places::TZ.to_string();
                             c.settings.city_manual = true;
                             c.settings.save(&c.dir);
-                            c.last_plan.clear();
                         }
                         ui.set_city_picker(false);
                         sync_city(&ui, &core);
@@ -296,7 +295,6 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                                 }
                                 c.settings.city_manual = false;
                                 c.settings.save(&c.dir);
-                                c.last_plan.clear();
                                 Some((c.settings.gov.clone(), c.settings.city.clone()))
                             };
                             if let (Some(ui2), Some((gov, city))) = (weak2.upgrade(), placed) {

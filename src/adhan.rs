@@ -128,6 +128,35 @@ pub fn plan(settings: &Settings, lat: f64, lon: f64) -> String {
     format!("[{}]", out.join(","))
 }
 
+/// آخر جدول اتبعت لأندرويد — عشان مانبعتش نفس الجدول كل شوية.
+static LAST_PLAN: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
+/// يبني جدول الأذان ويبعته لأندرويد لو اتغيّر — في ثريد منفصل، مش على ثريد الواجهة.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn sync_plan_async(settings: Settings, lat: f64, lon: f64) {
+    std::thread::spawn(move || {
+        let plan = plan(&settings, lat, lon);
+        let changed = match LAST_PLAN.lock() {
+            Ok(mut g) => {
+                if *g == plan {
+                    false
+                } else {
+                    *g = plan.clone();
+                    true
+                }
+            }
+            Err(_) => true,
+        };
+        if changed {
+            sync(&plan);
+        }
+    });
+}
+
+/// على الويب مفيش جدولة أذان، فمش بنحسب الجدول اصلا.
+#[cfg(target_arch = "wasm32")]
+pub fn sync_plan_async(_settings: Settings, _lat: f64, _lon: f64) {}
+
 #[cfg(target_os = "android")]
 mod android {
     use std::ffi::c_void;
@@ -229,6 +258,16 @@ mod android {
 
     pub fn sync(json: &str) {
         call("sync", "(Landroid/content/Context;Ljava/lang/String;)V", json);
+    }
+
+    /// نبضة: بتقول لأندرويد إن شاشة القبلة لسه مفتوحة (الحساس بيقفل لوحده لو النبض وقف).
+    pub fn compass_beat() {
+        let Some((mut env, activity)) = activity_env() else { return };
+        let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.CompassSensor") else {
+            return;
+        };
+        let _ = env.call_static_method(class, "beat", "()V", &[]);
+        let _ = env.exception_clear();
     }
 
     pub fn preview(voice: &str) {
@@ -489,6 +528,9 @@ pub fn compass_start() {}
 
 #[cfg(not(any(target_os = "android", target_arch = "wasm32")))]
 pub fn compass_stop() {}
+
+#[cfg(not(target_os = "android"))]
+pub fn compass_beat() {}
 
 #[cfg(not(any(target_os = "android", target_arch = "wasm32")))]
 pub fn compass_azimuth() -> f32 {

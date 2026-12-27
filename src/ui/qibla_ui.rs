@@ -26,9 +26,14 @@ use std::time::Duration;
 /// توصيل أزرار الشاشة بالكود.
 pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
     // ---------------- القبلة ----------------
+    // مؤقت واحد بس للبوصلة: بيتشغّل مع الشاشة وبيقف معاها.
+    // قبل كده كان بيتعمل مؤقت جديد كل مرة تفتح فيها الشاشة، ومحدش كان بيوقفه،
+    // فكل فتحة كانت بتسيب مؤقت شغال بينده الحساس ٨ مرات في الثانية للأبد.
+    let compass_timer = Rc::new(Timer::default());
     {
         let weak = ui.as_weak();
         let core = core.clone();
+        let ct = compass_timer.clone();
         ui.on_open_qibla(move || {
             let Some(ui) = weak.upgrade() else { return };
             let (lat, lon) = {
@@ -95,10 +100,17 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
             }
 
             let weak2 = ui.as_weak();
-            let timer = Rc::new(Timer::default());
+            let keep = ct.clone();
             let mut waited = 0u32;
-            timer.start(TimerMode::Repeated, Duration::from_millis(120), move || {
+            ct.start(TimerMode::Repeated, Duration::from_millis(120), move || {
                 let Some(ui) = weak2.upgrade() else { return };
+                // الشاشة اتقفلت؟ نقفل الحساس والمؤقت على طول
+                if !ui.get_qibla_open() {
+                    adhan::compass_stop();
+                    keep.stop();
+                    return;
+                }
+                adhan::compass_beat();
                 if !has {
                     return;
                 }
@@ -106,6 +118,10 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                 if heading < 0.0 {
                     // مفيش قراءة بوصلة: بعد ٣ ثواني نقول للمستخدم يتصرف إزاي
                     waited += 1;
+                    // لو التطبيق راح للخلفية الحساس بيقفل لوحده — نرجّعه
+                    if waited % 16 == 0 {
+                        adhan::compass_start();
+                    }
                     if waited == 25 {
                         ui.set_qibla_line1(SharedString::from("مفيش بوصلة هنا — خُد الاتجاه من الشمال"));
                         ui.set_qibla_note(SharedString::from(
@@ -136,7 +152,6 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                     ));
                 }
             });
-            std::mem::forget(timer);
         });
     }
     {

@@ -97,12 +97,8 @@ pub fn refresh_home(ui: &App, core: &Rc<RefCell<Core>>) {
         ar(c.settings.last_ayah.max(1).to_string())
     )));
 
-    // جدول الأذان: يتحدّث بس لما يتغيّر
-    let plan = adhan::plan(&c.settings, lat, lon);
-    if plan != c.last_plan {
-        adhan::sync(&plan);
-        c.last_plan = plan;
-    }
+    // جدول الأذان: بيتبني ويتبعت لأندرويد في ثريد منفصل، مش على ثريد الواجهة
+    adhan::sync_plan_async(c.settings.clone(), lat, lon);
 }
 
 pub fn push_adhan(ui: &App, core: &Rc<RefCell<Core>>) {

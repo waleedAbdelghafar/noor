@@ -41,7 +41,6 @@ pub struct Core {
     pub chapter: usize,
     pub active: usize,
     pub times: prayer::Times,
-    pub last_plan: String,
     pub voice_prayer: usize,
     pub first_run: bool,
     /// موديل آيات القارئ — نحتفظ بيه عشان التعليم على آية ميغيّرش موضع القراءة
@@ -134,7 +133,6 @@ impl Core {
             active: 0,
             chapter: 0,
             times: prayer::Times::default(),
-            last_plan: String::new(),
             voice_prayer: 0,
             first_run,
             ayah_model: None,

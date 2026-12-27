@@ -200,7 +200,6 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                     let mut c = core.borrow_mut();
                     c.settings.salawat_on = !c.settings.salawat_on;
                     c.settings.save(&c.dir);
-                    c.last_plan.clear();
                 }
                 push_tasbih(&ui, &core);
                 refresh_home(&ui, &core);
@@ -218,7 +217,6 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                     if let Some(v) = OPTS.get(i.max(0) as usize) {
                         c.settings.salawat_interval = *v;
                         c.settings.save(&c.dir);
-                        c.last_plan.clear();
                     }
                 }
                 push_tasbih(&ui, &core);
@@ -235,7 +233,6 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                     let mut c = core.borrow_mut();
                     c.settings.salawat_sound = !c.settings.salawat_sound;
                     c.settings.save(&c.dir);
-                    c.last_plan.clear();
                 }
                 push_tasbih(&ui, &core);
                 refresh_home(&ui, &core);
@@ -252,7 +249,6 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                     let m = (c.settings.salawat_quiet_from as i64 + d as i64).rem_euclid(24 * 60);
                     c.settings.salawat_quiet_from = m as u32;
                     c.settings.save(&c.dir);
-                    c.last_plan.clear();
                 }
                 push_tasbih(&ui, &core);
                 refresh_home(&ui, &core);
@@ -269,7 +265,6 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                     let m = (c.settings.salawat_quiet_to as i64 + d as i64).rem_euclid(24 * 60);
                     c.settings.salawat_quiet_to = m as u32;
                     c.settings.save(&c.dir);
-                    c.last_plan.clear();
                 }
                 push_tasbih(&ui, &core);
                 refresh_home(&ui, &core);
