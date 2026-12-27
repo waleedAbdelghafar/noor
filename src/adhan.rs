@@ -404,6 +404,36 @@ mod android {
         out
     }
 
+    /// يمسح قنوات التذكير القديمة (بتتنادى عند الفتح بعد تحديث).
+    pub fn drop_old_channels() {
+        let Some((mut env, activity)) = activity_env() else { return };
+        let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.AdhanScheduler") else {
+            return;
+        };
+        let _ = env.call_static_method(
+            class,
+            "dropOldChannels",
+            "(Landroid/content/Context;)V",
+            &[jni::objects::JValue::Object(&activity)],
+        );
+        let _ = env.exception_clear();
+    }
+
+    /// يلغي أي منبّه تذكير قديم ويعيد الظبط من الإعدادات المحفوظة.
+    pub fn salawat_reset() {
+        let Some((mut env, activity)) = activity_env() else { return };
+        let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.AdhanScheduler") else {
+            return;
+        };
+        let _ = env.call_static_method(
+            class,
+            "resetSalawat",
+            "(Landroid/content/Context;)V",
+            &[jni::objects::JValue::Object(&activity)],
+        );
+        let _ = env.exception_clear();
+    }
+
     pub fn compass_start() {
         let Some((mut env, activity)) = activity_env() else { return };
         let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.CompassSensor") else {
@@ -612,7 +642,7 @@ pub fn ensure_alarms_ok() {}
 #[cfg(target_os = "android")]
 pub use android::device_tz;
 #[cfg(target_os = "android")]
-pub use android::{app_foreground, compass_accuracy, compass_azimuth, compass_beat, compass_has, compass_start, compass_stop, lifecycle_register, loc_clear, loc_fix, loc_has_permission, loc_request, loc_start, preview, remember, stop, sync, vibrate};
+pub use android::{app_foreground, compass_accuracy, compass_azimuth, compass_beat, compass_has, compass_start, compass_stop, drop_old_channels, lifecycle_register, loc_clear, loc_fix, loc_has_permission, loc_request, loc_start, preview, remember, salawat_reset, stop, sync, vibrate};
 
 #[cfg(not(target_os = "android"))]
 pub fn sync(_json: &str) {}
@@ -668,6 +698,12 @@ pub fn compass_beat() {}
 
 #[cfg(not(target_os = "android"))]
 pub fn lifecycle_register() {}
+
+#[cfg(not(target_os = "android"))]
+pub fn drop_old_channels() {}
+
+#[cfg(not(target_os = "android"))]
+pub fn salawat_reset() {}
 
 #[cfg(not(target_os = "android"))]
 pub fn app_foreground() -> bool {

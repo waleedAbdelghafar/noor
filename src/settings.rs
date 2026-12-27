@@ -43,6 +43,9 @@ pub struct Settings {
     pub salawat_sound: bool,
     #[serde(default)]
     pub last_update_check: i64,
+    /// آخر نسخة اشتغلت — عشان أول فتح بعد تحديث نصلّح أي منبّه قديم.
+    #[serde(default)]
+    pub last_run_code: i32,
     #[serde(default)]
     pub city_manual: bool,
     #[serde(default)]
@@ -108,6 +111,7 @@ impl Default for Settings {
             city_manual: false,
             salawat_sound: true,
             last_update_check: 0,
+            last_run_code: 0,
             salawat_quiet_from: 0,
             salawat_quiet_to: 5 * 60,
             favs: Vec::new(),

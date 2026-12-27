@@ -269,6 +269,32 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
         ui.set_locate_open(true);
     }
     refresh_home(ui, &core);
+    // أول فتح بعد تحديث: أي منبّه تذكير قديم بيتلغي ويتظبط من جديد من الإعدادات
+    // المحفوظة، وقنوات الإشعار القديمة بتتشال. من غير ده، منبّه اتظبط على ٥ دقايق
+    // قبل التحديث بيفضل شغال بعد التحديث.
+    #[cfg(target_os = "android")]
+    {
+        let stale = core.borrow().settings.last_run_code != VERSION_CODE;
+        if stale {
+            let (on, interval, sound, from, to) = {
+                let c = core.borrow();
+                (
+                    c.settings.salawat_on,
+                    c.settings.salawat_interval as i32,
+                    c.settings.salawat_sound,
+                    c.settings.salawat_quiet_from as i32,
+                    c.settings.salawat_quiet_to as i32,
+                )
+            };
+            adhan::drop_old_channels();
+            adhan::sync_salawat(on, interval, sound, from, to);
+            adhan::salawat_reset();
+            let mut c = core.borrow_mut();
+            c.settings.last_run_code = VERSION_CODE;
+            c.settings.save(&c.dir);
+        }
+    }
+
     // فحص التحديث (أندرويد فقط) — مرة كل ٦ ساعات وفي الخلفية
     crate::ui::update_ui::launch_check(ui, &core);
 

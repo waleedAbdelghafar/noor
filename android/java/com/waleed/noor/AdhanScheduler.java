@@ -128,6 +128,34 @@ public final class AdhanScheduler {
         }
     }
 
+    /** يمسح قنوات التذكير القديمة اللي كانت بتنوّر الشاشة (بتتنادى عند الفتح بعد تحديث). */
+    public static void dropOldChannels(Context ctx) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        android.app.NotificationManager nm = (android.app.NotificationManager)
+                ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        for (String old : new String[] {"salawat", "salawat_silent"}) {
+            try { nm.deleteNotificationChannel(old); } catch (Throwable ignored) {}
+        }
+        android.util.Log.i("NoorSalawat", "old channels deleted");
+    }
+
+    /**
+     * أول فتح بعد تحديث (أو تغيير الفاصل): نلغي أي منبّه متبقّي من النسخة القديمة
+     * ونعيد الظبط من الإعدادات المحفوظة. من غير ده، منبّه اتظبط على ٥ دقايق
+     * قبل التحديث بيفضل شغال زي ما هو.
+     */
+    public static void resetSalawat(Context ctx) {
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        if (am != null) {
+            try { am.cancel(salawatPi(ctx)); } catch (Throwable ignored) {}
+        }
+        SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        android.util.Log.i("NoorSalawat", "reset: interval=" + sp.getInt(KEY_SAL_MIN, 15)
+                + "min on=" + sp.getBoolean(KEY_SAL_ON, false));
+        if (sp.getBoolean(KEY_SAL_ON, false)) scheduleNextSalawat(ctx);
+    }
+
     /** أول دقيقة جاية على مضاعفات الفاصل محسوبة من نص الليل. */
     static long nextSlot(long nowMs, int intervalMin) {
         java.util.Calendar c = java.util.Calendar.getInstance();
