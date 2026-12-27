@@ -83,7 +83,9 @@ pub fn open_surah_from(ui: &App, core: &Rc<RefCell<Core>>, n: u32, from_ayah: u3
     c.ayah_model = Some(model);
     c.reader_surah = n;
     c.reader_from = from as u32;
-    ui.set_reader_reset(ui.get_reader_reset() + 1);
+    // نرجّع القارئ لأول آية (1 ثم 0 عشان القيمة تتغيّر حتى لو كانت صفر)
+    ui.set_reader_scroll(1.0);
+    ui.set_reader_scroll(0.0);
     ui.set_reader_title(SharedString::from(surah.name.clone()));
     ui.set_reader_sub(SharedString::from(format!(
         "{} · {} آية · {}",

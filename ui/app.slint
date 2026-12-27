@@ -88,8 +88,8 @@ export component App inherits Window {
     in-out property <bool> reader-open: false;
     in-out property <string> reader-title: "";
     in-out property <string> reader-sub: "";
-    // بيتغيّر كل مرة القارئ يفتح سورة أو يجيب آيات أقدم — بيرجّع القائمة لأول آية
-    in-out property <int> reader-reset: 0;
+    // موضع سكرول القارئ — بيرجع لأول آية كل مرة يفتح سورة أو يجيب آيات أقدم
+    in-out property <length> reader-scroll: 0px;
     in-out property <[AyahRow]> ayahs: [];
     in-out property <int> q-font: 26;
 
@@ -386,7 +386,7 @@ export component App inherits Window {
             }
             ListView {
                 init => { self.viewport-y = 0px; }
-                changed root.reader-reset => { self.viewport-y = 0px; }
+                viewport-y <=> root.reader-scroll;
                 for a[i] in root.ayahs: Rectangle {
                     height: body.preferred-height + 26px;
                     if a.num < 0: Rectangle {
