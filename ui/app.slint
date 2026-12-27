@@ -2879,7 +2879,7 @@ export component App inherits Window {
                     alignment: center;
                     Rectangle {
                         width: 210px;
-                        height: 44px;
+                        height: root.qibla-facing ? 44px : 0px;
                         border-radius: 22px;
                         background: T.green;
                         if root.qibla-facing: Text {
