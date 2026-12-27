@@ -507,14 +507,14 @@ pub fn ensure_alarms_ok() {
         return;
     };
     let _ = env.call_static_method(
-        class,
+        &class,
         "ensureExactAlarms",
         "(Landroid/app/Activity;)Z",
         &[jni::objects::JValue::Object(&activity)],
     );
     let _ = env.exception_clear();
     let _ = env.call_static_method(
-        class,
+        &class,
         "askBattery",
         "(Landroid/app/Activity;)Z",
         &[jni::objects::JValue::Object(&activity)],

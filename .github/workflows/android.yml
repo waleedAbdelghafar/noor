@@ -254,6 +254,10 @@ jobs:
             adb shell input tap 108 2230; sleep 2
             adb shell dumpsys gfxinfo com.waleed.noor > shots/33-gfx-after-qibla.txt
             adb logcat -d -v time | grep -iE "Choreographer|Skipped [0-9]+ frames" | tail -40 > shots/34-logcat-after-qibla.txt || true
+            # ---- الأذان: المنبهات المجدولة وقنوات الإشعار ----
+            adb shell dumpsys alarm | grep -i -B1 -A3 "com.waleed.noor" | head -100 > shots/40-alarms.txt || true
+            adb shell dumpsys notification --noredact | grep -i -E "channel|adhan|salawat" | head -40 > shots/41-channels.txt || true
+            adb shell cmd notification get_notification_channels com.waleed.noor > shots/42-notif-channels.txt 2>&1 || true
             adb logcat -d > logcat.txt
             grep -i -E "FATAL|AndroidRuntime|dlopen|libnoor|slint" logcat.txt | tail -60 || true
 
