@@ -234,6 +234,14 @@ jobs:
             adb exec-out screencap -p > shots/16-tasbih-counted.png
             adb shell input swipe 540 1900 540 800 400; sleep 3
             adb exec-out screencap -p > shots/17-tasbih-salawat.png
+            # ---- إثبات فاصل التذكير: اختار «ساعة» وشغّل التذكير، وبعدين اطبع المنبّهات ----
+            adb shell input tap 949 1712; sleep 2
+            adb shell input tap 123 1615; sleep 4
+            adb exec-out screencap -p > shots/44-salawat-hour.png
+            adb logcat -d -s NoorSalawat > shots/45-salawat-log.txt || true
+            adb shell dumpsys alarm > shots/46-alarms-full.txt || true
+            adb shell dumpsys notification --noredact > shots/47-notif.txt || true
+            adb shell dumpsys package com.waleed.noor | grep -m3 userId > shots/48-uid.txt || true
             # ---- قياس استجابة التابات: قبل وبعد شاشة القبلة ----
             adb shell dumpsys gfxinfo com.waleed.noor reset > /dev/null 2>&1 || true
             adb shell input tap 880 2230; sleep 2
