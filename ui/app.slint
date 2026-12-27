@@ -199,6 +199,7 @@ component PageHeader inherits Rectangle {
             spacing: 0px;
             Text {
                 text: root.title;
+                width: parent.width;
                 font-family: T.ui;
                 font-size: 17px;
                 font-weight: 700;
@@ -209,6 +210,7 @@ component PageHeader inherits Rectangle {
             }
             if root.sub != "": Text {
                 text: root.sub;
+                width: parent.width;
                 font-family: T.ui;
                 font-size: 11px;
                 color: T.dim;
