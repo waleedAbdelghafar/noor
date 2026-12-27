@@ -23,6 +23,9 @@ use std::time::Duration;
 
 /// Western digits -> Arabic-Indic digits.
 
+/// رقم النسخة اللي بنقارن بيه ملف version.json — لازم يطابق اللي في المانيفست.
+pub const VERSION_CODE: i32 = 37;
+
 pub struct Core {
     pub dir: std::path::PathBuf,
     pub settings: Settings,
@@ -48,6 +51,12 @@ pub struct Core {
     /// السورة والآية اللي القارئ مفتوح عليها دلوقتي
     pub reader_surah: u32,
     pub reader_from: u32,
+    /// النسخة الجديدة اللي لقيناها في version.json (لو فيه أحدث)
+    pub upd_code: i32,
+    pub upd_name: String,
+    pub upd_url: String,
+    pub upd_sha: String,
+    pub upd_size: i64,
 }
 
 impl Core {
@@ -138,6 +147,11 @@ impl Core {
             ayah_model: None,
             reader_surah: 1,
             reader_from: 1,
+            upd_code: 0,
+            upd_name: String::new(),
+            upd_url: String::new(),
+            upd_sha: String::new(),
+            upd_size: 0,
         }
     }
 
@@ -255,28 +269,8 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
         ui.set_locate_open(true);
     }
     refresh_home(ui, &core);
-    // فحص التحديث من جيت هاب (أندرويد فقط) — بعد ما التطبيق يقوم بثواني
-    #[cfg(target_os = "android")]
-    {
-        let weak = ui.as_weak();
-        Timer::single_shot(std::time::Duration::from_secs(4), move || {
-            let weak2 = weak.clone();
-            std::thread::spawn(move || {
-            let found = adhan::update_check(env!("CARGO_PKG_VERSION"));
-            if found.is_empty() {
-                return;
-            }
-            let _ = weak2.upgrade_in_event_loop(move |ui| {
-                if let Some((tag, url)) = found.split_once('|') {
-                    ui.set_update_tag(SharedString::from(tag.to_string()));
-                    ui.set_update_url(SharedString::from(url.to_string()));
-                    ui.set_update_text(SharedString::from(format!("في نسخة جديدة {}", tag)));
-                    ui.set_update_on(true);
-                }
-            });
-            });
-        });
-    }
+    // فحص التحديث (أندرويد فقط) — مرة كل ٦ ساعات وفي الخلفية
+    crate::ui::update_ui::launch_check(ui, &core);
 
     // كل شاشة بتوصل أزرارها لوحدها (الشاشات في src/ui/*.rs)
     crate::ui::home::wire(ui, &core);
@@ -288,6 +282,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
     crate::ui::adhan_ui::wire(ui, &core);
     crate::ui::tasbih_ui::wire(ui, &core);
     crate::ui::settings_ui::wire(ui, &core);
+    crate::ui::update_ui::wire(ui, &core);
     core
 }
 

@@ -45,6 +45,8 @@ jobs:
       - name: Add the page
         run: |
           cp web/index.html pkg/index.html
+          # ملف النسخة اللي التطبيق بيقراه عشان يعرف فيه تحديث
+          if [ -f web/version.json ]; then cp web/version.json pkg/version.json; fi
           mkdir -p pkg/adhan
           cp android/res/raw/*.mp3 pkg/adhan/
           touch pkg/.nojekyll

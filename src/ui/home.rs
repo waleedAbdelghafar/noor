@@ -245,33 +245,23 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
             }
         });
     }
-    #[cfg(target_os = "android")]
     {
+        // زرار «تحديث» في الرئيسية بيفتح شاشة التحديث
         let weak = ui.as_weak();
         ui.on_install_update(move || {
             if let Some(ui) = weak.upgrade() {
-                let url = ui.get_update_url().to_string();
-                let ui2 = ui.as_weak();
-                std::thread::spawn(move || {
-                    let r = adhan::update_install(&url);
-                    let _ = ui2.upgrade_in_event_loop(move |ui| {
-                        ui.set_update_msg(SharedString::from(match r.as_str() {
-                            "settings" => "اسمح بالتثبيت من نور وبعدها دوس تحديث تاني",
-                            "install" => "بيفتح شاشة التثبيت",
-                            _ => "مش عارف أنزّل التحديث دلوقتي",
-                        }));
-                    });
-                });
+                crate::ui::update_ui::open(&ui);
             }
         });
     }
-    #[cfg(target_os = "android")]
     {
+        // «بعدين»: مش هنسأله تاني عن النسخة دي
         let weak = ui.as_weak();
+        let core = core.clone();
         ui.on_skip_update(move || {
             if let Some(ui) = weak.upgrade() {
-                let tag = ui.get_update_tag().to_string();
-                adhan::update_skip(&tag);
+                let code = core.borrow().upd_code;
+                adhan::update_skip(code);
                 ui.set_update_on(false);
             }
         });

@@ -42,6 +42,8 @@ pub struct Settings {
     #[serde(default = "yes")]
     pub salawat_sound: bool,
     #[serde(default)]
+    pub last_update_check: i64,
+    #[serde(default)]
     pub city_manual: bool,
     #[serde(default)]
     pub salawat_quiet_from: u32,
@@ -105,6 +107,7 @@ impl Default for Settings {
             salawat_interval: 15,
             city_manual: false,
             salawat_sound: true,
+            last_update_check: 0,
             salawat_quiet_from: 0,
             salawat_quiet_to: 5 * 60,
             favs: Vec::new(),

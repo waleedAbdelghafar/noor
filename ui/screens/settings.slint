@@ -19,6 +19,7 @@ export component SettingsView inherits Rectangle {
     callback toggle-asr();
     callback shift-hijri(int);
     callback zoom(int);
+    callback open-update();
 
     background: T.bg;
     Flickable {
@@ -191,6 +192,21 @@ export component SettingsView inherits Rectangle {
                             font-weight: 700;
                             color: T.text;
                             horizontal-alignment: right;
+                        }
+                        Rectangle {
+                            height: 44px;
+                            border-radius: 12px;
+                            background: T.green-soft;
+                            Text {
+                                text: "تحديث التطبيق";
+                                font-family: T.ui;
+                                font-size: 13px;
+                                font-weight: 700;
+                                color: T.green;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                            TouchArea { clicked => { root.open-update(); } }
                         }
                         Text {
                             text: "نور — نسخة " + root.version;

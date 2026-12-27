@@ -570,93 +570,165 @@ pub fn loc_clear() {}
 
 #[cfg(not(target_os = "android"))]
 pub fn remember(_vm: *mut std::ffi::c_void, _activity: *mut std::ffi::c_void) {}
-/// هل فيه نسخة أحدث على جيت هاب؟ يرجّع "tag|url" أو "" — بيتنفّذ في ثريد منفصل.
+/// هل فيه نسخة أحدث؟ بيقرا version.json اللي بيتنشر مع كل نسخة.
+/// يرجّع JSON {"code":..,"name":..,"url":..,"size":..,"sha":..} أو "" — بيتنفّذ في ثريد منفصل.
 #[cfg(target_os = "android")]
-pub fn update_check(current: &str) -> String {
+pub fn update_check(current_code: i32) -> String {
     let Some((mut env, activity)) = android::activity_env() else { return String::new() };
     let Some(class) = android::app_class(&mut env, &activity, "com.waleed.noor.Updater") else {
         return String::new();
     };
-    let Ok(cur) = env.new_string(current) else { return String::new() };
     let out = env.call_static_method(
         class,
         "check",
-        "(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;",
+        "(Landroid/content/Context;I)Ljava/lang/String;",
         &[
             jni::objects::JValue::Object(&activity),
-            jni::objects::JValue::Object(&cur.into()),
+            jni::objects::JValue::Int(current_code),
         ],
     );
-    match out {
+    let text = match out {
         Ok(v) => match v.l() {
-            Ok(o) => {
-                let s = env.get_string(&o.into()).map(|x| x.into()).unwrap_or_default();
-                s
-            }
+            Ok(o) => env.get_string(&o.into()).map(|x| x.into()).unwrap_or_default(),
             Err(_) => String::new(),
         },
-        Err(_) => {
-            let _ = env.exception_clear();
-            String::new()
-        }
-    }
+        Err(_) => String::new(),
+    };
+    let _ = env.exception_clear();
+    text
 }
 
-/// تحميل النسخة الجديدة وفتح شاشة التثبيت. يرجّع "install" أو "settings" أو "error".
+/// يبدأ تنزيل النسخة الجديدة في الخلفية (النسبة بتتقرا من update_status).
 #[cfg(target_os = "android")]
-pub fn update_install(url: &str) -> String {
-    let Some((mut env, activity)) = android::activity_env() else { return "error".to_string() };
+pub fn update_download(url: &str, size: i64, sha: &str) {
+    let Some((mut env, activity)) = android::activity_env() else { return };
     let Some(class) = android::app_class(&mut env, &activity, "com.waleed.noor.Updater") else {
-        return "error".to_string();
+        return;
     };
-    let Ok(u) = env.new_string(url) else { return "error".to_string() };
-    let out = env.call_static_method(
+    let (Ok(u), Ok(sh)) = (env.new_string(url), env.new_string(sha)) else { return };
+    let _ = env.call_static_method(
         class,
-        "install",
-        "(Landroid/app/Activity;Ljava/lang/String;)Ljava/lang/String;",
+        "startDownload",
+        "(Landroid/app/Activity;Ljava/lang/String;JLjava/lang/String;)V",
         &[
             jni::objects::JValue::Object(&activity),
             jni::objects::JValue::Object(&u.into()),
-        ],
-    );
-    match out {
-        Ok(v) => match v.l() {
-            Ok(o) => env.get_string(&o.into()).map(|x| x.into()).unwrap_or_else(|_| "error".to_string()),
-            Err(_) => "error".to_string(),
-        },
-        Err(_) => {
-            let _ = env.exception_clear();
-            "error".to_string()
-        }
-    }
-}
-
-/// المستخدم قال بعدين — منعرضش النسخة دي تاني
-#[cfg(target_os = "android")]
-pub fn update_skip(tag: &str) {
-    let Some((mut env, activity)) = android::activity_env() else { return };
-    let Some(class) = android::app_class(&mut env, &activity, "com.waleed.noor.Updater") else { return };
-    let Ok(t) = env.new_string(tag) else { return };
-    let _ = env.call_static_method(
-        class,
-        "skip",
-        "(Landroid/content/Context;Ljava/lang/String;)V",
-        &[
-            jni::objects::JValue::Object(&activity),
-            jni::objects::JValue::Object(&t.into()),
+            jni::objects::JValue::Long(size),
+            jni::objects::JValue::Object(&sh.into()),
         ],
     );
     let _ = env.exception_clear();
 }
 
-// على غير أندرويد (الويب والاختبارات) مفيش تحديث ذاتي
+/// {"state":"idle|downloading|ready|error","pct":0..100,"msg":".."}
+#[cfg(target_os = "android")]
+pub fn update_status() -> String {
+    let Some((mut env, activity)) = android::activity_env() else {
+        return "{\"state\":\"idle\",\"pct\":0,\"msg\":\"\"}".to_string();
+    };
+    let Some(class) = android::app_class(&mut env, &activity, "com.waleed.noor.Updater") else {
+        return "{\"state\":\"idle\",\"pct\":0,\"msg\":\"\"}".to_string();
+    };
+    let out = env.call_static_method(class, "status", "()Ljava/lang/String;", &[]);
+    let text = match out {
+        Ok(v) => match v.l() {
+            Ok(o) => env
+                .get_string(&o.into())
+                .map(|x| x.into())
+                .unwrap_or_else(|_| String::from("{\"state\":\"idle\",\"pct\":0,\"msg\":\"\"}")),
+            Err(_) => String::from("{\"state\":\"idle\",\"pct\":0,\"msg\":\"\"}"),
+        },
+        Err(_) => String::from("{\"state\":\"idle\",\"pct\":0,\"msg\":\"\"}"),
+    };
+    let _ = env.exception_clear();
+    text
+}
+
+/// يفتح شاشة تثبيت الأبك المنزّل، أو صفحة السماح لو الإذن ناقص.
+/// "install" | "permission" | "missing" | "error"
+#[cfg(target_os = "android")]
+pub fn update_install() -> String {
+    let Some((mut env, activity)) = android::activity_env() else { return "error".to_string() };
+    let Some(class) = android::app_class(&mut env, &activity, "com.waleed.noor.Updater") else {
+        return "error".to_string();
+    };
+    let out = env.call_static_method(
+        class,
+        "installReady",
+        "(Landroid/app/Activity;)Ljava/lang/String;",
+        &[jni::objects::JValue::Object(&activity)],
+    );
+    let text = match out {
+        Ok(v) => match v.l() {
+            Ok(o) => env.get_string(&o.into()).map(|x| x.into()).unwrap_or_else(|_| "error".to_string()),
+            Err(_) => "error".to_string(),
+        },
+        Err(_) => "error".to_string(),
+    };
+    let _ = env.exception_clear();
+    text
+}
+
+/// صفحة «تثبيت تطبيقات من مصدر غير معروف» بتاعة التطبيق نفسه.
+#[cfg(target_os = "android")]
+pub fn update_permission() {
+    let Some((mut env, activity)) = android::activity_env() else { return };
+    let Some(class) = android::app_class(&mut env, &activity, "com.waleed.noor.Updater") else {
+        return;
+    };
+    let _ = env.call_static_method(
+        class,
+        "openPermission",
+        "(Landroid/app/Activity;)V",
+        &[jni::objects::JValue::Object(&activity)],
+    );
+    let _ = env.exception_clear();
+}
+
+/// المستخدم قال «بعدين» للنسخة دي.
+#[cfg(target_os = "android")]
+pub fn update_skip(code: i32) {
+    let Some((mut env, activity)) = android::activity_env() else { return };
+    let Some(class) = android::app_class(&mut env, &activity, "com.waleed.noor.Updater") else {
+        return;
+    };
+    let _ = env.call_static_method(
+        class,
+        "skip",
+        "(Landroid/content/Context;I)V",
+        &[
+            jni::objects::JValue::Object(&activity),
+            jni::objects::JValue::Int(code),
+        ],
+    );
+    let _ = env.exception_clear();
+}
+
+#[cfg(target_os = "android")]
+pub fn update_supported() -> bool {
+    true
+}
+
+// غير أندرويد (الويب والاختبارات): مفيش تحديث ذاتي
 #[cfg(not(target_os = "android"))]
-pub fn update_check(_current: &str) -> String {
+pub fn update_check(_current_code: i32) -> String {
     String::new()
 }
 #[cfg(not(target_os = "android"))]
-pub fn update_install(_url: &str) -> String {
-    "error".to_string()
+pub fn update_download(_url: &str, _size: i64, _sha: &str) {}
+#[cfg(not(target_os = "android"))]
+pub fn update_status() -> String {
+    "{\"state\":\"idle\",\"pct\":0,\"msg\":\"\"}".to_string()
 }
 #[cfg(not(target_os = "android"))]
-pub fn update_skip(_tag: &str) {}
+pub fn update_install() -> String {
+    "unsupported".to_string()
+}
+#[cfg(not(target_os = "android"))]
+pub fn update_permission() {}
+#[cfg(not(target_os = "android"))]
+pub fn update_skip(_code: i32) {}
+#[cfg(not(target_os = "android"))]
+pub fn update_supported() -> bool {
+    false
+}

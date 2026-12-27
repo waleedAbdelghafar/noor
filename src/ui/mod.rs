@@ -10,4 +10,5 @@ pub mod places_ui;
 pub mod qibla_ui;
 pub mod quran;
 pub mod settings_ui;
+pub mod update_ui;
 pub mod tasbih_ui;
