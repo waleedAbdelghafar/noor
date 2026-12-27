@@ -260,7 +260,14 @@ export component App inherits Window {
     VerticalLayout {
         Rectangle {
             clip: true;
-            if root.tab == 0: HomeView {
+            Rectangle {
+                visible: root.tab == 0;
+                width: parent.width;
+                height: parent.height;
+                HomeView {
+                    width: parent.width;
+                    height: parent.height;
+
                 city-name: root.city-name;
                 hijri: root.hijri;
                 gregorian: root.gregorian;
@@ -279,13 +286,31 @@ export component App inherits Window {
                 resume() => { root.resume(); }
                 open-qibla() => { root.open-qibla(); }
                 quick-open(idx) => { root.quick-open(idx); }
+                            }
             }
-            if root.tab == 1: QuranView {
+
+            Rectangle {
+                visible: root.tab == 1;
+                width: parent.width;
+                height: parent.height;
+                QuranView {
+                    width: parent.width;
+                    height: parent.height;
+
                 surahs: root.surahs;
                 open-surah(n) => { root.open-surah(n); }
                 filter-surahs(t) => { root.filter-surahs(t); }
+                            }
             }
-            if root.tab == 2: AdhkarView {
+
+            Rectangle {
+                visible: root.tab == 2;
+                width: parent.width;
+                height: parent.height;
+                AdhkarView {
+                    width: parent.width;
+                    height: parent.height;
+
                 pairs: root.cat-pairs;
                 feats: root.feats;
                 fav-count: root.fav-count;
@@ -297,8 +322,17 @@ export component App inherits Window {
                 open-own() => { root.open-own(); }
                 open-cat(idx) => { root.open-cat(idx); }
                 filter-cats(t) => { root.filter-cats(t); }
+                            }
             }
-            if root.tab == 4: TasbihView {
+
+            Rectangle {
+                visible: root.tab == 4;
+                width: parent.width;
+                height: parent.height;
+                TasbihView {
+                    width: parent.width;
+                    height: parent.height;
+
                 dhikr-label: root.tasbih-dhikr-label;
                 count: root.tasbih-count;
                 target: root.tasbih-target;
@@ -339,8 +373,17 @@ export component App inherits Window {
                 quiet-from-step(d) => { root.quiet-from-step(d); }
                 quiet-to-step(d) => { root.quiet-to-step(d); }
                 preview-salawat() => { root.salawat-preview(); }
+                            }
             }
-            if root.tab == 3: SettingsView {
+
+            Rectangle {
+                visible: root.tab == 3;
+                width: parent.width;
+                height: parent.height;
+                SettingsView {
+                    width: parent.width;
+                    height: parent.height;
+
                 city-label: root.city-label;
                 method-label: root.method-label;
                 asr-hanafi: root.asr-hanafi;
@@ -357,7 +400,9 @@ export component App inherits Window {
                 shift-hijri(d) => { root.shift-hijri(d); }
                 zoom(d) => { root.zoom(d); }
                 open-update() => { root.open-update(); }
+                            }
             }
+
         }
 
         Rectangle {
