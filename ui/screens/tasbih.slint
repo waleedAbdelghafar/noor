@@ -1,0 +1,475 @@
+//! TasbihView
+
+import { T } from "../globals.slint";
+import { Card, RoundButton, Chip, Tile, NumTile } from "../components/shared.slint";
+
+export component TasbihView inherits Rectangle {
+    in property <string> dhikr-label;
+    in property <int> count;
+    in property <int> target;
+    in property <int> goal;
+    in property <string> today-text;
+    in property <string> streak-text;
+    in property <float> progress;
+    in property <string> total-text;
+    in property <[string]> dhikrs;
+    in property <[int]> targets;
+    in property <[int]> goals;
+    in property <int> dhikr-idx;
+    in property <int> target-sel;
+    in property <int> goal-sel;
+    in property <[string]> week-letters;
+    in property <[bool]> week-done;
+    in property <bool> vibrate-on;
+    in property <bool> remind-on;
+    in property <bool> toast-on;
+    in property <string> toast-text;
+    in property <bool> salawat-on;
+    in property <int> salawat-interval;
+    in property <[int]> salawat-intervals;
+    in property <[string]> salawat-labels;
+    in property <bool> salawat-sound;
+    in property <string> quiet-from-text;
+    in property <string> quiet-to-text;
+
+    callback tap-counter();
+    callback toggle-salawat();
+    callback pick-salawat(int);
+    callback toggle-salawat-sound();
+    callback quiet-from-step(int);
+    callback quiet-to-step(int);
+    callback preview-salawat();
+    callback pick-dhikr(int);
+    callback pick-target(int);
+    callback pick-goal(int);
+    callback open-goal();
+    callback toggle-vibrate();
+    callback toggle-remind();
+    callback reset();
+
+    background: T.bg;
+    Flickable {
+        content-width: self.width;
+        content-height: col.preferred-height;
+        col := VerticalLayout {
+            width: parent.content-width;
+            Rectangle {
+                height: 112px;
+                VerticalLayout {
+                    padding-top: 46px;
+                    padding-left: 18px;
+                    padding-right: 18px;
+                    Text {
+                        text: "السبحة";
+                        font-family: T.ui;
+                        font-size: 21px;
+                        font-weight: 700;
+                        color: T.text;
+                        horizontal-alignment: right;
+                    }
+                }
+            }
+            VerticalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 12px;
+
+                Card {
+                    radius: 18px;
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 10px;
+                        HorizontalLayout {
+                            alignment: space-between;
+                            Text {
+                                text: root.streak-text;
+                                font-family: T.ui;
+                                font-size: 12px;
+                                color: T.dim;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                text: root.today-text;
+                                font-family: T.ui;
+                                font-size: 14px;
+                                font-weight: 700;
+                                color: T.text;
+                                horizontal-alignment: right;
+                                vertical-alignment: center;
+                            }
+                        }
+                        Rectangle {
+                            height: 8px;
+                            border-radius: 4px;
+                            background: T.green-soft;
+                            Rectangle {
+                                width: max(0px, parent.width * root.progress);
+                                height: parent.height;
+                                border-radius: 4px;
+                                background: T.green;
+                                animate width { duration: 160ms; }
+                            }
+                        }
+                        HorizontalLayout {
+                            alignment: space-between;
+                            for d[i] in root.week-done: VerticalLayout {
+                                alignment: center;
+                                spacing: 2px;
+                                Text {
+                                    text: root.week-done[i] ? "✓" : "·";
+                                    font-family: T.ui;
+                                    font-size: 13px;
+                                    font-weight: 700;
+                                    color: root.week-done[i] ? T.green : T.line;
+                                    horizontal-alignment: center;
+                                }
+                                Text {
+                                    text: root.week-letters[i];
+                                    font-family: T.ui;
+                                    font-size: 10px;
+                                    color: T.dim;
+                                    horizontal-alignment: center;
+                                }
+                            }
+                        }
+                        GridLayout {
+                            spacing: 8px;
+                            Row {
+                                NumTile {
+                                    label: "مخصص";
+                                    soft: true;
+                                    clicked => { root.open-goal(); }
+                                }
+                                for g[i] in root.goals: NumTile {
+                                    label: "\{g}";
+                                    active: root.goal == g;
+                                    clicked => { root.pick-goal(i); }
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            alignment: space-between;
+                            spacing: 8px;
+                            Rectangle {
+                                width: 48px;
+                                height: 28px;
+                                border-radius: 14px;
+                                background: root.remind-on ? T.green : T.line;
+                                Rectangle {
+                                    x: root.remind-on ? 22px : 2px;
+                                    y: 2px;
+                                    width: 24px;
+                                    height: 24px;
+                                    border-radius: 12px;
+                                    background: #FFFFFF;
+                                    animate x { duration: 140ms; }
+                                }
+                                TouchArea { clicked => { root.toggle-remind(); } }
+                            }
+                            Text {
+                                text: "تذكير ٨ مساءً لو ما كمّلتش الهدف";
+                                font-family: T.ui;
+                                font-size: 12px;
+                                color: T.dim;
+                                vertical-alignment: center;
+                                horizontal-alignment: right;
+                            }
+                        }
+                    }
+                }
+
+                GridLayout {
+                    spacing: 8px;
+                    Row {
+                        for d in 2: Tile {
+                            label: root.dhikrs[7 - d];
+                            active: root.dhikr-idx == 7 - d;
+                            clicked => { root.pick-dhikr(7 - d); }
+                        }
+                    }
+                    Row {
+                        for d in 2: Tile {
+                            label: root.dhikrs[5 - d];
+                            active: root.dhikr-idx == 5 - d;
+                            clicked => { root.pick-dhikr(5 - d); }
+                        }
+                    }
+                    Row {
+                        for d in 2: Tile {
+                            label: root.dhikrs[3 - d];
+                            active: root.dhikr-idx == 3 - d;
+                            clicked => { root.pick-dhikr(3 - d); }
+                        }
+                    }
+                    Row {
+                        for d in 2: Tile {
+                            label: root.dhikrs[1 - d];
+                            active: root.dhikr-idx == 1 - d;
+                            clicked => { root.pick-dhikr(1 - d); }
+                        }
+                    }
+                }
+
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    GridLayout {
+                        spacing: 6px;
+                        Row {
+                            for t in 5: NumTile {
+                                label: "\{root.targets[4 - t]}";
+                                active: root.target == root.targets[4 - t];
+                                clicked => { root.pick-target(4 - t); }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    height: 230px;
+                    border-radius: 26px;
+                    background: T.green;
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 6px;
+                        Text {
+                            text: root.dhikr-label;
+                            font-family: T.ui;
+                            font-size: 22px;
+                            font-weight: 700;
+                            color: #FFFFFF;
+                            horizontal-alignment: center;
+                            width: parent.width;
+                        }
+                        Text {
+                            text: "\{root.count} من \{root.target}";
+                            font-family: T.ui;
+                            font-size: 32px;
+                            font-weight: 700;
+                            color: T.gold;
+                            horizontal-alignment: center;
+                            width: parent.width;
+                        }
+                        Text {
+                            text: "اضغط للتسبيح";
+                            font-family: T.ui;
+                            font-size: 11px;
+                            color: #FFFFFFB0;
+                            horizontal-alignment: center;
+                            width: parent.width;
+                        }
+                    }
+                    TouchArea { clicked => { root.tap-counter(); } }
+                }
+
+                HorizontalLayout {
+                    alignment: space-between;
+                    spacing: 10px;
+                    Rectangle {
+                        width: 74px;
+                        height: 34px;
+                        border-radius: 17px;
+                        background: T.card;
+                        border-width: 1px;
+                        border-color: T.line;
+                        Text {
+                            text: "تصفير";
+                            font-family: T.ui;
+                            font-size: 12px;
+                            color: T.text;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        TouchArea { clicked => { root.reset(); } }
+                    }
+                    HorizontalLayout {
+                        alignment: end;
+                        spacing: 8px;
+                        Rectangle {
+                            width: 48px;
+                            height: 28px;
+                            border-radius: 14px;
+                            background: root.vibrate-on ? T.green : T.line;
+                            Rectangle {
+                                x: root.vibrate-on ? 22px : 2px;
+                                y: 2px;
+                                width: 24px;
+                                height: 24px;
+                                border-radius: 12px;
+                                background: #FFFFFF;
+                                animate x { duration: 140ms; }
+                            }
+                            TouchArea { clicked => { root.toggle-vibrate(); } }
+                        }
+                        Text {
+                            text: "اهتزاز مع كل تسبيحة";
+                            font-family: T.ui;
+                            font-size: 12px;
+                            color: T.dim;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+
+                Card {
+                    radius: 18px;
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 8px;
+                        HorizontalLayout {
+                            alignment: space-between;
+                            spacing: 8px;
+                            Rectangle {
+                                width: 48px;
+                                height: 28px;
+                                border-radius: 14px;
+                                background: root.salawat-on ? T.green : T.line;
+                                Rectangle {
+                                    x: root.salawat-on ? 22px : 2px;
+                                    y: 2px;
+                                    width: 24px;
+                                    height: 24px;
+                                    border-radius: 12px;
+                                    background: #FFFFFF;
+                                    animate x { duration: 140ms; }
+                                }
+                                TouchArea { clicked => { root.toggle-salawat(); } }
+                            }
+                            Text {
+                                text: "الصلاة على النبي صلى الله عليه وسلم بالصوت";
+                                font-family: T.ui;
+                                font-size: 13px;
+                                font-weight: 600;
+                                color: T.text;
+                                vertical-alignment: center;
+                                horizontal-alignment: right;
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: end;
+                            for v[i] in root.salawat-intervals: Chip {
+                                label: root.salawat-labels[i];
+                                active: root.salawat-interval == v;
+                                clicked => { root.pick-salawat(i); }
+                            }
+                        }
+                        HorizontalLayout {
+                            alignment: space-between;
+                            spacing: 8px;
+                            Rectangle {
+                                width: 48px;
+                                height: 28px;
+                                border-radius: 14px;
+                                background: root.salawat-sound ? T.green : T.line;
+                                Rectangle {
+                                    x: root.salawat-sound ? 22px : 2px;
+                                    y: 2px;
+                                    width: 24px;
+                                    height: 24px;
+                                    border-radius: 12px;
+                                    background: #FFFFFF;
+                                    animate x { duration: 140ms; }
+                                }
+                                TouchArea { clicked => { root.toggle-salawat-sound(); } }
+                            }
+                            Text {
+                                text: "صوت مع التذكير";
+                                font-family: T.ui;
+                                font-size: 12px;
+                                color: T.dim;
+                                vertical-alignment: center;
+                                horizontal-alignment: right;
+                            }
+                            Rectangle {
+                                width: 56px;
+                                height: 28px;
+                                border-radius: 14px;
+                                background: T.green-soft;
+                                Text {
+                                    text: "تجربة";
+                                    font-family: T.ui;
+                                    font-size: 11px;
+                                    color: T.green;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                TouchArea { clicked => { root.preview-salawat(); } }
+                            }
+                        }
+                        HorizontalLayout {
+                            alignment: space-between;
+                            spacing: 6px;
+                            HorizontalLayout {
+                                spacing: 6px;
+                                RoundButton { label: "+"; clicked => { root.quiet-to-step(30); } }
+                                RoundButton { label: "−"; clicked => { root.quiet-to-step(-30); } }
+                                Text {
+                                    text: root.quiet-to-text;
+                                    font-family: T.ui;
+                                    font-size: 13px;
+                                    font-weight: 700;
+                                    color: T.text;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            Text {
+                                text: "هدوء إلى";
+                                font-family: T.ui;
+                                font-size: 12px;
+                                color: T.dim;
+                                vertical-alignment: center;
+                            }
+                            HorizontalLayout {
+                                spacing: 6px;
+                                RoundButton { label: "+"; clicked => { root.quiet-from-step(30); } }
+                                RoundButton { label: "−"; clicked => { root.quiet-from-step(-30); } }
+                                Text {
+                                    text: root.quiet-from-text;
+                                    font-family: T.ui;
+                                    font-size: 13px;
+                                    font-weight: 700;
+                                    color: T.text;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            Text {
+                                text: "هدوء من";
+                                font-family: T.ui;
+                                font-size: 12px;
+                                color: T.dim;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+                Text {
+                    text: root.total-text;
+                    font-family: T.ui;
+                    font-size: 11px;
+                    color: T.dim;
+                    horizontal-alignment: center;
+                }
+                Rectangle { height: 16px; background: transparent; }
+            }
+        }
+    }
+
+    if root.toast-on: Rectangle {
+        y: parent.height - 200px;
+        x: (parent.width - self.width) / 2;
+        width: min(parent.width - 60px, 320px);
+        height: 52px;
+        border-radius: 26px;
+        background: T.green-deep;
+        Text {
+            text: root.toast-text;
+            font-family: T.ui;
+            font-size: 14px;
+            font-weight: 700;
+            color: #FFFFFF;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}

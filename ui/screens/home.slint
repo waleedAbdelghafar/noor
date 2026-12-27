@@ -1,0 +1,384 @@
+//! HomeView
+
+import { T } from "../globals.slint";
+import { Card, QuickCard } from "../components/shared.slint";
+import { IconMosque } from "../icons.slint";
+
+export component HomeView inherits Rectangle {
+    in property <string> city-name;
+    in property <string> hijri;
+    in property <string> gregorian;
+    in property <string> next-name;
+    in property <string> next-time;
+    in property <string> next-left;
+    in property <[PrayerRow]> prayers;
+    in property <string> resume-title;
+    in property <[CatRow]> quick;
+    in property <string> calc-note;
+    in property <bool> update-on;
+    in property <string> update-text;
+    in property <string> update-msg;
+    callback resume();
+    callback quick-open(int);
+    callback open-qibla();
+    callback install-update();
+    callback skip-update();
+
+    background: T.bg;
+    Flickable {
+        content-width: self.width;
+        content-height: home-col.preferred-height;
+        home-col := VerticalLayout {
+            width: parent.content-width;
+
+            Rectangle {
+                height: 318px;
+                Rectangle {
+                    y: -32px;
+                    height: parent.height + 32px;
+                    width: parent.width;
+                    border-radius: 28px;
+                    background: @linear-gradient(165deg, #12735A 0%, #0A3D30 100%);
+                }
+                VerticalLayout {
+                    padding-top: 54px;
+                    padding-left: 18px;
+                    padding-right: 18px;
+                    padding-bottom: 130px;
+                    spacing: 3px;
+                    HorizontalLayout {
+                        alignment: space-between;
+                        Text {
+                            text: root.city-name;
+                            font-family: T.ui;
+                            font-size: 13px;
+                            color: #CFE6DA;
+                            horizontal-alignment: left;
+                        }
+                        Text {
+                            text: "نور";
+                            font-family: T.ui;
+                            font-size: 15px;
+                            font-weight: 700;
+                            color: T.gold;
+                            horizontal-alignment: right;
+                        }
+                    }
+                    Text {
+                        text: root.hijri;
+                        font-family: T.ui;
+                        font-size: 23px;
+                        font-weight: 700;
+                        color: #FFFFFF;
+                        horizontal-alignment: right;
+                        wrap: no-wrap;
+                    }
+                    Text {
+                        text: root.gregorian;
+                        font-family: T.ui;
+                        font-size: 13px;
+                        color: #BFD8CB;
+                        horizontal-alignment: right;
+                    }
+                    Rectangle { height: 6px; background: transparent; }
+                    Rectangle {
+                        height: 92px;
+                        border-radius: 18px;
+                        background: #FFFFFF1F;
+                        border-width: 1px;
+                        border-color: #FFFFFF33;
+                        HorizontalLayout {
+                            alignment: space-between;
+                            padding: 14px;
+                            spacing: 6px;
+                            // يساراً: الوقت والعدّاد
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 2px;
+                                Text {
+                                    text: root.next-time;
+                                    font-family: T.ui;
+                                    font-size: 23px;
+                                    font-weight: 700;
+                                    color: T.gold;
+                                    horizontal-alignment: left;
+                                }
+                                Text {
+                                    text: root.next-left;
+                                    font-family: T.ui;
+                                    font-size: 12px;
+                                    color: #CFE6DA;
+                                    horizontal-alignment: left;
+                                }
+                            }
+                            // يميناً: اسم الصلاة
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 2px;
+                                Text {
+                                    text: "الصلاة القادمة";
+                                    font-family: T.ui;
+                                    font-size: 12px;
+                                    color: #CFE6DA;
+                                    horizontal-alignment: right;
+                                }
+                                Text {
+                                    text: root.next-name;
+                                    font-family: T.ui;
+                                    font-size: 25px;
+                                    font-weight: 700;
+                                    color: #FFFFFF;
+                                    horizontal-alignment: right;
+                                }
+                            }
+                        }
+                    }
+                }
+                // بطاقة المواقيت
+                Rectangle {
+                    y: parent.height - 112px;
+                    x: 14px;
+                    width: parent.width - 28px;
+                    height: 96px;
+                    border-radius: 20px;
+                    background: T.card;
+                    drop-shadow-color: #0A3D3022;
+                    drop-shadow-blur: 18px;
+                    drop-shadow-offset-y: 6px;
+                    HorizontalLayout {
+                        padding: 8px;
+                        spacing: 2px;
+                        for p[i] in root.prayers: Rectangle {
+                            horizontal-stretch: 1;
+                            border-radius: 14px;
+                            background: p.active ? T.green : transparent;
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 3px;
+                                Text {
+                                    text: p.name;
+                                    font-family: T.ui;
+                                    font-size: 12px;
+                                    color: p.active ? #FFFFFFCC : T.dim;
+                                    horizontal-alignment: center;
+                                }
+                                Text {
+                                    text: p.time;
+                                    font-family: T.ui;
+                                    font-size: 14px;
+                                    font-weight: 700;
+                                    color: p.active ? #FFFFFF : T.text;
+                                    horizontal-alignment: center;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            VerticalLayout {
+                padding: 16px;
+                spacing: 12px;
+                if root.update-on: Card {
+                    height: 96px;
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 6px;
+                        Text {
+                            text: root.update-text;
+                            font-family: T.ui;
+                            font-size: 14px;
+                            font-weight: 700;
+                            color: T.text;
+                            horizontal-alignment: right;
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            Rectangle {
+                                width: 92px;
+                                height: 34px;
+                                border-radius: 17px;
+                                background: T.green;
+                                Text {
+                                    text: "تحديث";
+                                    font-family: T.ui;
+                                    font-size: 13px;
+                                    font-weight: 700;
+                                    color: #FFFFFF;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                TouchArea { clicked => { root.install-update(); } }
+                            }
+                            Rectangle {
+                                width: 72px;
+                                height: 34px;
+                                border-radius: 17px;
+                                background: T.bg;
+                                border-width: 1px;
+                                border-color: T.line;
+                                Text {
+                                    text: "بعدين";
+                                    font-family: T.ui;
+                                    font-size: 13px;
+                                    color: T.dim;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                TouchArea { clicked => { root.skip-update(); } }
+                            }
+                            Text {
+                                text: root.update-msg;
+                                font-family: T.ui;
+                                font-size: 11px;
+                                color: T.dim;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+                Rectangle {
+                    height: 78px;
+                    border-radius: 18px;
+                    background: T.card;
+                    border-width: 1px;
+                    border-color: T.line;
+                    HorizontalLayout {
+                        alignment: space-between;
+                        padding-left: 14px;
+                        padding-right: 14px;
+                        spacing: 10px;
+                        Text {
+                            text: "‹";
+                            font-family: T.ui;
+                            font-size: 20px;
+                            color: T.gold;
+                            vertical-alignment: center;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 2px;
+                            Text {
+                                text: "متابعة القراءة";
+                                font-family: T.ui;
+                                font-size: 12px;
+                                color: T.dim;
+                                horizontal-alignment: right;
+                            }
+                            Text {
+                                text: root.resume-title;
+                                font-family: T.ui;
+                                font-size: 17px;
+                                font-weight: 700;
+                                color: T.text;
+                                horizontal-alignment: right;
+                            }
+                        }
+                        Rectangle {
+                            width: 4px;
+                            height: 40px;
+                            border-radius: 2px;
+                            background: T.gold;
+                        }
+                    }
+                    TouchArea { clicked => { root.resume(); } }
+                }
+                // القبلة
+                Rectangle {
+                    height: 56px;
+                    border-radius: 16px;
+                    background: T.card;
+                    border-width: 1px;
+                    border-color: T.line;
+                    HorizontalLayout {
+                        alignment: space-between;
+                        padding-left: 14px;
+                        padding-right: 14px;
+                        spacing: 10px;
+                        Text {
+                            text: "‹";
+                            font-family: T.ui;
+                            font-size: 18px;
+                            color: T.green;
+                            vertical-alignment: center;
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: end;
+                            // الأيقونة في نص ارتفاع الكارت بالظبط
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 30px;
+                                    height: 30px;
+                                    border-radius: 15px;
+                                    background: T.green-soft;
+                                    IconMosque { x: 3px; y: 3px; sz: 24px; tint: T.green; }
+                                }
+                            }
+                            Text {
+                                text: "اتجاه القبلة";
+                                font-family: T.ui;
+                                font-size: 14px;
+                                font-weight: 700;
+                                color: T.text;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                    TouchArea { clicked => { root.open-qibla(); } }
+                }
+                Text {
+                    text: "أذكار";
+                    font-family: T.ui;
+                    font-size: 15px;
+                    font-weight: 700;
+                    color: T.text;
+                    horizontal-alignment: right;
+                    height: 22px;
+                }
+                GridLayout {
+                    spacing: 10px;
+                    Row {
+                        if root.quick.length > 1: QuickCard {
+                            title: root.quick[1].name;
+                            meta: root.quick[1].meta;
+                            icon: root.quick[1].icon;
+                            clicked => { root.quick-open(root.quick[1].idx); }
+                        }
+                        if root.quick.length > 0: QuickCard {
+                            title: root.quick[0].name;
+                            meta: root.quick[0].meta;
+                            icon: root.quick[0].icon;
+                            clicked => { root.quick-open(root.quick[0].idx); }
+                        }
+                    }
+                    Row {
+                        if root.quick.length > 3: QuickCard {
+                            title: root.quick[3].name;
+                            meta: root.quick[3].meta;
+                            icon: root.quick[3].icon;
+                            clicked => { root.quick-open(root.quick[3].idx); }
+                        }
+                        if root.quick.length > 2: QuickCard {
+                            title: root.quick[2].name;
+                            meta: root.quick[2].meta;
+                            icon: root.quick[2].icon;
+                            clicked => { root.quick-open(root.quick[2].idx); }
+                        }
+                    }
+                }
+                Text {
+                    text: root.calc-note;
+                    font-family: T.ui;
+                    font-size: 11px;
+                    color: T.dim;
+                    horizontal-alignment: right;
+                    wrap: word-wrap;
+                }
+                Rectangle { height: 14px; background: transparent; }
+            }
+        }
+    }
+}

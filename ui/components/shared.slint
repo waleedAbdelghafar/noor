@@ -1,0 +1,414 @@
+//! مكوّنات مشتركة: الكروت، الهيدر، الشريط، الكعبة، والأيقونات.
+
+import { T } from "../globals.slint";
+import { IconQiyam, IconBowing, IconSujud, IconJulus, IconRainy, IconBook, IconSun, IconMoon, IconCalm, IconMosque, IconClothes, IconHome, IconToilet, IconFood, IconDrink, IconWalk, IconPlane, IconCar, IconHealing, IconHeart, IconShield, IconChild, IconBed, IconWash, IconHands, IconPill, IconShopping, IconCelebrate, IconSchool, IconWork, IconPhone, IconFire, IconGarden, IconClock, IconUmbrella, IconWind, IconSick, IconGive, IconPeople, IconFamily, IconMenu, IconCake, IconDoor, IconLaundry, IconDrop, IconPets, IconCart, IconNightlight, IconGrain, IconBook2, IconPray, IconDawn2 } from "../icons.slint";
+
+// أيقونة أي باب حسب رقمها
+export component CatIcon inherits Rectangle {
+    in property <int> icon: 6;
+    in property <length> sz: 24px;
+    in property <color> tint: T.green;
+    width: root.sz;
+    height: root.sz;
+    if root.icon == 1: IconSun { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 2: IconMoon { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 3: IconDawn2 { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 4: IconCalm { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 5: IconMosque { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 6: IconBook { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 7: IconClothes { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 8: IconHome { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 9: IconToilet { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 10: IconFood { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 11: IconDrink { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 12: IconWalk { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 13: IconPlane { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 14: IconCar { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 15: IconHealing { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 16: IconHeart { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 17: IconShield { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 18: IconChild { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 19: IconBed { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 20: IconWash { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 21: IconHands { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 22: IconPill { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 23: IconShopping { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 24: IconCelebrate { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 25: IconSchool { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 26: IconWork { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 27: IconPhone { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 28: IconFire { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 29: IconGarden { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 30: IconClock { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 31: IconUmbrella { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 32: IconWind { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 33: IconSick { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 34: IconGive { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 35: IconPeople { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 36: IconFamily { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 37: IconMenu { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 38: IconCake { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 39: IconDoor { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 40: IconLaundry { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 41: IconDrop { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 42: IconPets { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 43: IconCart { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 44: IconNightlight { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 45: IconGrain { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 46: IconBook2 { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 47: IconPray { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 48: IconRainy { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 49: IconQiyam { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 50: IconBowing { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 51: IconSujud { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+    if root.icon == 52: IconJulus { x: 0px; y: 0px; sz: root.sz; tint: root.tint; }
+}
+
+// كارت أبيض بحد رمادي — مستخدم في كل الشاشات
+export component Card inherits Rectangle {
+    in property <length> radius: 18px;
+    in property <color> fill: T.card;
+    border-radius: root.radius;
+    background: root.fill;
+    border-width: 1px;
+    border-color: T.line;
+}
+
+// الكعبة: مربع أسود بحزام ذهبي
+export component Kaaba inherits Rectangle {
+    in property <length> sz: 30px;
+    width: root.sz;
+    height: root.sz;
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-radius: 3px;
+        background: #14100C;
+        border-width: 1px;
+        border-color: #C9A227;
+    }
+    Rectangle {
+        y: parent.height * 0.26;
+        width: parent.width;
+        height: parent.height * 0.16;
+        background: #C9A227;
+    }
+}
+export struct DhikrRow { text: string, repeat: string, progress: string, complete: bool, fav: bool }
+export struct TabRow { idx: int, label: string }
+
+export component Pill inherits Rectangle {
+    in property <string> label;
+    in property <bool> active;
+    height: 28px;
+    width: lbl.preferred-width + 24px;
+    border-radius: 14px;
+    background: active ? T.green : T.green-soft;
+    lbl := Text {
+        text: root.label;
+        font-family: T.ui;
+        font-size: 12px;
+        color: root.active ? #FFFFFF : T.green;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+export component RoundButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> filled;
+    callback clicked();
+    width: 38px;
+    height: 38px;
+    border-radius: 19px;
+    background: root.filled ? T.green : T.green-soft;
+    Text {
+        text: root.label;
+        font-family: T.ui;
+        font-size: 15px;
+        font-weight: 700;
+        color: root.filled ? #FFFFFF : T.green;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+// هيدر صفحة: سهم رجوع + عنوان، واختياري زر على الشمال
+// هيدر واحد لكل الصفحات: الاسم على اليمين، والرجوع على الشمال
+export component PageHeader inherits Rectangle {
+    in property <string> title: "";
+    in property <string> sub: "";
+    in property <string> action: "";
+    in property <length> h: 100px;
+    in property <length> top-pad: 46px;
+    in property <length> side-pad: 14px;
+    in property <bool> show-back: true;
+    in property <bool> zoom: false;
+    callback back();
+    callback act();
+    callback zoom-in();
+    callback zoom-out();
+    height: root.h;
+    background: T.card;
+    HorizontalLayout {
+        alignment: space-between;
+        padding-top: root.top-pad;
+        padding-left: root.side-pad;
+        padding-right: root.side-pad;
+        padding-bottom: 8px;
+        spacing: 8px;
+        // الاسم (يمين)
+        VerticalLayout {
+            alignment: center;
+            spacing: 0px;
+            Text {
+                text: root.title;
+                font-family: T.ui;
+                font-size: 17px;
+                font-weight: 700;
+                color: T.text;
+                vertical-alignment: center;
+                horizontal-alignment: right;
+                wrap: word-wrap;
+            }
+            if root.sub != "": Text {
+                text: root.sub;
+                font-family: T.ui;
+                font-size: 11px;
+                color: T.dim;
+                horizontal-alignment: right;
+            }
+        }
+        // الأزرار (شمال): تكبير، زرار الصفحة، والرجوع آخر حاجة على الشمال
+        HorizontalLayout {
+            spacing: 8px;
+            if root.zoom: RoundButton { label: "أ−"; clicked => { root.zoom-out(); } }
+            if root.zoom: RoundButton { label: "أ+"; clicked => { root.zoom-in(); } }
+            if root.action != "": Rectangle {
+                width: act-lbl.preferred-width + 26px;
+                height: 34px;
+                border-radius: 17px;
+                background: T.green-soft;
+                act-lbl := Text {
+                    text: root.action;
+                    font-family: T.ui;
+                    font-size: 12px;
+                    color: T.green;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                TouchArea { clicked => { root.act(); } }
+            }
+            if root.show-back: RoundButton { label: "→"; clicked => { root.back(); } }
+        }
+    }
+}
+
+export component SettingsRow inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    callback clicked();
+    height: 56px;
+    HorizontalLayout {
+        alignment: space-between;
+        spacing: 8px;
+        // يُعرض يساراً: القيمة + السهم
+        HorizontalLayout {
+            spacing: 4px;
+            Text {
+                text: root.value;
+                font-family: T.ui;
+                font-size: 14px;
+                color: T.green;
+                vertical-alignment: center;
+                horizontal-alignment: left;
+            }
+            Text {
+                text: "‹";
+                font-family: T.ui;
+                font-size: 18px;
+                color: T.dim;
+                vertical-alignment: center;
+            }
+        }
+        // يُعرض يميناً: العنوان
+        Text {
+            text: root.label;
+            font-family: T.ui;
+            font-size: 15px;
+            color: T.text;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+        }
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+// ---------------------------------------------------------------- الرئيسية
+export component QuickCard inherits Rectangle {
+    in property <string> title;
+    in property <string> meta;
+    in property <int> icon: 0;
+    callback clicked();
+
+    height: 88px;
+    border-radius: 16px;
+    background: T.card;
+    border-width: 1px;
+    border-color: T.line;
+    HorizontalLayout {
+        alignment: start;
+        padding: 12px;
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            Text {
+                text: root.title;
+                font-family: T.ui;
+                font-size: 14px;
+                font-weight: 700;
+                color: T.text;
+                horizontal-alignment: right;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.meta;
+                font-family: T.ui;
+                font-size: 11px;
+                color: T.dim;
+                horizontal-alignment: right;
+            }
+        }
+        Rectangle {
+            width: 36px;
+            height: 36px;
+            border-radius: 18px;
+            background: T.green-soft;
+            CatIcon { x: 6px; y: 6px; sz: 24px; icon: root.icon; }
+        }
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+// كارت باب من الأبواب: أيقونة ممتلئة + العنوان + عدد الأذكار
+export component FeatCard inherits Rectangle {
+    in property <string> name;
+    in property <string> meta;
+    in property <int> icon;
+    in property <length> card-w: 160px;
+    callback clicked();
+    width: root.card-w;
+    height: 106px;
+    border-radius: 18px;
+    background: T.card;
+    border-width: 1px;
+    border-color: T.line;
+    clip: true;
+    VerticalLayout {
+        padding: 11px;
+        spacing: 4px;
+        HorizontalLayout {
+            alignment: end;
+            Rectangle {
+                width: 36px;
+                height: 36px;
+                border-radius: 18px;
+                background: T.green-soft;
+                CatIcon { x: 6px; y: 6px; sz: 24px; icon: root.icon; }
+            }
+        }
+        Text {
+            text: root.name;
+            font-family: T.ui;
+            font-size: 12px;
+            font-weight: 700;
+            color: T.text;
+            horizontal-alignment: right;
+            wrap: word-wrap;
+            max-lines: 2;
+            overflow: elide;
+        }
+        Text {
+            text: root.meta;
+            font-family: T.ui;
+            font-size: 10px;
+            color: T.dim;
+            horizontal-alignment: right;
+        }
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+// ---------------------------------------------------------------- الإعدادات
+export component Chip inherits Rectangle {
+    in property <string> label;
+    in property <bool> active;
+    callback clicked();
+    height: 34px;
+    width: lbl.preferred-width + 26px;
+    border-radius: 17px;
+    background: root.active ? T.green : T.card;
+    border-width: root.active ? 0px : 1px;
+    border-color: T.line;
+    lbl := Text {
+        text: root.label;
+        font-family: T.ui;
+        font-size: 13px;
+        font-weight: 600;
+        color: root.active ? #FFFFFF : T.text;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+// نفس حجم كل الأزرار: يُملأ عرض الخانة في الشبكة، والنص في الوسط ويلتف لو طال
+export component Tile inherits Rectangle {
+    in property <string> label;
+    in property <bool> active;
+    callback clicked();
+    height: 56px;
+    border-radius: 16px;
+    background: root.active ? T.green : T.card;
+    border-width: root.active ? 0px : 1px;
+    border-color: T.line;
+    lbl2 := Text {
+        text: root.label;
+        font-family: T.ui;
+        font-size: 15px;
+        font-weight: 600;
+        color: root.active ? #FFFFFF : T.text;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        wrap: word-wrap;
+        width: parent.width - 14px;
+        height: parent.height;
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+// زر رقمي بنفس العرض في كل الصفوف: العرض من الشبكة، والنص في الوسط
+export component NumTile inherits Rectangle {
+    in property <string> label;
+    in property <bool> active;
+    in property <bool> soft;
+    callback clicked();
+    height: 34px;
+    border-radius: 17px;
+    background: root.soft ? T.green-soft : (root.active ? T.green : T.card);
+    border-width: (root.active || root.soft) ? 0px : 1px;
+    border-color: T.line;
+    t2 := Text {
+        text: root.label;
+        font-family: T.ui;
+        font-size: 13px;
+        font-weight: 600;
+        color: root.soft ? T.green : (root.active ? #FFFFFF : T.text);
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        width: parent.width;
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}

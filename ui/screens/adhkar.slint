@@ -1,0 +1,178 @@
+//! AdhkarView
+
+import { T } from "../globals.slint";
+import { FeatCard } from "../components/shared.slint";
+import { LineEdit, ListView } from "std-widgets.slint";
+
+// ---------------------------------------------------------------- الأذكار
+component AdhkarView inherits Rectangle {
+    in property <[CatPair]> pairs;
+    in property <[FeatRow]> feats;
+    in property <string> fav-count;
+    callback open-favs();
+    callback unfav(int);
+    callback open-names();
+    callback close-names();
+    callback open-nawawi();
+    callback close-nawawi();
+    callback open-mood();
+    callback open-own();
+    in-out property <string> a-search;
+    callback open-cat(int);
+    callback filter-cats(string);
+
+    background: T.bg;
+    VerticalLayout {
+        Rectangle {
+            height: 126px;
+            VerticalLayout {
+                padding-top: 50px;
+                padding-left: 18px;
+                padding-right: 18px;
+                spacing: 10px;
+                Text {
+                    text: "الأذكار";
+                    font-family: T.ui;
+                    font-size: 21px;
+                    font-weight: 700;
+                    color: T.text;
+                    horizontal-alignment: right;
+                }
+                Rectangle {
+                    height: 42px;
+                    border-radius: 14px;
+                    background: T.card;
+                    border-width: 1px;
+                    border-color: T.line;
+                    clip: true;
+                    LineEdit {
+                        x: 10px;
+                        width: parent.width - 20px;
+                        height: parent.height;
+                        text <=> root.a-search;
+                        placeholder-text: "ابحث في الأذكار";
+                        font-family: T.ui;
+                        font-size: 14px;
+                        edited(t) => { root.filter-cats(t); }
+                    }
+                }
+            }
+        }
+        // المفضلة
+        Rectangle {
+            height: 52px;
+            border-radius: 16px;
+            background: T.card;
+            border-width: 1px;
+            border-color: T.line;
+            HorizontalLayout {
+                alignment: space-between;
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 10px;
+                Text {
+                    text: "‹";
+                    font-family: T.ui;
+                    font-size: 18px;
+                    color: T.gold;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: root.fav-count;
+                    font-family: T.ui;
+                    font-size: 12px;
+                    color: T.dim;
+                    vertical-alignment: center;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: end;
+                    Text {
+                        text: "★";
+                        font-family: T.ui;
+                        font-size: 18px;
+                        color: T.gold;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: "المفضلة";
+                        font-family: T.ui;
+                        font-size: 14px;
+                        font-weight: 700;
+                        color: T.text;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+            TouchArea { clicked => { root.open-favs(); } }
+        }
+
+        // أسماء الله الحسنى وكيف تشعر الآن وأذكاري الخاصة والأربعون النووية
+        VerticalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-bottom: 10px;
+            spacing: 10px;
+            HorizontalLayout {
+                spacing: 10px;
+                FeatCard {
+                    card-w: (root.width - 42px) / 2;
+                    name: "أسماء الله الحسنى";
+                    meta: "٩٩ اسمًا";
+                    icon: 16;
+                    clicked => { root.open-names(); }
+                }
+                FeatCard {
+                    card-w: (root.width - 42px) / 2;
+                    name: "كيف تشعر الآن؟";
+                    meta: "اختار حالتك";
+                    icon: 4;
+                    clicked => { root.open-mood(); }
+                }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                FeatCard {
+                    card-w: (root.width - 42px) / 2;
+                    name: "أذكاري الخاصة";
+                    meta: "اكتب ذكرك";
+                    icon: 21;
+                    clicked => { root.open-own(); }
+                }
+                FeatCard {
+                    card-w: (root.width - 42px) / 2;
+                    name: "الأربعون النووية";
+                    meta: "٤٢ حديثًا";
+                    icon: 6;
+                    clicked => { root.open-nawawi(); }
+                }
+            }
+        }
+        // كل باب في كارت بأيقونته، اتنين في كل صف
+        ListView {
+            for p in root.pairs: Rectangle {
+                height: 116px;
+                HorizontalLayout {
+                    alignment: start;
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 10px;
+                    FeatCard {
+                        card-w: (root.width - 42px) / 2;
+                        name: p.a-name;
+                        meta: p.a-meta;
+                        icon: p.a-icon;
+                        clicked => { root.open-cat(p.a-idx); }
+                    }
+                    if p.has-b: FeatCard {
+                        card-w: (root.width - 42px) / 2;
+                        name: p.b-name;
+                        meta: p.b-meta;
+                        icon: p.b-icon;
+                        clicked => { root.open-cat(p.b-idx); }
+                    }
+                }
+            }
+        }
+    }
+}

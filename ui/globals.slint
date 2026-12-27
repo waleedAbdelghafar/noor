@@ -1,0 +1,32 @@
+//! القيم والألوان المشتركة بين كل الشاشات.
+
+import "../fonts/Tajawal-Regular.ttf";
+import "../fonts/Tajawal-Bold.ttf";
+import "../fonts/Amiri-Regular.ttf";
+import "../fonts/AmiriQuran.ttf";
+
+export global T {
+    out property <color> bg: #F6F4EC;
+    out property <color> card: #FFFFFF;
+    out property <color> green: #0E5A46;
+    out property <color> green-deep: #093A2C;
+    out property <color> green-soft: #E7F0EA;
+    out property <color> gold: #BC9A4F;
+    out property <color> text: #15211C;
+    out property <color> dim: #77857E;
+    out property <color> line: #E9E4D7;
+    out property <string> ui: "Tajawal";
+    out property <string> quran: "Amiri Quran";
+    out property <string> naskh: "Amiri";
+}
+
+export struct PrayerRow { name: string, time: string, active: bool }
+export struct SurahRow { n: int, num: string, name: string, meta: string }
+export struct AyahRow { text: string, centered: bool, num: int, marked: bool }
+export struct CatRow { idx: int, name: string, meta: string, icon: int }
+export struct CatPair { a-name: string, a-meta: string, a-icon: int, a-idx: int, b-name: string, b-meta: string, b-icon: int, b-idx: int, has-b: bool }
+export struct FeatRow { idx: int, name: string, meta: string, icon: int }
+export struct NameRow { name: string, meaning: string, n: string }
+export struct HadithRow { n: string, text: string }
+export struct FavRow { text: string, source: string, chapter: int, item: int }
+export struct TickRow { x: float, y: float, big: bool }

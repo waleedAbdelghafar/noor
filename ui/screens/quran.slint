@@ -1,0 +1,103 @@
+//! QuranView
+
+import { T } from "../globals.slint";
+import { LineEdit, ListView } from "std-widgets.slint";
+
+// ---------------------------------------------------------------- القرآن
+component QuranView inherits Rectangle {
+    in property <[SurahRow]> surahs;
+    in-out property <string> q-search;
+    callback open-surah(int);
+    callback filter-surahs(string);
+
+    background: T.bg;
+    VerticalLayout {
+        Rectangle {
+            height: 126px;
+            VerticalLayout {
+                padding-top: 50px;
+                padding-left: 18px;
+                padding-right: 18px;
+                spacing: 10px;
+                Text {
+                    text: "القرآن الكريم";
+                    font-family: T.ui;
+                    font-size: 21px;
+                    font-weight: 700;
+                    color: T.text;
+                    horizontal-alignment: right;
+                }
+                Rectangle {
+                    height: 42px;
+                    border-radius: 14px;
+                    background: T.card;
+                    border-width: 1px;
+                    border-color: T.line;
+                    clip: true;
+                    LineEdit {
+                        x: 10px;
+                        width: parent.width - 20px;
+                        height: parent.height;
+                        text <=> root.q-search;
+                        placeholder-text: "ابحث باسم السورة أو رقمها";
+                        font-family: T.ui;
+                        font-size: 14px;
+                        edited(t) => { root.filter-surahs(t); }
+                    }
+                }
+            }
+        }
+        ListView {
+            for s[i] in root.surahs: Rectangle {
+                height: 66px;
+                HorizontalLayout {
+                    alignment: space-between;
+                    padding-left: 18px;
+                    padding-right: 18px;
+                    spacing: 12px;
+                    Text {
+                        text: "‹";
+                        font-family: T.ui;
+                        font-size: 18px;
+                        color: T.dim;
+                        vertical-alignment: center;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 1px;
+                        Text {
+                            text: s.name;
+                            font-family: T.naskh;
+                            font-size: 19px;
+                            color: T.text;
+                            horizontal-alignment: right;
+                        }
+                        Text {
+                            text: s.meta;
+                            font-family: T.ui;
+                            font-size: 11px;
+                            color: T.dim;
+                            horizontal-alignment: right;
+                        }
+                    }
+                    Rectangle {
+                        width: 40px;
+                        height: 40px;
+                        border-radius: 20px;
+                        background: T.green-soft;
+                        Text {
+                            text: s.num;
+                            font-family: T.ui;
+                            font-size: 13px;
+                            font-weight: 700;
+                            color: T.green;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+                TouchArea { clicked => { root.open-surah(s.n); } }
+            }
+        }
+    }
+}
