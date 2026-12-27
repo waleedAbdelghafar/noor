@@ -115,6 +115,9 @@ pub fn plan(settings: &Settings, lat: f64, lon: f64) -> String {
 /// آخر جدول اتبعت لأندرويد — عشان مانبعتش نفس الجدول كل شوية.
 static LAST_PLAN: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 
+static LAST_SALAWAT: std::sync::Mutex<(bool, i32, bool, i32, i32)> =
+    std::sync::Mutex::new((false, 0, false, 0, 0));
+
 /// يبني جدول الأذان ويبعته لأندرويد لو اتغيّر — في ثريد منفصل، مش على ثريد الواجهة.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn sync_plan_async(settings: Settings, lat: f64, lon: f64) {
