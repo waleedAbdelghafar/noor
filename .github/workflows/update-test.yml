@@ -1,0 +1,103 @@
+name: Update card test
+
+# يبني نسخة قديمة (0.4.9) ويتأكد إن كارت «في نسخة جديدة» بيظهر
+on:
+  workflow_dispatch:
+
+env:
+  NDK_VERSION: "30.0.16248370"
+
+jobs:
+  update-card:
+    name: Update card (emulator)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust Android target
+        run: rustup target add x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: x86_64
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-34 build-tools;34.0.0 ndk;${{ env.NDK_VERSION }}"
+
+      - name: Install cargo-apk2
+        run: cargo install cargo-apk2 --locked
+
+      - name: Install the release signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.NOOR_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.NOOR_KEYSTORE_PASSWORD }}
+          KEYSTORE_ALIAS: ${{ secrets.NOOR_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.NOOR_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::NOOR_KEYSTORE_BASE64 secret is missing"; exit 1; fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/noor-release.keystore"
+          echo "CARGO_APK_RELEASE_KEYSTORE=$RUNNER_TEMP/noor-release.keystore" >> "$GITHUB_ENV"
+          echo "CARGO_APK_RELEASE_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "CARGO_APK_RELEASE_KEY_ALIAS=$KEYSTORE_ALIAS" >> "$GITHUB_ENV"
+          echo "CARGO_APK_RELEASE_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Pretend to be an older build
+        run: |
+          sed -i 's/android:versionName="[^"]*"/android:versionName="0.4.9"/' android/AndroidManifest.xml
+          sed -i '0,/^version = ".*"/s//version = "0.4.9"/' Cargo.toml
+          grep -n 'versionName' android/AndroidManifest.xml
+          grep -n '^version' Cargo.toml
+
+      - name: Build APK for the emulator
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ env.NDK_VERSION }}
+          ANDROID_NDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ env.NDK_VERSION }}
+          RUSTFLAGS: "-C link-arg=-static-libstdc++"
+        run: |
+          cargo apk2 build --lib --release --target x86_64-linux-android \
+            || cargo apk2 build --lib --target x86_64-linux-android
+          mkdir -p out
+          f=$(ls -t $(find target -name "*.apk" -type f) | head -1)
+          cp "$f" out/noor-old.apk
+          ls -la out/
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot emulator and look for the update card
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            mkdir -p shots
+            adb shell settings put global hide_error_dialogs 1 || true
+            adb install -r out/noor-old.apk
+            adb shell am force-stop com.waleed.noor
+            adb shell monkey -p com.waleed.noor -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
+            # أول تشغيل بيسأل على المدينة — نقفل الحوار ونستنى فحص التحديث
+            sleep 8
+            adb shell input tap 540 1470 || true
+            sleep 2
+            adb shell input tap 540 1700 || true
+            sleep 12
+            adb exec-out screencap -p > shots/30-update-card.png
+            adb shell input tap 700 890 || true
+            sleep 4
+            adb exec-out screencap -p > shots/31-update-skipped.png
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: update-test-shots
+          path: shots/*.png
+          if-no-files-found: error
