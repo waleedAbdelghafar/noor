@@ -170,38 +170,33 @@ component RoundButton inherits Rectangle {
 }
 
 // هيدر صفحة: سهم رجوع + عنوان، واختياري زر على الشمال
+// هيدر واحد لكل الصفحات: الاسم على اليمين، والرجوع على الشمال
 component PageHeader inherits Rectangle {
     in property <string> title: "";
+    in property <string> sub: "";
     in property <string> action: "";
     in property <length> h: 100px;
+    in property <length> top-pad: 46px;
+    in property <length> side-pad: 14px;
+    in property <bool> show-back: true;
+    in property <bool> zoom: false;
     callback back();
     callback act();
+    callback zoom-in();
+    callback zoom-out();
     height: root.h;
     background: T.card;
     HorizontalLayout {
-        padding-top: 46px;
-        padding-left: 14px;
-        padding-right: 14px;
+        alignment: space-between;
+        padding-top: root.top-pad;
+        padding-left: root.side-pad;
+        padding-right: root.side-pad;
         padding-bottom: 8px;
         spacing: 8px;
-        if root.action != "": Rectangle {
-            width: act-lbl.preferred-width + 26px;
-            height: 34px;
-            border-radius: 17px;
-            background: T.green-soft;
-            act-lbl := Text {
-                text: root.action;
-                font-family: T.ui;
-                font-size: 12px;
-                color: T.green;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
-            TouchArea { clicked => { root.act(); } }
-        }
-        HorizontalLayout {
-            spacing: 8px;
-            alignment: space-between;
+        // الاسم (يمين)
+        VerticalLayout {
+            alignment: center;
+            spacing: 0px;
             Text {
                 text: root.title;
                 font-family: T.ui;
@@ -212,7 +207,35 @@ component PageHeader inherits Rectangle {
                 horizontal-alignment: right;
                 wrap: word-wrap;
             }
-            RoundButton { label: "→"; clicked => { root.back(); } }
+            if root.sub != "": Text {
+                text: root.sub;
+                font-family: T.ui;
+                font-size: 11px;
+                color: T.dim;
+                horizontal-alignment: right;
+            }
+        }
+        // الأزرار (شمال): تكبير، زرار الصفحة، والرجوع آخر حاجة على الشمال
+        HorizontalLayout {
+            spacing: 8px;
+            if root.zoom: RoundButton { label: "أ−"; clicked => { root.zoom-out(); } }
+            if root.zoom: RoundButton { label: "أ+"; clicked => { root.zoom-in(); } }
+            if root.action != "": Rectangle {
+                width: act-lbl.preferred-width + 26px;
+                height: 34px;
+                border-radius: 17px;
+                background: T.green-soft;
+                act-lbl := Text {
+                    text: root.action;
+                    font-family: T.ui;
+                    font-size: 12px;
+                    color: T.green;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                TouchArea { clicked => { root.act(); } }
+            }
+            if root.show-back: RoundButton { label: "→"; clicked => { root.back(); } }
         }
     }
 }
@@ -2114,45 +2137,14 @@ export component App inherits Window {
         height: root.height;
         background: T.bg;
         VerticalLayout {
-            Rectangle {
-                height: 100px;
-                background: T.card;
-                HorizontalLayout {
-                    alignment: space-between;
-                    padding-top: 46px;
-                    padding-left: 14px;
-                    padding-right: 14px;
-                    padding-bottom: 8px;
-                    spacing: 8px;
-                    HorizontalLayout {
-                        spacing: 6px;
-                        RoundButton { label: "أ−"; clicked => { root.zoom(-1); } }
-                        RoundButton { label: "أ+"; clicked => { root.zoom(1); } }
-                    }
-                    HorizontalLayout {
-                        spacing: 8px;
-                        VerticalLayout {
-                            alignment: center;
-                            spacing: 0px;
-                            Text {
-                                text: root.reader-title;
-                                font-family: T.ui;
-                                font-size: 17px;
-                                font-weight: 700;
-                                color: T.text;
-                                horizontal-alignment: right;
-                            }
-                            Text {
-                                text: root.reader-sub;
-                                font-family: T.ui;
-                                font-size: 11px;
-                                color: T.dim;
-                                horizontal-alignment: right;
-                            }
-                        }
-                        RoundButton { label: "→"; clicked => { root.close-reader(); } }
-                    }
-                }
+            PageHeader {
+                h: 100px;
+                title: root.reader-title;
+                sub: root.reader-sub;
+                zoom: true;
+                back => { root.close-reader(); }
+                zoom-in => { root.zoom(1); }
+                zoom-out => { root.zoom(-1); }
             }
             ListView {
                 for a[i] in root.ayahs: Rectangle {
@@ -2374,32 +2366,14 @@ export component App inherits Window {
                     border-radius: 2px;
                     background: T.line;
                 }
-                HorizontalLayout {
-                    alignment: space-between;
-                    spacing: 8px;
-                    Text {
-                        text: root.picker-level == 1 ? "اختر مدينة" : "اختر محافظة";
-                        font-family: T.ui;
-                        font-size: 11px;
-                        color: T.dim;
-                        vertical-alignment: center;
-                    }
-                    HorizontalLayout {
-                        spacing: 8px;
-                        Text {
-                            text: root.picker-title;
-                            font-family: T.ui;
-                            font-size: 17px;
-                            font-weight: 700;
-                            color: T.text;
-                            vertical-alignment: center;
-                            horizontal-alignment: right;
-                        }
-                        if root.picker-level == 1: RoundButton {
-                            label: "→";
-                            clicked => { root.picker-back(); }
-                        }
-                    }
+                PageHeader {
+                    h: 44px;
+                    top-pad: 0px;
+                    side-pad: 0px;
+                    title: root.picker-title;
+                    sub: root.picker-level == 1 ? "اختر مدينة" : "اختر محافظة";
+                    show-back: root.picker-level == 1;
+                    back => { root.picker-back(); }
                 }
                 Rectangle {
                     height: 42px;
@@ -2475,32 +2449,14 @@ export component App inherits Window {
                     border-radius: 2px;
                     background: T.line;
                 }
-                HorizontalLayout {
-                    alignment: space-between;
-                    spacing: 8px;
-                    Text {
-                        text: root.voice-level == 1 ? "اختر الصوت" : "لكل صلاة صوتها";
-                        font-family: T.ui;
-                        font-size: 11px;
-                        color: T.dim;
-                        vertical-alignment: center;
-                    }
-                    HorizontalLayout {
-                        spacing: 8px;
-                        Text {
-                            text: root.voice-level == 1 ? root.voice-title : "الأذان";
-                            font-family: T.ui;
-                            font-size: 17px;
-                            font-weight: 700;
-                            color: T.text;
-                            vertical-alignment: center;
-                            horizontal-alignment: right;
-                        }
-                        if root.voice-level == 1: RoundButton {
-                            label: "→";
-                            clicked => { root.voice-back(); }
-                        }
-                    }
+                PageHeader {
+                    h: 44px;
+                    top-pad: 0px;
+                    side-pad: 0px;
+                    title: root.voice-level == 1 ? root.voice-title : "الأذان";
+                    sub: root.voice-level == 1 ? "اختر الصوت" : "لكل صلاة صوتها";
+                    show-back: root.voice-level == 1;
+                    back => { root.voice-back(); }
                 }
                 if root.voice-level == 0: ListView {
                     for p[i] in root.adhan-prayers: Rectangle {
@@ -2917,20 +2873,26 @@ export component App inherits Window {
                     color: T.dim;
                     horizontal-alignment: center;
                 }
-                // الكارت الأخضر: يظهر بس لما يكون في اتجاه القبلة
-                Rectangle {
+                // الكارت الأخضر: يظهر بس لما يكون في اتجاه القبلة، وفي نص الشاشة
+                HorizontalLayout {
                     height: root.qibla-facing ? 44px : 0px;
-                    width: 210px;
-                    border-radius: 22px;
-                    background: T.green;
-                    if root.qibla-facing: Text {
-                        text: "انت في اتجاه الكعبة";
-                        font-family: T.ui;
-                        font-size: 14px;
-                        font-weight: 700;
-                        color: #FFFFFF;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
+                    alignment: center;
+                    Rectangle {
+                        width: 210px;
+                        height: 44px;
+                        border-radius: 22px;
+                        background: T.green;
+                        if root.qibla-facing: Text {
+                            text: "انت في اتجاه الكعبة";
+                            width: 100%;
+                            height: 100%;
+                            font-family: T.ui;
+                            font-size: 14px;
+                            font-weight: 700;
+                            color: #FFFFFF;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
                     }
                 }
                 Text {

@@ -2835,14 +2835,16 @@ dependencies = [
 
 [[package]]
 name = "noor"
-version = "0.1.0"
+version = "0.5.1"
 dependencies = [
  "chrono",
  "chrono-tz",
+ "jni 0.21.1",
  "serde",
  "serde_json",
  "slint",
  "slint-build",
+ "wasm-bindgen",
 ]
 
 [[package]]
