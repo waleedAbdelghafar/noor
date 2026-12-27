@@ -16,8 +16,15 @@ import android.os.Build;
  * reminder notification, so a salawat reminder is never lost silently.
  */
 public class AdhanReceiver extends BroadcastReceiver {
+    public static final String ACTION_SALAWAT = "com.waleed.noor.SALAWAT";
     @Override
     public void onReceive(Context ctx, Intent intent) {
+        if (intent != null && ACTION_SALAWAT.equals(intent.getAction())) {
+            // التذكير بيتكرر بنفسه: نجدول اللي بعده على طول، وبعدها نشوف وقت الهدوء
+            boolean quiet = AdhanScheduler.salawatQuiet(ctx);
+            AdhanScheduler.scheduleNextSalawat(ctx);
+            if (quiet) return;
+        }
         Intent svc = new Intent(ctx, AdhanService.class);
         if (intent != null) {
             svc.putExtra("voice", intent.getStringExtra("voice"));

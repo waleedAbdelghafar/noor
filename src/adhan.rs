@@ -109,22 +109,6 @@ pub fn plan(settings: &Settings, lat: f64, lon: f64) -> String {
             }
         }
     }
-    if settings.salawat_on {
-        let interval = settings.salawat_interval.clamp(5, 60) as i64;
-        let now_ms = now.timestamp_millis();
-        let mut t = next_aligned(&now, interval);
-        let end = now_ms + 7 * 24 * 60 * 60 * 1000;
-        while t <= end && out.len() < 450 {
-            if !quiet(settings, &tz, t) {
-                out.push(format!(
-                    "{{\"at\":{},\"voice\":\"adhan_salawat\",\"label\":\"الصلاة على النبي صلى الله عليه وسلم\",\"kind\":\"salawat\",\"silent\":{}}}",
-                    t,
-                    !settings.salawat_sound
-                ));
-            }
-            t += interval * 60_000;
-        }
-    }
     format!("[{}]", out.join(","))
 }
 
@@ -135,6 +119,13 @@ static LAST_PLAN: std::sync::Mutex<String> = std::sync::Mutex::new(String::new()
 #[cfg(not(target_arch = "wasm32"))]
 pub fn sync_plan_async(settings: Settings, lat: f64, lon: f64) {
     std::thread::spawn(move || {
+        sync_salawat(
+            settings.salawat_on,
+            settings.salawat_interval as i32,
+            settings.salawat_sound,
+            settings.salawat_quiet_from as i32,
+            settings.salawat_quiet_to as i32,
+        );
         let plan = plan(&settings, lat, lon);
         let changed = match LAST_PLAN.lock() {
             Ok(mut g) => {
@@ -639,6 +630,32 @@ pub fn loc_clear() {}
 pub fn remember(_vm: *mut std::ffi::c_void, _activity: *mut std::ffi::c_void) {}
 /// هل فيه نسخة أحدث؟ بيقرا version.json اللي بيتنشر مع كل نسخة.
 /// يرجّع JSON {"code":..,"name":..,"url":..,"size":..,"sha":..} أو "" — بيتنفّذ في ثريد منفصل.
+/// يظبط تذكير الصلاة على النبي كمنبّه متكرر (الفاصل والتوقيت بيتحسبوا في أندرويد).
+#[cfg(target_os = "android")]
+pub fn sync_salawat(on: bool, interval: i32, sound: bool, quiet_from: i32, quiet_to: i32) {
+    let Some((mut env, activity)) = android::activity_env() else { return };
+    let Some(class) = android::app_class(&mut env, &activity, "com.waleed.noor.AdhanScheduler") else {
+        return;
+    };
+    let _ = env.call_static_method(
+        class,
+        "syncSalawat",
+        "(Landroid/content/Context;ZIZII)V",
+        &[
+            jni::objects::JValue::Object(&activity),
+            jni::objects::JValue::Bool(if on { 1 } else { 0 }),
+            jni::objects::JValue::Int(interval),
+            jni::objects::JValue::Bool(if sound { 1 } else { 0 }),
+            jni::objects::JValue::Int(quiet_from),
+            jni::objects::JValue::Int(quiet_to),
+        ],
+    );
+    let _ = env.exception_clear();
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn sync_salawat(_on: bool, _interval: i32, _sound: bool, _quiet_from: i32, _quiet_to: i32) {}
+
 #[cfg(target_os = "android")]
 pub fn update_check(current_code: i32) -> String {
     let Some((mut env, activity)) = android::activity_env() else { return String::new() };
