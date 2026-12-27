@@ -1,0 +1,117 @@
+name: Battery probe
+
+# Measures what the app burns while it is not on screen, on the same emulator,
+# for two commits: the released 0.5.7 and the fix. Run by hand.
+on:
+  workflow_dispatch:
+
+env:
+  NDK_VERSION: "30.0.16248370"
+
+jobs:
+  probe:
+    name: Idle CPU (${{ matrix.label }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: before-0.5.7
+            sha: be23574
+          - label: after-fix
+            sha: 7a05b2c
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.sha }}
+
+      - name: Install Rust Android target
+        run: rustup target add x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: x86_64-${{ matrix.sha }}
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-34 build-tools;34.0.0 ndk;${{ env.NDK_VERSION }}"
+
+      - name: Install cargo-apk2
+        run: cargo install cargo-apk2 --locked
+
+      - name: Install the release signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.NOOR_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.NOOR_KEYSTORE_PASSWORD }}
+          KEYSTORE_ALIAS: ${{ secrets.NOOR_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.NOOR_KEY_PASSWORD }}
+        run: |
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/noor-release.keystore"
+          echo "CARGO_APK_RELEASE_KEYSTORE=$RUNNER_TEMP/noor-release.keystore" >> "$GITHUB_ENV"
+          echo "CARGO_APK_RELEASE_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "CARGO_APK_RELEASE_KEY_ALIAS=$KEYSTORE_ALIAS" >> "$GITHUB_ENV"
+          echo "CARGO_APK_RELEASE_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Build the emulator APK
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ env.NDK_VERSION }}
+          ANDROID_NDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ env.NDK_VERSION }}
+          RUSTFLAGS: "-C link-arg=-static-libstdc++"
+        run: |
+          cargo apk2 build --lib --release --target x86_64-linux-android \
+            || cargo apk2 build --lib --target x86_64-linux-android
+          mkdir -p out
+          f=$(ls -t $(find target -name "*.apk" -type f) | head -1)
+          cp "$f" out/noor-x86_64.apk
+          ls -la out/
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Measure idle CPU and wakeups
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            adb shell settings put global hide_error_dialogs 1 || true
+            adb install -r out/noor-x86_64.apk
+            adb shell pm grant com.waleed.noor android.permission.POST_NOTIFICATIONS || true
+            adb shell am force-stop com.waleed.noor
+            adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
+            sleep 20
+            # leave the app the way he leaves it: not on screen, screen off
+            adb shell input keyevent KEYCODE_HOME
+            sleep 3
+            adb shell input keyevent KEYCODE_SLEEP || true
+            sleep 5
+            PID=$(adb shell pidof com.waleed.noor | tr -d '\r')
+            echo "pid=[$PID]"
+            cpu() { adb shell "cat /proc/$PID/stat 2>/dev/null" | awk '{print $14+$15}'; }
+            A=$(cpu); T0=$(date +%s)
+            echo "cpu_start=$A"
+            sleep 240
+            B=$(cpu); T1=$(date +%s)
+            echo "cpu_end=$B"
+            echo "ELAPSED=$((T1-T0))s TICKS=$((B-A)) (1 tick = 10 ms, so this is ms of CPU)"
+            echo "--- still alive? ---"
+            adb shell pidof com.waleed.noor
+            echo "--- batterystats ---"
+            adb shell dumpsys batterystats --charged com.waleed.noor 2>/dev/null | head -70
+            echo "--- alarms owned by the app ---"
+            adb shell dumpsys alarm 2>/dev/null | grep -i -B2 -A4 "com.waleed.noor" | head -60
+            echo "--- sensors ---"
+            adb shell dumpsys sensorservice 2>/dev/null | grep -i -A3 "waleed" | head -20
+            echo "--- wake locks ---"
+            adb shell dumpsys power 2>/dev/null | grep -i -A2 "wake lock" | head -30
+            echo "--- proc wakeup count ---"
+            adb shell "cat /proc/$PID/stat" | awk '{print "utime=" $14, "stime=" $15, "threads=" $20}'
