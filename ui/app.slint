@@ -88,6 +88,8 @@ export component App inherits Window {
     in-out property <bool> reader-open: false;
     in-out property <string> reader-title: "";
     in-out property <string> reader-sub: "";
+    // بيتغيّر كل مرة القارئ يفتح سورة أو يجيب آيات أقدم — بيرجّع القائمة لأول آية
+    in-out property <int> reader-reset: 0;
     in-out property <[AyahRow]> ayahs: [];
     in-out property <int> q-font: 26;
 
@@ -199,6 +201,7 @@ export component App inherits Window {
     callback preview-voice(int);
     callback voice-back();
     callback mark-ayah(int);
+    callback load-earlier();
     callback open-method();
     callback close-method();
     callback pick-method(int);
@@ -382,18 +385,29 @@ export component App inherits Window {
                 zoom-out => { root.zoom(-1); }
             }
             ListView {
+                init => { self.viewport-y = 0px; }
+                changed root.reader-reset => { self.viewport-y = 0px; }
                 for a[i] in root.ayahs: Rectangle {
                     height: body.preferred-height + 26px;
+                    if a.num < 0: Rectangle {
+                        x: 18px;
+                        y: 6px;
+                        width: parent.width - 36px;
+                        height: parent.height - 12px;
+                        border-radius: 12px;
+                        background: T.green-soft;
+                    }
                     body := Text {
                         x: 18px;
                         y: 13px;
                         width: parent.width - 36px;
                         text: a.text;
-                        font-family: T.quran;
-                        font-size: root.q-font * 1px;
-                        color: T.text;
+                        font-family: a.num < 0 ? T.ui : T.quran;
+                        font-size: a.num < 0 ? 13px : root.q-font * 1px;
+                        color: a.num < 0 ? T.green : T.text;
                         wrap: word-wrap;
                         horizontal-alignment: a.centered ? center : right;
+                        vertical-alignment: a.num < 0 ? center : top;
                     }
                     if a.marked: Rectangle {
                         x: parent.width - 8px;
@@ -404,7 +418,13 @@ export component App inherits Window {
                         background: T.gold;
                     }
                     TouchArea {
-                        clicked => { if a.num > 0 { root.mark-ayah(a.num); } }
+                        clicked => {
+                            if a.num < 0 {
+                                root.load-earlier();
+                            } else if a.num > 0 {
+                                root.mark-ayah(a.num);
+                            }
+                        }
                     }
                 }
             }

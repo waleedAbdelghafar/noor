@@ -41,6 +41,15 @@ pub fn open_surah_from(ui: &App, core: &Rc<RefCell<Core>>, n: u32, from_ayah: u3
         .unwrap_or_default();
     let from = (from_ayah.max(1) as usize).min(ayahs.len().max(1));
     let mut rows: Vec<AyahRow> = Vec::with_capacity(ayahs.len() + 1);
+    // صف في أول القائمة يرجّع الآيات اللي قبل آية الحفظ
+    if from > 1 {
+        rows.push(AyahRow {
+            text: SharedString::from("عرض الآيات السابقة"),
+            centered: true,
+            num: -1,
+            marked: false,
+        });
+    }
     if n != 1 && n != 9 && from == 1 {
         rows.push(AyahRow {
             text: basmala.clone().into(),
@@ -69,7 +78,12 @@ pub fn open_surah_from(ui: &App, core: &Rc<RefCell<Core>>, n: u32, from_ayah: u3
             marked: num as u32 == marked_ayah,
         });
     }
-    ui.set_ayahs(ModelRc::from(Rc::new(VecModel::from(rows))));
+    let model = Rc::new(VecModel::from(rows));
+    ui.set_ayahs(ModelRc::from(model.clone()));
+    c.ayah_model = Some(model);
+    c.reader_surah = n;
+    c.reader_from = from as u32;
+    ui.set_reader_reset(ui.get_reader_reset() + 1);
     ui.set_reader_title(SharedString::from(surah.name.clone()));
     ui.set_reader_sub(SharedString::from(format!(
         "{} · {} آية · {}",
@@ -83,6 +97,37 @@ pub fn open_surah_from(ui: &App, core: &Rc<RefCell<Core>>, n: u32, from_ayah: u3
         c.settings.last_ayah = from_ayah.max(1);
         c.settings.save(&c.dir);
     }
+}
+
+/// التعليم على آية: بيحفظها وبيحدّث العلامة في نفس القائمة من غير ما يبنيها من الأول،
+/// عشان القارئ يفضل واقف مكانه بدل ما ينطّ لحتة تانية.
+pub fn mark_ayah(core: &Rc<RefCell<Core>>, num: u32) {
+    let mut c = core.borrow_mut();
+    c.settings.last_ayah = num;
+    c.settings.save(&c.dir);
+    if let Some(m) = c.ayah_model.clone() {
+        for i in 0..m.row_count() {
+            if let Some(mut r) = m.row_data(i) {
+                let want = r.num == num as i32;
+                if r.marked != want {
+                    r.marked = want;
+                    m.set_row_data(i, r);
+                }
+            }
+        }
+    }
+}
+
+/// يرجع ٢٥ آية لفوق من غير ما يخرج بره السورة
+pub fn load_earlier(ui: &App, core: &Rc<RefCell<Core>>) {
+    let (n, from) = {
+        let c = core.borrow();
+        (c.reader_surah, c.reader_from)
+    };
+    if from <= 1 {
+        return;
+    }
+    open_surah_from(ui, core, n, from.saturating_sub(25).max(1));
 }
 
 pub fn rebuild_favs(ui: &App, core: &Rc<RefCell<Core>>) {
@@ -209,16 +254,19 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
         let weak = ui.as_weak();
         ui.on_mark_ayah(move |num| {
             if let Some(ui) = weak.upgrade() {
-                let surah = {
-                    let mut c = core.borrow_mut();
-                    if num > 0 {
-                        c.settings.last_ayah = num as u32;
-                        c.settings.save(&c.dir);
-                    }
-                    c.settings.last_surah
-                };
-                open_surah(&ui, &core, surah);
-                refresh_home(&ui, &core);
+                if num > 0 {
+                    mark_ayah(&core, num as u32);
+                    refresh_home(&ui, &core);
+                }
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_load_earlier(move || {
+            if let Some(ui) = weak.upgrade() {
+                load_earlier(&ui, &core);
             }
         });
     }

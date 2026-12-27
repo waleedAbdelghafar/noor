@@ -44,6 +44,11 @@ pub struct Core {
     pub last_plan: String,
     pub voice_prayer: usize,
     pub first_run: bool,
+    /// موديل آيات القارئ — نحتفظ بيه عشان التعليم على آية ميغيّرش موضع القراءة
+    pub ayah_model: Option<Rc<VecModel<AyahRow>>>,
+    /// السورة والآية اللي القارئ مفتوح عليها دلوقتي
+    pub reader_surah: u32,
+    pub reader_from: u32,
 }
 
 impl Core {
@@ -132,6 +137,9 @@ impl Core {
             last_plan: String::new(),
             voice_prayer: 0,
             first_run,
+            ayah_model: None,
+            reader_surah: 1,
+            reader_from: 1,
         }
     }
 
