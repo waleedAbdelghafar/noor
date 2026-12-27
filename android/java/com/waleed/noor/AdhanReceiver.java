@@ -58,7 +58,8 @@ public class AdhanReceiver extends BroadcastReceiver {
             if (Build.VERSION.SDK_INT >= 26) {
                 NotificationChannel ch = new NotificationChannel(channel,
                         salawat ? "الصلاة على النبي ﷺ" : "الأذان",
-                        NotificationManager.IMPORTANCE_HIGH);
+                        salawat ? NotificationManager.IMPORTANCE_DEFAULT
+                                : NotificationManager.IMPORTANCE_HIGH);
                 ch.setSound(null, null);
                 nm.createNotificationChannel(ch);
             }

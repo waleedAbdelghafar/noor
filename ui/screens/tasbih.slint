@@ -337,7 +337,7 @@ export component TasbihView inherits Rectangle {
                                 TouchArea { clicked => { root.toggle-salawat(); } }
                             }
                             Text {
-                                text: "الصلاة على النبي صلى الله عليه وسلم بالصوت";
+                                text: "الصلاة على النبي صلى الله عليه وسلم";
                                 font-family: T.ui;
                                 font-size: 13px;
                                 font-weight: 600;
@@ -362,6 +362,7 @@ export component TasbihView inherits Rectangle {
                                 width: 48px;
                                 height: 28px;
                                 border-radius: 14px;
+                                visible: false;
                                 background: root.salawat-sound ? T.green : T.line;
                                 Rectangle {
                                     x: root.salawat-sound ? 22px : 2px;
@@ -376,6 +377,7 @@ export component TasbihView inherits Rectangle {
                             }
                             Text {
                                 text: "صوت مع التذكير";
+                                visible: false;
                                 font-family: T.ui;
                                 font-size: 12px;
                                 color: T.dim;

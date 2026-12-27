@@ -200,6 +200,8 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                     let mut c = core.borrow_mut();
                     c.settings.salawat_on = !c.settings.salawat_on;
                     if c.settings.salawat_on {
+                        // مفتاح واحد بس: التذكير بيبقى بصوت
+                        c.settings.salawat_sound = true;
                         adhan::ensure_alarms_ok();
                     }
                     c.settings.save(&c.dir);

@@ -121,29 +121,32 @@ static LAST_SALAWAT: std::sync::Mutex<(bool, i32, bool, i32, i32)> =
 /// يبني جدول الأذان ويبعته لأندرويد لو اتغيّر — في ثريد منفصل، مش على ثريد الواجهة.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn sync_plan_async(settings: Settings, lat: f64, lon: f64) {
-    std::thread::spawn(move || {
-        // إعدادات تذكير الصلاة على النبي: تتبعت بس لما تتغيّر، مش كل ٢٠ ثانية
-        let key = (
-            settings.salawat_on,
-            settings.salawat_interval as i32,
-            settings.salawat_sound,
-            settings.salawat_quiet_from as i32,
-            settings.salawat_quiet_to as i32,
-        );
-        let changed = match LAST_SALAWAT.lock() {
-            Ok(mut g) => {
-                if *g == key {
-                    false
-                } else {
-                    *g = key;
-                    true
-                }
+    // مقارنة إعدادات التذكير بتحصل هنا على طول، قبل فتح ثريد.
+    // قبل كده كانت جوّه الثريد: ثريد قديم (بفاصل قديم) ممكن ياخد القفل بعد
+    // الثريد الجديد، فيكتب الفاصل القديم ويخلّيه شغال — وده اللي كان بيخلي
+    // التنبيه يفضل كل ٥ دقايق والشاشة مختارة «ساعة».
+    let key = (
+        settings.salawat_on,
+        settings.salawat_interval as i32,
+        settings.salawat_sound,
+        settings.salawat_quiet_from as i32,
+        settings.salawat_quiet_to as i32,
+    );
+    let salawat_changed = match LAST_SALAWAT.lock() {
+        Ok(mut g) => {
+            if *g == key {
+                false
+            } else {
+                *g = key;
+                true
             }
-            Err(_) => true,
-        };
-        if changed {
-            sync_salawat(key.0, key.1, key.2, key.3, key.4);
         }
+        Err(_) => true,
+    };
+    if salawat_changed {
+        sync_salawat(key.0, key.1, key.2, key.3, key.4);
+    }
+    std::thread::spawn(move || {
         let plan = plan(&settings, lat, lon);
         let changed = match LAST_PLAN.lock() {
             Ok(mut g) => {

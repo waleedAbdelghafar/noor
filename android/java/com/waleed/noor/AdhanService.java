@@ -20,8 +20,8 @@ import android.os.PowerManager;
  */
 public class AdhanService extends Service {
     public static final String CHANNEL_ID = "adhan";
-    public static final String CHANNEL_SALAWAT = "salawat";
-    public static final String CHANNEL_SALAWAT_SILENT = "salawat_silent";
+    public static final String CHANNEL_SALAWAT = "salawat2";
+    public static final String CHANNEL_SALAWAT_SILENT = "salawat_silent2";
     public static final String ACTION_STOP = "com.waleed.noor.STOP";
     /** True while an adhan is being played, so the salawat reminder stays quiet. */
     public static volatile boolean ADHAN_PLAYING = false;
@@ -88,11 +88,29 @@ public class AdhanService extends Service {
 
     private void ensureChannel(NotificationManager nm, String id, String name) {
         if (Build.VERSION.SDK_INT < 26) return;
-        NotificationChannel ch = new NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH);
+        boolean salawat = id.startsWith("salawat");
+        // الأذان لازم يصحّي، أما التذكير فلا: أهمية DEFAULT = مفيش هيدز-أب
+        // ومفيش إضاءة شاشة، والصوت بيجي من المشغّل نفسه.
+        int importance = salawat
+                ? NotificationManager.IMPORTANCE_DEFAULT
+                : NotificationManager.IMPORTANCE_HIGH;
+        NotificationChannel ch = new NotificationChannel(id, name, importance);
         ch.setSound(null, null);
         ch.enableVibration(false);
         ch.setShowBadge(false);
+        if (salawat) {
+            ch.enableLights(false);
+            ch.setBypassDnd(false);
+        }
         nm.createNotificationChannel(ch);
+    }
+
+    /** قنوات النسخة القديمة اللي كانت بتنوّر الشاشة — لازم تتشال. */
+    private void dropOldChannels(NotificationManager nm) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        for (String old : new String[] {"salawat", "salawat_silent"}) {
+            try { nm.deleteNotificationChannel(old); } catch (Throwable ignored) {}
+        }
     }
 
     private PendingIntent openApp() {
@@ -108,6 +126,7 @@ public class AdhanService extends Service {
         boolean salawat = "salawat".equals(kind);
         String channel = salawat ? CHANNEL_SALAWAT : CHANNEL_ID;
         if (nm != null) {
+            if (salawat) dropOldChannels(nm);
             ensureChannel(nm, channel, salawat ? "الصلاة على النبي ﷺ" : "الأذان");
         }
         Notification.Builder b = Build.VERSION.SDK_INT >= 26

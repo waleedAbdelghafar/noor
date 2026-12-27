@@ -112,6 +112,9 @@ public final class AdhanScheduler {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         long at = nextSlot(System.currentTimeMillis(), interval);
+        // سطر في اللوج يثبت الفاصل اللي اشتغل فعلاً والضربة الجاية
+        android.util.Log.i("NoorSalawat", "interval=" + interval + "min next=" + at
+                + " (" + new java.util.Date(at) + ")");
         PendingIntent pi = salawatPi(ctx);
         try {
             if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
