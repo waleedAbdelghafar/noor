@@ -609,7 +609,7 @@ pub fn ensure_alarms_ok() {}
 #[cfg(target_os = "android")]
 pub use android::device_tz;
 #[cfg(target_os = "android")]
-pub use android::{compass_accuracy, compass_azimuth, compass_beat, compass_has, compass_start, compass_stop, loc_clear, loc_fix, loc_has_permission, loc_request, loc_start, preview, remember, stop, sync, vibrate};
+pub use android::{app_foreground, compass_accuracy, compass_azimuth, compass_beat, compass_has, compass_start, compass_stop, lifecycle_register, loc_clear, loc_fix, loc_has_permission, loc_request, loc_start, preview, remember, stop, sync, vibrate};
 
 #[cfg(not(target_os = "android"))]
 pub fn sync(_json: &str) {}
