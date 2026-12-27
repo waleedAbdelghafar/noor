@@ -105,7 +105,7 @@ jobs:
             sleep 20
             adb shell input keyevent KEYCODE_HOME
             sleep 10
-            uidcpu() { adb shell "cat /proc/uid_cputime/show_uid_stat" | grep "u0a$UIDN:" | tr -d '\r'; }
+            uidcpu() { adb shell "cat /proc/uid_cputime/show_uid_stat" | grep "^$UID:" | tr -d '\r'; }
             A=$(uidcpu); T0=$(date +%s)
             echo "uid_cpu_start=[$A]"
             sleep 300
