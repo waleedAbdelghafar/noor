@@ -113,8 +113,8 @@ pub fn plan(settings: &Settings, lat: f64, lon: f64) -> String {
         let interval = settings.salawat_interval.clamp(5, 60) as i64;
         let now_ms = now.timestamp_millis();
         let mut t = next_aligned(&now, interval);
-        let end = now_ms + 24 * 60 * 60 * 1000;
-        while t <= end && out.len() < 400 {
+        let end = now_ms + 7 * 24 * 60 * 60 * 1000;
+        while t <= end && out.len() < 450 {
             if !quiet(settings, &tz, t) {
                 out.push(format!(
                     "{{\"at\":{},\"voice\":\"adhan_salawat\",\"label\":\"الصلاة على النبي صلى الله عليه وسلم\",\"kind\":\"salawat\",\"silent\":{}}}",
@@ -474,6 +474,73 @@ mod android {
         env.get_string(&id.into()).map(|x| x.into()).unwrap_or_default()
     }
 }
+
+#[cfg(target_os = "android")]
+pub fn ensure_notifications() -> bool {
+    let Some((mut env, activity)) = android::activity_env() else { return true };
+    let Some(class) = android::app_class(&mut env, &activity, "com.waleed.noor.Permissions") else {
+        return true;
+    };
+    match env.call_static_method(
+        class,
+        "ensureNotifications",
+        "(Landroid/app/Activity;)Z",
+        &[jni::objects::JValue::Object(&activity)],
+    ) {
+        Ok(v) => v.z().unwrap_or(true),
+        Err(_) => true,
+    }
+}
+
+#[cfg(target_os = "android")]
+pub fn notif_granted() -> bool {
+    let Some((mut env, activity)) = android::activity_env() else { return true };
+    let Some(class) = android::app_class(&mut env, &activity, "com.waleed.noor.Permissions") else {
+        return true;
+    };
+    match env.call_static_method(
+        class,
+        "notifGranted",
+        "(Landroid/content/Context;)Z",
+        &[jni::objects::JValue::Object(&activity)],
+    ) {
+        Ok(v) => v.z().unwrap_or(true),
+        Err(_) => true,
+    }
+}
+
+#[cfg(target_os = "android")]
+pub fn ensure_alarms_ok() {
+    let Some((mut env, activity)) = android::activity_env() else { return };
+    let Some(class) = android::app_class(&mut env, &activity, "com.waleed.noor.Permissions") else {
+        return;
+    };
+    let _ = env.call_static_method(
+        class,
+        "ensureExactAlarms",
+        "(Landroid/app/Activity;)Z",
+        &[jni::objects::JValue::Object(&activity)],
+    );
+    let _ = env.exception_clear();
+    let _ = env.call_static_method(
+        class,
+        "askBattery",
+        "(Landroid/app/Activity;)Z",
+        &[jni::objects::JValue::Object(&activity)],
+    );
+    let _ = env.exception_clear();
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn ensure_notifications() -> bool {
+    true
+}
+#[cfg(not(target_os = "android"))]
+pub fn notif_granted() -> bool {
+    true
+}
+#[cfg(not(target_os = "android"))]
+pub fn ensure_alarms_ok() {}
 
 #[cfg(target_os = "android")]
 pub use android::device_tz;

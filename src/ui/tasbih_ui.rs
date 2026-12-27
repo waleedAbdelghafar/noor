@@ -199,6 +199,9 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                 {
                     let mut c = core.borrow_mut();
                     c.settings.salawat_on = !c.settings.salawat_on;
+                    if c.settings.salawat_on {
+                        adhan::ensure_alarms_ok();
+                    }
                     c.settings.save(&c.dir);
                 }
                 push_tasbih(&ui, &core);

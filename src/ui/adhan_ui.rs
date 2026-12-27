@@ -69,6 +69,7 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                 }
                 push_adhan(&ui, &core);
                 refresh_home(&ui, &core);
+                adhan::ensure_alarms_ok();
             }
         });
     }

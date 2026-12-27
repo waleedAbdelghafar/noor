@@ -1,11 +1,20 @@
 package com.waleed.noor;
 
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
-/** Fired by the alarm: start the adhan service, then keep the remaining alarms scheduled. */
+/**
+ * Fired by the alarm: start the adhan service, then keep the remaining alarms scheduled.
+ *
+ * If Android refuses to start the foreground service from the background, we still post the
+ * reminder notification, so a salawat reminder is never lost silently.
+ */
 public class AdhanReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context ctx, Intent intent) {
@@ -16,11 +25,55 @@ public class AdhanReceiver extends BroadcastReceiver {
             svc.putExtra("kind", intent.getStringExtra("kind"));
             svc.putExtra("silent", intent.getBooleanExtra("silent", false));
         }
+        boolean started = false;
         try {
             if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(svc);
             else ctx.startService(svc);
-        } catch (Exception ignored) {
+            started = true;
+        } catch (Throwable ignored) {
+            started = false;
+        }
+        if (!started) {
+            postFallback(ctx, intent);
         }
         AdhanScheduler.rescheduleFromPrefs(ctx);
+    }
+
+    /** إشعار بديل لو النظام منع تشغيل الخدمة من الخلفية. */
+    private static void postFallback(Context ctx, Intent intent) {
+        try {
+            NotificationManager nm =
+                    (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            String kind = intent != null ? intent.getStringExtra("kind") : null;
+            boolean salawat = "salawat".equals(kind);
+            String channel = salawat ? AdhanService.CHANNEL_SALAWAT : AdhanService.CHANNEL_ID;
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel ch = new NotificationChannel(channel,
+                        salawat ? "الصلاة على النبي ﷺ" : "الأذان",
+                        NotificationManager.IMPORTANCE_HIGH);
+                ch.setSound(null, null);
+                nm.createNotificationChannel(ch);
+            }
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                    ? new Notification.Builder(ctx, channel)
+                    : new Notification.Builder(ctx);
+            String label = intent != null ? intent.getStringExtra("label") : null;
+            b.setContentTitle(salawat
+                            ? "اللهم صل وسلم وبارك على نبينا محمد ﷺ"
+                            : (label != null && !label.isEmpty() ? "الأذان — " + label : "الأذان"))
+                    .setContentText("نور")
+                    .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                    .setAutoCancel(true)
+                    .setCategory(salawat ? Notification.CATEGORY_REMINDER : Notification.CATEGORY_ALARM);
+            Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
+            if (launch != null) {
+                launch.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                b.setContentIntent(PendingIntent.getActivity(ctx, 0, launch,
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+            }
+            nm.notify(salawat ? 3 : 4, b.build());
+        } catch (Throwable ignored) {
+        }
     }
 }

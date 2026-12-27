@@ -272,6 +272,13 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
     // فحص التحديث (أندرويد فقط) — مرة كل ٦ ساعات وفي الخلفية
     crate::ui::update_ui::launch_check(ui, &core);
 
+    #[cfg(target_os = "android")]
+    {
+        Timer::single_shot(std::time::Duration::from_secs(2), move || {
+            let _ = adhan::ensure_notifications();
+        });
+    }
+
     // كل شاشة بتوصل أزرارها لوحدها (الشاشات في src/ui/*.rs)
     crate::ui::home::wire(ui, &core);
     crate::ui::quran::wire(ui, &core);
