@@ -147,6 +147,10 @@ jobs:
             adb shell am start -W -n com.waleed.noor/android.app.NativeActivity | tee start.txt
             sleep 18
             adb exec-out screencap -p > shots/01-home.png
+            # uid بدري قبل أي adb root، عشان قياس الـCPU بعد كده
+            adb shell ps -A | grep com.waleed.noor > shots/51-ps.txt || true
+            APPUID_EARLY=$(adb shell ps -A | awk '/com.waleed.noor/{print $2; exit}' | tr -d '\r')
+            echo "APPUID_EARLY=[$APPUID_EARLY]" > shots/50-uid-cpu.txt
             # home quick cards are a 2x2 grid: [0] top-right, [1] top-left, [2] bottom-right, [3] bottom-left
             adb shell input tap 280 1684; sleep 5; adb exec-out screencap -p > shots/01b-adhkar-evening.png
             adb shell input tap 1000 294; sleep 3
@@ -241,9 +245,9 @@ jobs:
             adb shell "cat /data/data/com.waleed.noor/files/settings.json" > /tmp/noor-settings.json || true
             jq '.salawat_on = true | .salawat_interval = 15 | .last_run_code = 0' /tmp/noor-settings.json > /tmp/noor-settings2.json || true
             adb push /tmp/noor-settings2.json /data/local/tmp/settings.json
-            APPUID=$(adb shell ps -A -o UID,NAME | awk '/com.waleed.noor/{print $1; exit}' | tr -d '\r')
+            APPUID=$(grep -o '[0-9]*' shots/50-uid-cpu.txt | head -1)
+            [ -n "$APPUID" ] || APPUID=$(adb shell ps -A | awk '/com.waleed.noor/{print $2; exit}' | tr -d '\r')
             [ -n "$APPUID" ] || APPUID=$(adb shell pm list packages -U | grep com.waleed.noor | sed 's/.*uid://' | tr -d '\r')
-            [ -n "$APPUID" ] || APPUID=$(adb shell dumpsys package com.waleed.noor | grep -m1 -o 'userId=[0-9]*' | cut -d= -f2 | tr -d '\r')
             echo "appuid=$APPUID"
             adb shell "cp /data/local/tmp/settings.json /data/data/com.waleed.noor/files/settings.json"
             adb shell "chown $APPUID:$APPUID /data/data/com.waleed.noor/files/settings.json"
@@ -262,7 +266,8 @@ jobs:
             A=$(adb shell "cat /proc/uid_cputime/show_uid_stat" | grep "^$UID:" | tr -d '\r')
             sleep 180
             B=$(adb shell "cat /proc/uid_cputime/show_uid_stat" | grep "^$UID:" | tr -d '\r')
-            echo "UIDCPU_START=[$A]" > shots/50-uid-cpu.txt
+            echo "APPUID=[$APPUID] UIDN=[u0a$UIDN]" >> shots/50-uid-cpu.txt
+            echo "UIDCPU_START=[$A]" >> shots/50-uid-cpu.txt
             echo "UIDCPU_END=[$B]" >> shots/50-uid-cpu.txt
             adb shell "cat /proc/uid_cputime/show_uid_stat" | head -2 >> shots/50-uid-cpu.txt || true
             # ---- قياس استجابة التابات: قبل وبعد شاشة القبلة ----
