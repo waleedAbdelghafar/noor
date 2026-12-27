@@ -5,6 +5,7 @@
 
 pub mod adhan;
 pub mod app;
+pub mod ui;
 pub mod places;
 pub mod data;
 pub mod hijri;
