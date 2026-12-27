@@ -758,7 +758,12 @@ export component App inherits Window {
                                 horizontal-alignment: right;
                             }
                         }
-                        TouchArea { clicked => { root.open-voices(i); } }
+                        // اسم الشيخ بس هو اللي بيفتح اختيار المؤذن، مش الزرار
+                        TouchArea {
+                            x: 56px;
+                            width: parent.width - 56px;
+                            clicked => { root.open-voices(i); }
+                        }
                     }
                 }
                 if root.voice-level == 1: ListView {
