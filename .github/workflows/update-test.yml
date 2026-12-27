@@ -94,10 +94,13 @@ jobs:
             adb shell input tap 700 890 || true
             sleep 4
             adb exec-out screencap -p > shots/31-update-skipped.png
+            adb logcat -d > shots/logcat.txt || true
 
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
         with:
           name: update-test-shots
-          path: shots/*.png
+          path: |
+            shots/*.png
+            shots/logcat.txt
           if-no-files-found: error
