@@ -102,12 +102,25 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
             let weak2 = ui.as_weak();
             let keep = ct.clone();
             let mut waited = 0u32;
+            let mut ticks = 0u32;
+            // التطبيق في الواجهة؟ بنسأل مرة في الثانية، مش 8 مرات
+            let fg = Rc::new(std::cell::Cell::new(true));
             ct.start(TimerMode::Repeated, Duration::from_millis(120), move || {
                 let Some(ui) = weak2.upgrade() else { return };
-                // الشاشة اتقفلت؟ نقفل الحساس والمؤقت على طول
                 if !ui.get_qibla_open() {
                     adhan::compass_stop();
                     keep.stop();
+                    return;
+                }
+                ticks = ticks.wrapping_add(1);
+                if ticks % 8 == 1 {
+                    fg.set(crate::adhan::app_foreground());
+                }
+                // في الخلفية: الحساس مقفول ومفيش نبض ولا قراية ولا رسم
+                if !fg.get() {
+                    if ticks % 8 == 1 {
+                        adhan::compass_stop();
+                    }
                     return;
                 }
                 adhan::compass_beat();

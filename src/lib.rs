@@ -31,6 +31,8 @@ pub fn android_main(android_app: slint::android::AndroidApp) {
         ANDROID_DATA_DIR.with(|d| *d.borrow_mut() = Some(dir));
     }
     adhan::remember(android_app.vm_as_ptr(), android_app.activity_as_ptr());
+    // نعرف التطبيق في الواجهة ولا في الخلفية (البطارية)
+    adhan::lifecycle_register();
     slint::android::init(android_app).expect("Slint Android init failed");
     app::run().expect("Noor failed to start");
 }

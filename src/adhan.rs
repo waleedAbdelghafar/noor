@@ -371,6 +371,36 @@ mod android {
         out
     }
 
+    /// بيسجّل مراقب دورة حياة التطبيق (واجهة/خلفية) — بيتنادى مرة عند بدء التشغيل.
+    pub fn lifecycle_register() {
+        let Some((mut env, activity)) = activity_env() else { return };
+        let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.Lifecycle") else {
+            return;
+        };
+        let _ = env.call_static_method(
+            class,
+            "register",
+            "(Landroid/app/Activity;)V",
+            &[jni::objects::JValue::Object(&activity)],
+        );
+        let _ = env.exception_clear();
+    }
+
+    /// التطبيق ظاهر قدام المستخدم؟
+    pub fn app_foreground() -> bool {
+        let Some((mut env, activity)) = activity_env() else { return true };
+        let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.Lifecycle") else {
+            return true;
+        };
+        let out = env
+            .call_static_method(class, "foreground", "()Z", &[])
+            .ok()
+            .and_then(|v| v.z().ok())
+            .unwrap_or(true);
+        let _ = env.exception_clear();
+        out
+    }
+
     pub fn compass_start() {
         let Some((mut env, activity)) = activity_env() else { return };
         let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.CompassSensor") else {
@@ -632,6 +662,14 @@ pub fn compass_stop() {}
 
 #[cfg(not(target_os = "android"))]
 pub fn compass_beat() {}
+
+#[cfg(not(target_os = "android"))]
+pub fn lifecycle_register() {}
+
+#[cfg(not(target_os = "android"))]
+pub fn app_foreground() -> bool {
+    true
+}
 
 #[cfg(not(any(target_os = "android", target_arch = "wasm32")))]
 pub fn compass_azimuth() -> f32 {

@@ -293,18 +293,91 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
     core
 }
 
+thread_local! {
+    static BOUNDARY_TIMER: RefCell<Option<Timer>> = const { RefCell::new(None) };
+    static MINUTE_TIMER: RefCell<Option<Timer>> = const { RefCell::new(None) };
+}
+
+/// كام مللي ثانية على ميعاد الصلاة الجاي (أو نص الليل، أيهم أقرب).
+///
+/// قبل كده كانت الواجهة بتتحسب كل ٢٠ ثانية على طول: ٤٣٢٠ مرة في اليوم،
+/// كل مرة بتفتح ثريد وبيحسب فيها جدول أذان ٧ أيام (٣٥ ميعاد). ده اللي كان
+/// بياكل البطارية والتطبيق مش في إيده.
+fn ms_to_next_boundary(core: &Rc<RefCell<Core>>) -> u64 {
+    let c = core.borrow();
+    let place = c.places.find(&c.settings.gov, &c.settings.city);
+    let (lat, lon) = match c.settings.gps() {
+        Some(coords) => coords,
+        None => match place {
+            Some(p) => (p.lat, p.lon),
+            None => (30.0444, 31.2357),
+        },
+    };
+    let tz: chrono_tz::Tz = c.settings.tz();
+    let now = chrono::Utc::now().with_timezone(&tz);
+    let offset = now.offset().fix().local_minus_utc() as f64 / 3600.0;
+    let times = prayer::compute(
+        now.year(),
+        now.month(),
+        now.day(),
+        lat,
+        lon,
+        offset,
+        prayer::method(&c.settings.method),
+        c.settings.asr_hanafi,
+    );
+    let now_h = now.hour() as f64 + now.minute() as f64 / 60.0 + now.second() as f64 / 3600.0;
+    let mut best = 24.0 - now_h; // نص الليل: التاريخ والهجري بيتغيّروا
+    for &h in times.all().iter() {
+        let d = h - now_h;
+        if d > 0.0 && d < best {
+            best = d;
+        }
+    }
+    ((best * 3_600_000.0) as u64 + 1_000).clamp(30_000, 24 * 3_600_000)
+}
+
+/// ضربة واحدة على ميعاد الصلاة الجاي، وبعدها بتتسلّح تاني لوحدها.
+fn arm_next_boundary(weak: slint::Weak<App>, core: Rc<RefCell<Core>>) {
+    let ms = ms_to_next_boundary(&core);
+    let timer = Timer::default();
+    timer.start(TimerMode::SingleShot, Duration::from_millis(ms), move || {
+        if let Some(ui) = weak.upgrade() {
+            refresh_home(&ui, &core);
+            arm_next_boundary(ui.as_weak(), core.clone());
+        }
+    });
+    BOUNDARY_TIMER.with(|t| *t.borrow_mut() = Some(timer));
+}
+
+/// العدّاد («باقي كام على الصلاة») بيتحدّث مرة في الدقيقة — وبس والتطبيق قدامه.
+/// وهو في الخلفية مفيش أي حساب ولا رسم خالص.
+fn start_minute_tick(weak: slint::Weak<App>, core: Rc<RefCell<Core>>) {
+    let last = Rc::new(std::cell::Cell::new(-1i64));
+    let timer = Timer::default();
+    timer.start(TimerMode::Repeated, Duration::from_secs(60), move || {
+        let Some(ui) = weak.upgrade() else { return };
+        if !adhan::app_foreground() {
+            return;
+        }
+        let minute = chrono::Utc::now().timestamp() / 60;
+        if last.get() == minute {
+            return;
+        }
+        last.set(minute);
+        refresh_home(&ui, &core);
+    });
+    MINUTE_TIMER.with(|t| *t.borrow_mut() = Some(timer));
+}
+
 pub fn run() -> Result<(), slint::PlatformError> {
     let ui = App::new()?;
     let core = setup(&ui);
 
-    // تحديث العدّاد كل ٢٠ ثانية
-    let weak = ui.as_weak();
-    let timer = Timer::default();
-    timer.start(TimerMode::Repeated, Duration::from_secs(20), move || {
-        if let Some(ui) = weak.upgrade() {
-            refresh_home(&ui, &core);
-        }
-    });
+    // مفيش بولينج: الشاشة بتتحدّث عند ميعاد الصلاة، وعند نص الليل، ومرة في
+    // الدقيقة وهي مفتوحة (العدّاد بس)، وعند أي تغيير في الإعدادات أو المدينة.
+    arm_next_boundary(ui.as_weak(), core.clone());
+    start_minute_tick(ui.as_weak(), core.clone());
 
     ui.run()
 }
