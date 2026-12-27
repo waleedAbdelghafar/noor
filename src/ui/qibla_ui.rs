@@ -33,9 +33,13 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
             let Some(ui) = weak.upgrade() else { return };
             let (lat, lon) = {
                 let c = core.borrow();
-                match c.places.find(&c.settings.gov, &c.settings.city) {
-                    Some(p) => (p.lat, p.lon),
-                    None => (30.0444, 31.2357),
+                // نفس مصدر إحداثيات المواقيت: الـGPS لو موجود، وإلا المدينة المختارة
+                match c.settings.gps() {
+                    Some(coords) => coords,
+                    None => match c.places.find(&c.settings.gov, &c.settings.city) {
+                        Some(p) => (p.lat, p.lon),
+                        None => (30.0444, 31.2357),
+                    },
                 }
             };
             let bearing = crate::qibla::bearing(lat, lon);

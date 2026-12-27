@@ -86,6 +86,18 @@ pub fn filter_places(ui: &App, core: &Rc<RefCell<Core>>, text: &str) {
     }
 }
 
+/// يوحّد المدينة المختارة في كل الشاشات اللي بتعرضها: الإعدادات والرئيسية والقبلة.
+/// كل تغيير للمدينة (يدوي أو من الـGPS) لازم يعدّي من هنا.
+pub fn sync_city(ui: &App, core: &Rc<RefCell<Core>>) {
+    let label = {
+        let c = core.borrow();
+        format!("{} — {}", c.settings.city, c.settings.gov)
+    };
+    ui.set_city_label(SharedString::from(label.clone()));
+    ui.set_qibla_place(SharedString::from(label));
+    refresh_home(ui, core);
+}
+
 /// توصيل أزرار الشاشة بالكود.
 pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
     {
@@ -177,16 +189,12 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                             c.settings.gps_lat = None;
                             c.settings.gps_lon = None;
                             c.settings.tz = crate::places::TZ.to_string();
+                            c.settings.city_manual = true;
                             c.settings.save(&c.dir);
+                            c.last_plan.clear();
                         }
-                        let label = format!(
-                            "{} — {}",
-                            core.borrow().settings.city,
-                            core.borrow().settings.gov
-                        );
-                        ui.set_city_label(SharedString::from(label));
                         ui.set_city_picker(false);
-                        refresh_home(&ui, &core);
+                        sync_city(&ui, &core);
                     }
                 }
             }
@@ -298,7 +306,7 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                                     format!("مدينتك: {city} — {gov}")
                                 };
                                 ui2.set_locate_msg(SharedString::from(msg));
-                                refresh_home(&ui2, &core2);
+                                sync_city(&ui2, &core2);
                             }
                             adhan::loc_clear();
                             done = true;
