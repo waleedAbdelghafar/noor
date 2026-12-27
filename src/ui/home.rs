@@ -19,6 +19,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 pub fn refresh_home(ui: &App, core: &Rc<RefCell<Core>>) {
+    // Instant مش موجود على wasm (بيعمل panic)، فالقياس على الأندرويد بس
+    #[cfg(not(target_arch = "wasm32"))]
     let t_refresh = std::time::Instant::now();
     let mut c = core.borrow_mut();
     let place = c.places.find(&c.settings.gov, &c.settings.city);
@@ -100,9 +102,12 @@ pub fn refresh_home(ui: &App, core: &Rc<RefCell<Core>>) {
 
     // جدول الأذان: بيتبني ويتبعت لأندرويد في ثريد منفصل، مش على ثريد الواجهة
     adhan::sync_plan_async(c.settings.clone(), lat, lon);
-    let ms = t_refresh.elapsed().as_micros() as f64 / 1000.0;
-    if ms > 4.0 {
-        adhan::log_tag(&format!("refresh_home {:.1}ms", ms));
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let ms = t_refresh.elapsed().as_micros() as f64 / 1000.0;
+        if ms > 4.0 {
+            adhan::log_tag(&format!("refresh_home {:.1}ms", ms));
+        }
     }
 }
 
@@ -246,19 +251,23 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                 }
                 ui.set_voice_playing(-1);
                 ui.set_salawat_playing(false);
+                #[cfg(not(target_arch = "wasm32"))]
                 let t0 = std::time::Instant::now();
                 ui.set_tab(i);
-                let handler_us = t0.elapsed().as_micros();
-                // نقيس كمان امتى حلقة الأحداث رجعت تشتغل بعد التغيير (مؤشر على زمن الفريم)
-                let weak2 = ui.as_weak();
-                slint::Timer::single_shot(std::time::Duration::from_millis(0), move || {
-                    let ms = t0.elapsed().as_micros() as f64 / 1000.0;
-                    adhan::log_tag(&format!(
-                        "tab {} handler {}us to-next-turn {:.1}ms",
-                        i, handler_us, ms
-                    ));
-                    let _ = &weak2;
-                });
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    let handler_us = t0.elapsed().as_micros();
+                    // ونقيس كمان امتى حلقة الأحداث رجعت تشتغل (مؤشر على زمن الفريم)
+                    let weak2 = ui.as_weak();
+                    slint::Timer::single_shot(std::time::Duration::from_millis(0), move || {
+                        let ms = t0.elapsed().as_micros() as f64 / 1000.0;
+                        adhan::log_tag(&format!(
+                            "tab {} handler {}us to-next-turn {:.1}ms",
+                            i, handler_us, ms
+                        ));
+                        let _ = &weak2;
+                    });
+                }
             }
         });
     }
