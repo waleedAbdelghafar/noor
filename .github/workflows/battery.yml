@@ -90,29 +90,30 @@ jobs:
             adb shell am force-stop com.waleed.noor
             adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
             sleep 20
-            # leave the app the way he leaves it: not on screen, screen off
+            # the way he leaves it: the app is not on screen any more
             adb shell input keyevent KEYCODE_HOME
-            sleep 3
-            adb shell input keyevent KEYCODE_SLEEP || true
-            sleep 5
-            PID=$(adb shell pidof com.waleed.noor | tr -d '\r')
-            echo "pid=[$PID]"
-            cpu() { adb shell "cat /proc/$PID/stat 2>/dev/null" | awk '{print $14+$15}'; }
-            A=$(cpu); T0=$(date +%s)
-            echo "cpu_start=$A"
-            sleep 240
-            B=$(cpu); T1=$(date +%s)
-            echo "cpu_end=$B"
-            echo "ELAPSED=$((T1-T0))s TICKS=$((B-A)) (1 tick = 10 ms, so this is ms of CPU)"
-            echo "--- still alive? ---"
+            sleep 10
+            UID=$(adb shell dumpsys package com.waleed.noor | grep -m1 -o 'userId=[0-9]*' | cut -d= -f2 | tr -d '\r')
+            echo "uid=$UID"
+            # per-UID CPU from the kernel: works even if the process gets killed
+            uidcpu() { adb shell "cat /proc/uid_cputime/show_uid_stat" | grep " u0a$UID:" | tr -d '\r'; }
+            A=$(uidcpu); T0=$(date +%s)
+            echo "uid_cpu_start=$A"
+            sleep 300
+            B=$(uidcpu); T1=$(date +%s)
+            echo "uid_cpu_end=$B"
+            echo "ELAPSED=$((T1-T0))s  BEFORE=[$A]  AFTER=[$B]"
+            echo "--- process alive? ---"
             adb shell pidof com.waleed.noor
-            echo "--- batterystats ---"
-            adb shell dumpsys batterystats --charged com.waleed.noor 2>/dev/null | head -70
-            echo "--- alarms owned by the app ---"
-            adb shell dumpsys alarm 2>/dev/null | grep -i -B2 -A4 "com.waleed.noor" | head -60
+            echo "--- uid cpu detail ---"
+            adb shell "cat /proc/uid_cputime/show_uid_stat" | grep " u0a$UID:" || true
+            echo "--- batterystats (uid cpu) ---"
+            adb shell dumpsys batterystats --charged | grep -A30 "Uid u0a$UID" | head -40
+            echo "--- wakeup / alarm counts ---"
+            adb shell dumpsys alarm | grep -i -B2 -A6 "com.waleed.noor" | head -60
             echo "--- sensors ---"
-            adb shell dumpsys sensorservice 2>/dev/null | grep -i -A3 "waleed" | head -20
+            adb shell dumpsys sensorservice | grep -i -A3 "waleed" | head -20
             echo "--- wake locks ---"
-            adb shell dumpsys power 2>/dev/null | grep -i -A2 "wake lock" | head -30
-            echo "--- proc wakeup count ---"
-            adb shell "cat /proc/$PID/stat" | awk '{print "utime=" $14, "stime=" $15, "threads=" $20}'
+            adb shell dumpsys power | grep -i -A2 "wake lock" | head -20
+            echo "--- salawat schedule log ---"
+            adb logcat -d -s NoorSalawat | tail -20
