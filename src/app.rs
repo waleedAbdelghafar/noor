@@ -296,7 +296,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
 thread_local! {
     static BOUNDARY_TIMER: RefCell<Option<Timer>> = const { RefCell::new(None) };
     static MINUTE_TIMER: RefCell<Option<Timer>> = const { RefCell::new(None) };
-    static LOCATE_TIMER: RefCell<Option<Timer>> = const { RefCell::new(None) };
+    static LOCATE_TIMER: RefCell<Option<Rc<Timer>>> = const { RefCell::new(None) };
 }
 
 /// على الفتح: لو المدينة مش مختارة بإيده، بناخد قراية موقع واحدة (٣٠ ثانية كحد أقصى)
