@@ -165,22 +165,22 @@ jobs:
             adb shell am force-stop com.waleed.noor; sleep 1
             adb shell monkey -p com.waleed.noor -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 6
             adb shell input tap 324 2230; sleep 4
-            adb shell input tap 285 660; sleep 5; adb exec-out screencap -p > shots/21-names.png
+            adb shell input tap 285 735; sleep 5; adb exec-out screencap -p > shots/21-names.png
 
             adb shell am force-stop com.waleed.noor; sleep 1
             adb shell monkey -p com.waleed.noor -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 6
             adb shell input tap 324 2230; sleep 4
-            adb shell input tap 796 660; sleep 5; adb exec-out screencap -p > shots/22-mood.png
+            adb shell input tap 795 735; sleep 5; adb exec-out screencap -p > shots/22-mood.png
 
             adb shell am force-stop com.waleed.noor; sleep 1
             adb shell monkey -p com.waleed.noor -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 6
             adb shell input tap 324 2230; sleep 4
-            adb shell input tap 285 830; sleep 5; adb exec-out screencap -p > shots/23-own.png
+            adb shell input tap 285 1035; sleep 5; adb exec-out screencap -p > shots/23-own.png
 
             adb shell am force-stop com.waleed.noor; sleep 1
             adb shell monkey -p com.waleed.noor -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 6
             adb shell input tap 324 2230; sleep 4
-            adb shell input tap 796 830; sleep 5; adb exec-out screencap -p > shots/24-nawawi.png
+            adb shell input tap 795 1035; sleep 5; adb exec-out screencap -p > shots/24-nawawi.png
 
             adb shell am force-stop com.waleed.noor; sleep 1
             adb shell monkey -p com.waleed.noor -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 6
