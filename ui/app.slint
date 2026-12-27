@@ -190,6 +190,7 @@ export component App inherits Window {
     in-out property <[int]> salawat-intervals: [];
     in-out property <[string]> salawat-labels: [];
     in-out property <bool> salawat-sound: true;
+    in-out property <string> salawat-summary;
     in-out property <bool> salawat-playing: false;
     in-out property <string> quiet-from-text: "٠٠:٠٠";
     in-out property <string> quiet-to-text: "٠٥:٠٠";
@@ -382,6 +383,7 @@ export component App inherits Window {
                 toggle-salawat() => { root.salawat-toggle(); }
                 pick-salawat(i) => { root.salawat-pick(i); }
                 salawat-sound: root.salawat-sound;
+                salawat-summary: root.salawat-summary;
                 salawat-playing: root.salawat-playing;
                 quiet-from-text: root.quiet-from-text;
                 quiet-to-text: root.quiet-to-text;

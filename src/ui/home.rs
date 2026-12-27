@@ -194,6 +194,24 @@ pub fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
     ui.set_tasbih_vibrate(s.tasbih_vibrate);
     ui.set_tasbih_remind(s.tasbih_remind);
     ui.set_salawat_on(s.salawat_on);
+    // نص واضح بالفاصل المحفوظ، عشان الشاشة تقول الحقيقة زي ما هي
+    ui.set_salawat_summary(SharedString::from(format!(
+        "التذكير كل {} — اللي بعده على {}",
+        match s.salawat_interval {
+            5 => "٥ دقائق".to_string(),
+            15 => "ربع ساعة".to_string(),
+            30 => "نص ساعة".to_string(),
+            60 => "ساعة".to_string(),
+            other => format!("{} دقيقة", ar(other.to_string())),
+        },
+        match s.salawat_interval {
+            5 => "مضاعفات الخمس دقائق".to_string(),
+            15 => "أرباع الساعة".to_string(),
+            30 => "نص كل ساعة".to_string(),
+            60 => "رأس كل ساعة".to_string(),
+            _ => "مضاعفات الفاصل".to_string(),
+        }
+    )));
     ui.set_salawat_interval(s.salawat_interval as i32);
     ui.set_salawat_intervals(ModelRc::from(Rc::new(VecModel::from(vec![
         5i32, 15, 30, 60,
