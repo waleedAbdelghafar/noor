@@ -4,7 +4,7 @@ import { T } from "../globals.slint";
 import { LineEdit, ListView } from "std-widgets.slint";
 
 // ---------------------------------------------------------------- القرآن
-component QuranView inherits Rectangle {
+export component QuranView inherits Rectangle {
     in property <[SurahRow]> surahs;
     in-out property <string> q-search;
     callback open-surah(int);

@@ -5,7 +5,7 @@ import { FeatCard } from "../components/shared.slint";
 import { LineEdit, ListView } from "std-widgets.slint";
 
 // ---------------------------------------------------------------- الأذكار
-component AdhkarView inherits Rectangle {
+export component AdhkarView inherits Rectangle {
     in property <[CatPair]> pairs;
     in property <[FeatRow]> feats;
     in property <string> fav-count;
