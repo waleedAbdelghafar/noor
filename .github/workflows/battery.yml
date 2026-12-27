@@ -25,6 +25,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ matrix.sha }}
+          fetch-depth: 0
 
       - name: Install Rust Android target
         run: rustup target add x86_64-linux-android
