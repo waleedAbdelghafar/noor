@@ -782,6 +782,7 @@ export component App inherits Window {
                                     horizontal-alignment: center;
                                     vertical-alignment: center;
                                 }
+                                TouchArea { clicked => { root.preview-voice(i); } }
                             }
                             Text {
                                 text: i == root.voice-selected ? v + "  ✓" : v;
@@ -793,18 +794,11 @@ export component App inherits Window {
                                 horizontal-alignment: right;
                             }
                         }
+                        // اختيار الصوت: النص بس، مش زرار «تجربة» اللي على الشمال
                         TouchArea {
+                            x: 76px;
+                            width: parent.width - 76px;
                             clicked => { root.pick-voice(i); }
-                        }
-                        Rectangle {
-                            x: 4px;
-                            y: 0px;
-                            width: 76px;
-                            height: parent.height;
-                            background: transparent;
-                            TouchArea {
-                                clicked => { root.preview-voice(i); }
-                            }
                         }
                     }
                 }
