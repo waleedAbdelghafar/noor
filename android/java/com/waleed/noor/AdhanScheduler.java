@@ -60,6 +60,16 @@ public final class AdhanScheduler {
     }
 
 
+    /**
+     * بيمسح الجدول المحفوظ. بيتنادى عند الترقية: نسخة قديمة كانت بتحفظ التذكير
+     * جوه نفس الجدول، وكل ضربة كانت بتعيد تسليحه من الملف ده.
+     */
+    public static void clearStoredPlan(Context ctx) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putString(KEY_PLAN, "[]").apply();
+        android.util.Log.i("NoorSalawat", "stored plan cleared");
+    }
+
     public static void rescheduleFromPrefs(Context ctx) {
         String json = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .getString(KEY_PLAN, "[]");

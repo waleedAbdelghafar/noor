@@ -19,7 +19,17 @@ public class AdhanReceiver extends BroadcastReceiver {
     public static final String ACTION_SALAWAT = "com.waleed.noor.SALAWAT";
     @Override
     public void onReceive(Context ctx, Intent intent) {
-        if (intent != null && ACTION_SALAWAT.equals(intent.getAction())) {
+        // نسخة قديمة (5d95f81) كانت بتحط التذكير جوه جدول الأذان نفسه: منبّه بلا action
+        // وبـrequest code = الدقيقة/٦٠. دي منبّهات مابنقدرش نلغيها بالهوية الحالية،
+        // وأي واحدة فيها بتفضل ترن. بنتجاهلها هنا عشان تموت في صمت.
+        String kind = intent != null ? intent.getStringExtra("kind") : null;
+        boolean salawatIntent = "salawat".equals(kind);
+        boolean currentIdentity = intent != null && ACTION_SALAWAT.equals(intent.getAction());
+        if (salawatIntent && !currentIdentity) {
+            android.util.Log.i("NoorSalawat", "legacy salawat alarm ignored");
+            return;
+        }
+        if (currentIdentity) {
             // التذكير بيتكرر بنفسه: نجدول اللي بعده على طول، وبعدها نشوف وقت الهدوء
             boolean quiet = SalawatScheduler.quiet(ctx);
             SalawatScheduler.scheduleExactlyOne(ctx);
