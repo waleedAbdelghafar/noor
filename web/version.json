@@ -1,8 +1,8 @@
 {
-  "version_code": 41,
-  "version_name": "0.5.11",
-  "apk_url": "https://github.com/waleedabdelghafar/noor/releases/download/v0.5.11/noor-0.5.11-arm64.apk",
+  "version_code": 42,
+  "version_name": "0.5.12",
+  "apk_url": "https://github.com/waleedabdelghafar/noor/releases/download/v0.5.12/noor-0.5.12-arm64.apk",
   "size": 15971864,
-  "sha256": "31ba7eff004c89bd8e37098d807d4ae93adc90abee35c6f051f788483defd5b0",
-  "notes": "سبب التذكير اللي كان بييجي كل ٥ دقايق اتصلح: منبّهات قديمة من أول نسخة كانت متخزّنة جوه جدول الأذان. والكارت بقى مكتوب فيه الفاصل بالفم الصريح."
+  "sha256": "4d15282f2f720206199588ee211918f06d57017c92e3d5f701d9bce38d62e93f",
+  "notes": "سطر الفاصل بقى في صف لوحده، والتذكير القديم اللي كان كل ٥ دقايق بيتم تجاهله."
 }
