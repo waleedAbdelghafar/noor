@@ -20,7 +20,7 @@ jobs:
           - label: before-0.5.7
             sha: be23574
           - label: after-fix
-            sha: 7a05b2c
+            sha: 2f3234d
     steps:
       - uses: actions/checkout@v4
         with:
