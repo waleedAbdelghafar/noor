@@ -11,6 +11,7 @@ import android.util.Log;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.FileWriter;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -55,10 +56,22 @@ public final class Updater {
         return 0;
     }
 
+    /** أثر التشخيص: بيكتب في ملف جوه التطبيق عشان نتأكد إن الفحص اشتغل فعلاً. */
+    private static void trace(Context ctx, String line) {
+        try {
+            File f = new File(ctx.getFilesDir(), "update-check.txt");
+            FileWriter w = new FileWriter(f, true);
+            w.write(line + "\n");
+            w.close();
+        } catch (Throwable ignored) {
+        }
+    }
+
     /** Runs on a background thread; returns "" or "tag|url". */
     public static String check(Context ctx, String current) {
         HttpURLConnection c = null;
         try {
+            trace(ctx, "start current=" + current);
             Log.i("NoorUpdate", "check current=" + current);
             URL u = new URL(API);
             c = (HttpURLConnection) u.openConnection();
@@ -67,6 +80,7 @@ public final class Updater {
             c.setRequestProperty("Accept", "application/vnd.github+json");
             c.setRequestProperty("User-Agent", "noor-app");
             int code = c.getResponseCode();
+            trace(ctx, "http " + code);
             Log.i("NoorUpdate", "http " + code);
             if (code != 200) return "";
             StringBuilder sb = new StringBuilder();
@@ -78,6 +92,7 @@ public final class Updater {
             String body = sb.toString();
 
             String tag = field(body, "\"tag_name\"");
+            trace(ctx, "tag=" + tag);
             Log.i("NoorUpdate", "tag=" + tag);
             if (tag.isEmpty()) return "";
             if (cmp(ver(tag), ver(current)) <= 0) return "";
@@ -102,9 +117,11 @@ public final class Updater {
 
             SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             if (sp.getString(KEY_SKIP, "").equals(tag)) return "";
+            trace(ctx, "newer " + tag + " " + apk);
             Log.i("NoorUpdate", "newer: " + tag + " " + apk);
             return tag + "|" + apk;
         } catch (Throwable t) {
+            trace(ctx, "failed " + t);
             Log.w("NoorUpdate", "failed", t);
             return "";
         } finally {
