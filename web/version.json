@@ -1,8 +1,8 @@
 {
-  "version_code": 42,
-  "version_name": "0.5.12",
-  "apk_url": "https://github.com/waleedabdelghafar/noor/releases/download/v0.5.12/noor-0.5.12-arm64.apk",
+  "version_code": 43,
+  "version_name": "0.5.13",
+  "apk_url": "https://github.com/waleedabdelghafar/noor/releases/download/v0.5.13/noor-0.5.13-arm64.apk",
   "size": 15971864,
-  "sha256": "4d15282f2f720206199588ee211918f06d57017c92e3d5f701d9bce38d62e93f",
-  "notes": "سطر الفاصل بقى في صف لوحده، والتذكير القديم اللي كان كل ٥ دقايق بيتم تجاهله."
+  "sha256": "e2d9056bd8c2c537b5e77d05ff233d22e8b468b0bfa422645ca4781a913b113b",
+  "notes": "سطر الفاصل بقى قصير ومش بيتقص، والمنبهات القديمة بتتجاهل."
 }
