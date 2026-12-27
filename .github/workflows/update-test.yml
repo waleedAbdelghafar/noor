@@ -96,8 +96,15 @@ jobs:
             adb shell input tap 195 1182 || true
             sleep 8
             adb exec-out screencap -p > shots/31-update-install-a.png
-            sleep 20
-            adb exec-out screencap -p > shots/32-update-install-b.png
+            # اسمح بالتثبيت من نور وبعدها ارجع
+            adb shell input tap 972 1041 || true
+            sleep 3
+            adb shell input keyevent 4 || true
+            sleep 4
+            adb exec-out screencap -p > shots/32-after-allow.png
+            adb shell input tap 195 1182 || true
+            sleep 30
+            adb exec-out screencap -p > shots/33-update-install-b.png
             adb shell dumpsys activity activities | grep -iE "mResumedActivity|topResumedActivity" > shots/foreground.txt || true
             adb shell "ls -l /sdcard/Download/ /data/data/com.waleed.noor/files/ 2>&1" > shots/files.txt || true
             adb logcat -d -s NoorUpdate:* AndroidRuntime:E > shots/logcat.txt || true
