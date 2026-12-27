@@ -32,6 +32,7 @@ public class AdhanService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_STOP.equals(intent.getAction())) {
+            stopForeground(true);
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -125,10 +126,15 @@ public class AdhanService extends Service {
         PendingIntent stopPi = PendingIntent.getService(this, 99, stop,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         b.addAction(new Notification.Action.Builder(null, "إيقاف", stopPi).build());
+        // سحب الإشعار كمان بيوقف الصوت
+        b.setDeleteIntent(stopPi);
         return b.build();
     }
 
     private void play(String voice) {
+        // صوت واحد بس في المرة: لو فيه صوت شغال من تجربة قبل كده بنقفله الأول،
+        // وإلا كان بيفضل شغال للأبد من غير أي طريقة لإيقافه.
+        stopPlayer();
         try {
             int id = getResources().getIdentifier(voice, "raw", getPackageName());
             if (id == 0) id = getResources().getIdentifier("adhan_1", "raw", getPackageName());
@@ -150,14 +156,19 @@ public class AdhanService extends Service {
         }
     }
 
+    /** يوقف المشغّل الحالي ويسيبه فاضي. */
+    private void stopPlayer() {
+        if (player == null) return;
+        try { player.stop(); } catch (Exception ignored) {}
+        try { player.release(); } catch (Exception ignored) {}
+        player = null;
+    }
+
     @Override
     public void onDestroy() {
         ADHAN_PLAYING = false;
-        if (player != null) {
-            try { player.stop(); } catch (Exception ignored) {}
-            player.release();
-            player = null;
-        }
+        stopPlayer();
+        stopForeground(true);
         if (lock != null && lock.isHeld()) lock.release();
         super.onDestroy();
     }

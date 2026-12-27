@@ -22,6 +22,20 @@ extern "C" {
     fn js_compass_heading() -> f64;
     #[wasm_bindgen(js_namespace = window, js_name = noor_compass_accuracy)]
     fn js_compass_accuracy() -> i32;
+    #[wasm_bindgen(js_namespace = window, js_name = noor_adhan_preview)]
+    fn js_adhan_preview(voice: &str);
+    #[wasm_bindgen(js_namespace = window, js_name = noor_adhan_stop)]
+    fn js_adhan_stop();
+}
+
+/// يشغّل صوت أذان في المتصفح (عنصر صوت واحد بس في المرة).
+pub fn adhan_preview(voice: &str) {
+    js_adhan_preview(voice);
+}
+
+/// يوقف صوت الأذان الشغال في المتصفح.
+pub fn adhan_stop() {
+    js_adhan_stop();
 }
 
 /// يطلب إذن الموقع من المتصفح. المتصفح نفسه بيسأل المستخدم.

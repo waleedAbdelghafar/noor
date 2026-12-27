@@ -29,6 +29,7 @@ export component TasbihView inherits Rectangle {
     in property <[int]> salawat-intervals;
     in property <[string]> salawat-labels;
     in property <bool> salawat-sound;
+    in property <bool> salawat-playing;
     in property <string> quiet-from-text;
     in property <string> quiet-to-text;
 
@@ -385,12 +386,12 @@ export component TasbihView inherits Rectangle {
                                 width: 56px;
                                 height: 28px;
                                 border-radius: 14px;
-                                background: T.green-soft;
+                                background: root.salawat-playing ? #B3261E : T.green-soft;
                                 Text {
-                                    text: "تجربة";
+                                    text: root.salawat-playing ? "إيقاف" : "تجربة";
                                     font-family: T.ui;
                                     font-size: 11px;
-                                    color: T.green;
+                                    color: root.salawat-playing ? #FFFFFF : T.green;
                                     horizontal-alignment: center;
                                     vertical-alignment: center;
                                 }

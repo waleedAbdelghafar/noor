@@ -235,6 +235,11 @@ mod android {
         call("preview", "(Landroid/content/Context;Ljava/lang/String;)V", voice);
     }
 
+    /// يوقف أي صوت شغال دلوقتي (تجربة أو أذان حقيقي).
+    pub fn stop() {
+        call("stop", "(Landroid/content/Context;Ljava/lang/String;)V", "");
+    }
+
     /// Buzz the phone for `ms` milliseconds (tasbih feedback).
     pub fn vibrate(ms: i64) {
         let Some((mut env, activity)) = activity_env() else { return };
@@ -434,13 +439,25 @@ mod android {
 #[cfg(target_os = "android")]
 pub use android::device_tz;
 #[cfg(target_os = "android")]
-pub use android::{compass_accuracy, compass_azimuth, compass_has, compass_start, compass_stop, loc_clear, loc_fix, loc_has_permission, loc_request, loc_start, preview, remember, sync, vibrate};
+pub use android::{compass_accuracy, compass_azimuth, compass_has, compass_start, compass_stop, loc_clear, loc_fix, loc_has_permission, loc_request, loc_start, preview, remember, stop, sync, vibrate};
 
 #[cfg(not(target_os = "android"))]
 pub fn sync(_json: &str) {}
 
 #[cfg(not(target_os = "android"))]
-pub fn preview(_voice: &str) {}
+pub fn preview(voice: &str) {
+    #[cfg(target_arch = "wasm32")]
+    crate::web::adhan_preview(voice);
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = voice;
+}
+
+/// يوقف الصوت الشغال (تجربة) — على الويب بيوقف عنصر الصوت، وعلى الديسكتوب مفيش صوت.
+#[cfg(not(target_os = "android"))]
+pub fn stop() {
+    #[cfg(target_arch = "wasm32")]
+    crate::web::adhan_stop();
+}
 
 #[cfg(not(target_os = "android"))]
 pub fn vibrate(_ms: i64) {}

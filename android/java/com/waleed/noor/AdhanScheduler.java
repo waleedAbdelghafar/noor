@@ -73,4 +73,13 @@ public final class AdhanScheduler {
         if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(svc);
         else ctx.startService(svc);
     }
+
+    /** Stop whatever is playing right now (a preview or a real adhan). */
+    public static void stop(Context ctx) {
+        Intent svc = new Intent(ctx, AdhanService.class).setAction(AdhanService.ACTION_STOP);
+        try {
+            ctx.startService(svc);
+        } catch (Exception ignored) {
+        }
+    }
 }

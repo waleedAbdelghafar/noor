@@ -23,6 +23,14 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
+/// يوقف أي صوت تجربة شغال ويرجّع الحالة لأصلها.
+fn stop_preview(ui: &App) {
+    if ui.get_voice_playing() >= 0 {
+        adhan::stop();
+        ui.set_voice_playing(-1);
+    }
+}
+
 /// توصيل أزرار الشاشة بالكود.
 pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
     {
@@ -30,6 +38,7 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
         let weak = ui.as_weak();
         ui.on_open_adhan(move || {
             if let Some(ui) = weak.upgrade() {
+                stop_preview(&ui);
                 push_adhan(&ui, &core);
                 ui.set_voice_level(0);
                 ui.set_adhan_open(true);
@@ -40,6 +49,7 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
         let weak = ui.as_weak();
         ui.on_close_adhan(move || {
             if let Some(ui) = weak.upgrade() {
+                stop_preview(&ui);
                 ui.set_adhan_open(false);
             }
         });
@@ -67,6 +77,7 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
         let weak = ui.as_weak();
         ui.on_open_voices(move |i| {
             if let Some(ui) = weak.upgrade() {
+                stop_preview(&ui);
                 let idx = i.max(0) as usize;
                 {
                     let mut c = core.borrow_mut();
@@ -90,10 +101,27 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
     {
         let weak = ui.as_weak();
         ui.on_preview_voice(move |i| {
-            if weak.upgrade().is_some() {
-                if let Some((id, _)) = adhan::VOICES.get(i.max(0) as usize) {
-                    adhan::preview(id);
+            if let Some(ui) = weak.upgrade() {
+                let idx = i.max(0) as usize;
+                if ui.get_voice_playing() == idx as i32 {
+                    // نفس الصوت تاني = إيقاف
+                    adhan::stop();
+                    ui.set_voice_playing(-1);
+                } else if let Some((id, _)) = adhan::VOICES.get(idx) {
+                    let id = id.to_string();
+                    adhan::stop();
+                    adhan::preview(&id);
+                    ui.set_voice_playing(idx as i32);
                 }
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_stop_voice(move || {
+            if let Some(ui) = weak.upgrade() {
+                adhan::stop();
+                ui.set_voice_playing(-1);
             }
         });
     }
@@ -102,6 +130,7 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
         let weak = ui.as_weak();
         ui.on_voice_back(move || {
             if let Some(ui) = weak.upgrade() {
+                stop_preview(&ui);
                 ui.set_voice_level(0);
             }
         });
@@ -111,7 +140,7 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
         let weak = ui.as_weak();
         ui.on_pick_voice(move |i| {
             if let Some(ui) = weak.upgrade() {
-                let voice = {
+                let _voice = {
                     let mut c = core.borrow_mut();
                     let idx = i.max(0) as usize;
                     let picked = adhan::VOICES
@@ -125,7 +154,7 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                     c.settings.save(&c.dir);
                     picked
                 };
-                adhan::preview(&voice);
+                stop_preview(&ui);
                 push_adhan(&ui, &core);
                 refresh_home(&ui, &core);
                 ui.set_voice_level(0);

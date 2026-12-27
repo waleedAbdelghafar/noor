@@ -239,6 +239,12 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
         let weak = ui.as_weak();
         ui.on_go_tab(move |i| {
             if let Some(ui) = weak.upgrade() {
+                // أي صوت تجربة بيتوقف أول ما نغيّر الشاشة
+                if ui.get_voice_playing() >= 0 || ui.get_salawat_playing() {
+                    adhan::stop();
+                }
+                ui.set_voice_playing(-1);
+                ui.set_salawat_playing(false);
                 ui.set_tab(i);
             }
         });

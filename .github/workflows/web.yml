@@ -45,6 +45,8 @@ jobs:
       - name: Add the page
         run: |
           cp web/index.html pkg/index.html
+          mkdir -p pkg/adhan
+          cp android/res/raw/*.mp3 pkg/adhan/
           touch pkg/.nojekyll
           ls -la pkg
 

@@ -143,6 +143,8 @@ export component App inherits Window {
     in-out property <[string]> voice-list: [];
     in-out property <string> voice-title: "";
     in-out property <int> voice-selected: 0;
+    /// الصوت اللي بيتجرب دلوقتي (-1 = مفيش صوت شغال)
+    in-out property <int> voice-playing: -1;
     in-out property <string> tasbih-dhikr-label: "سبحان الله";
     in-out property <int> tasbih-count: 0;
     in-out property <int> tasbih-target: 33;
@@ -167,6 +169,7 @@ export component App inherits Window {
     in-out property <[int]> salawat-intervals: [];
     in-out property <[string]> salawat-labels: [];
     in-out property <bool> salawat-sound: true;
+    in-out property <bool> salawat-playing: false;
     in-out property <string> quiet-from-text: "٠٠:٠٠";
     in-out property <string> quiet-to-text: "٠٥:٠٠";
     in-out property <string> locate-hint: "تلقائي";
@@ -199,6 +202,7 @@ export component App inherits Window {
     callback open-voices(int);
     callback pick-voice(int);
     callback preview-voice(int);
+    callback stop-voice();
     callback voice-back();
     callback mark-ayah(int);
     callback load-earlier();
@@ -307,6 +311,7 @@ export component App inherits Window {
                 toggle-salawat() => { root.salawat-toggle(); }
                 pick-salawat(i) => { root.salawat-pick(i); }
                 salawat-sound: root.salawat-sound;
+                salawat-playing: root.salawat-playing;
                 quiet-from-text: root.quiet-from-text;
                 quiet-to-text: root.quiet-to-text;
                 toggle-salawat-sound() => { root.salawat-sound-toggle(); }
@@ -764,12 +769,19 @@ export component App inherits Window {
                             padding-left: 4px;
                             padding-right: 4px;
                             spacing: 10px;
-                            Text {
-                                text: "تجربة";
-                                font-family: T.ui;
-                                font-size: 13px;
-                                color: T.green;
-                                vertical-alignment: center;
+                            Rectangle {
+                                width: 62px;
+                                height: 28px;
+                                border-radius: 14px;
+                                background: i == root.voice-playing ? #B3261E : T.green-soft;
+                                Text {
+                                    text: i == root.voice-playing ? "إيقاف" : "تجربة";
+                                    font-family: T.ui;
+                                    font-size: 12px;
+                                    color: i == root.voice-playing ? #FFFFFF : T.green;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
                             }
                             Text {
                                 text: i == root.voice-selected ? v + "  ✓" : v;
@@ -795,6 +807,21 @@ export component App inherits Window {
                             }
                         }
                     }
+                }
+                if root.voice-level == 1 && root.voice-playing >= 0: Rectangle {
+                    height: 46px;
+                    border-radius: 14px;
+                    background: #B3261E;
+                    Text {
+                        text: "إيقاف الصوت";
+                        font-family: T.ui;
+                        font-size: 14px;
+                        font-weight: 700;
+                        color: #FFFFFF;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    TouchArea { clicked => { root.stop-voice(); } }
                 }
             }
         }

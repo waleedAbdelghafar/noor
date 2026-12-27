@@ -279,8 +279,15 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
     {
         let weak = ui.as_weak();
         ui.on_salawat_preview(move || {
-            if weak.upgrade().is_some() {
-                adhan::preview("adhan_salawat");
+            if let Some(ui) = weak.upgrade() {
+                if ui.get_salawat_playing() {
+                    adhan::stop();
+                    ui.set_salawat_playing(false);
+                } else {
+                    adhan::stop();
+                    adhan::preview("adhan_salawat");
+                    ui.set_salawat_playing(true);
+                }
             }
         });
     }

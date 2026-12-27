@@ -22,10 +22,10 @@
   <body>
     <div id="app"><canvas id="canvas"></canvas><div id="boot">بنجهّز نور…</div></div>
     <div id="note">
-      <b>دي نسخة الويب للمعاينة.</b> الشاشات كلها شغالة: القرآن، الأذكار، السبحة، المواقيت، اختيار المدينة.
-      اللي مش شغال هنا لأن المتصفح مابيسمحش: <b>الأذان</b> والإشعارات، مؤقت الصلاة على النبي، والاهتزاز.
+      <b>دي نسخة الويب للمعاينة.</b> الشاشات كلها شغالة: القرآن، الأذكار، السبحة، المواقيت، اختيار المدينة، وتجربة أصوات الأذان.
+      اللي مش شغال هنا لأن المتصفح مابيسمحش: <b>الأذان في وقته</b> (الإشعارات)، مؤقت الصلاة على النبي، والاهتزاز.
       تحديد المدينة بالـGPS بيشتغل لو المتصفح سمح.
-      <span style="color:#0E5A46">· نسخة ٢٧ ديسمبر ٩:٢٠ص</span>
+      <span style="color:#0E5A46">· نسخة ٢٧ ديسمبر ٢:٢٣م</span>
     </div>
     <script>
       // مقاس الشاشة: التطبيق ٤٠٠×٨٦٠، وبنظبطه على قد نافذة المتصفح
@@ -120,6 +120,29 @@
         window.__compass.on = false;
         window.__compass.heading = -1;
       };
+      // تجربة صوت الأذان: عنصر صوت واحد بس في المرة، وبنقدر نوقفه في أي لحظة
+      window.__adhan = null;
+      window.noor_adhan_preview = function (voice) {
+        window.noor_adhan_stop();
+        try {
+          const a = new Audio("adhan/" + voice + ".mp3");
+          a.preload = "auto";
+          a.addEventListener("ended", function () {
+            if (window.__adhan === a) { window.__adhan = null; }
+          });
+          a.play().catch(function () {});
+          window.__adhan = a;
+        } catch (e) {
+          window.__adhan = null;
+        }
+      };
+      window.noor_adhan_stop = function () {
+        const a = window.__adhan;
+        window.__adhan = null;
+        if (a) {
+          try { a.pause(); a.currentTime = 0; } catch (e) {}
+        }
+      };
       window.__errs = [];
       const _oe = console.error;
       console.error = function () {
@@ -134,10 +157,10 @@
       });
     </script>
     <script type="module">
-      import init from "./noor.js?v=11";
+      import init from "./noor.js?v=12";
       // Slint ياخد canvas بالـ id ولازم يبقى موجود في الصفحة قبل التشغيل.
       // بنحمّل الـ wasm بعنوان فيه رقم النسخة عشان المتصفح ما يستخدمش نسخة قديمة من الكاش
-      init("./noor_bg.wasm?v=11").then(() => {
+      init("./noor_bg.wasm?v=12").then(() => {
         const boot = document.getElementById("boot");
         if (boot) boot.remove();
         fitApp();
