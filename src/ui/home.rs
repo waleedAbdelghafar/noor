@@ -260,7 +260,7 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
         let core = core.clone();
         ui.on_skip_update(move || {
             if let Some(ui) = weak.upgrade() {
-                let code = core.borrow().upd_code;
+                let code = ui.get_update_code();
                 adhan::update_skip(code);
                 ui.set_update_on(false);
             }

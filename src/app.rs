@@ -282,7 +282,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
     crate::ui::adhan_ui::wire(ui, &core);
     crate::ui::tasbih_ui::wire(ui, &core);
     crate::ui::settings_ui::wire(ui, &core);
-    crate::ui::update_ui::wire(ui, &core);
+    crate::ui::update_ui::wire(ui);
     core
 }
 

@@ -7,8 +7,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
-/// بياخد JSON النسخة الجديدة (من version.json) ويحفظه ويظهر الشاشة.
-pub fn apply_found(ui: &App, core: &Rc<RefCell<Core>>, json: &str) {
+/// بياخد JSON النسخة الجديدة (من version.json) ويظهره في الشاشة.
+/// بيتنادى على ثريد الواجهة، فمفيش حاجة تتحرك بين الثريدات غير النص.
+pub fn apply_found(ui: &App, json: &str) {
     let Ok(v) = serde_json::from_str::<serde_json::Value>(json) else {
         return;
     };
@@ -20,20 +21,16 @@ pub fn apply_found(ui: &App, core: &Rc<RefCell<Core>>, json: &str) {
     if code <= VERSION_CODE || url.is_empty() {
         return;
     }
-    {
-        let mut c = core.borrow_mut();
-        c.upd_code = code;
-        c.upd_name = name.clone();
-        c.upd_url = url;
-        c.upd_sha = sha;
-        c.upd_size = size;
-    }
+    ui.set_update_code(code);
+    ui.set_update_url(SharedString::from(url));
+    ui.set_update_sha(SharedString::from(sha));
+    ui.set_update_bytes(SharedString::from(size.to_string()));
     ui.set_update_tag(SharedString::from(name.clone()));
     ui.set_update_text(SharedString::from(format!("في نسخة جديدة {}", name)));
     ui.set_update_on(true);
     ui.set_update_state(SharedString::from("available"));
     ui.set_update_msg(SharedString::from(format!(
-        "في نسخة جديدة {} — {:.1} ميجا. التنزيل في الخلفية والتثبيت بيتم من شاشة أندرويد.",
+        "في نسخة جديدة {} — {:.1} ميجا. التنزيل في الخلفية، والتثبيت بيتم من شاشة أندرويد.",
         name,
         size as f64 / 1048576.0
     )));
@@ -45,7 +42,7 @@ pub fn open(ui: &App) {
     if !adhan::update_supported() {
         ui.set_update_state(SharedString::from("unsupported"));
         ui.set_update_msg(SharedString::from(
-            "التحديث الذاتي شغال على نسخة أندرويد بس. على الويب انت على آخر نسخة على طول.",
+            "التحديث الذاتي شغال على نسخة أندرويد بس.",
         ));
     } else if state != "available" && state != "ready" && state != "downloading" {
         ui.set_update_state(SharedString::from("idle"));
@@ -76,13 +73,12 @@ pub fn launch_check(ui: &App, core: &Rc<RefCell<Core>>) {
             }
             let Some(ui) = weak.upgrade() else { return };
             let weak2 = ui.as_weak();
-            let core2 = core.clone();
             std::thread::spawn(move || {
                 let found = adhan::update_check(VERSION_CODE);
                 if found.is_empty() {
                     return;
                 }
-                let _ = weak2.upgrade_in_event_loop(move |ui| apply_found(&ui, &core2, &found));
+                let _ = weak2.upgrade_in_event_loop(move |ui| apply_found(&ui, &found));
             });
         });
     }
@@ -92,7 +88,7 @@ pub fn launch_check(ui: &App, core: &Rc<RefCell<Core>>) {
     }
 }
 
-pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
+pub fn wire(ui: &App) {
     {
         let weak = ui.as_weak();
         ui.on_open_update(move || {
@@ -112,13 +108,11 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
     {
         // فحص يدوي من الإعدادات
         let weak = ui.as_weak();
-        let core = core.clone();
         ui.on_update_check(move || {
             let Some(ui) = weak.upgrade() else { return };
             ui.set_update_state(SharedString::from("checking"));
             ui.set_update_msg(SharedString::from("بندوّر على نسخة جديدة…"));
             let weak2 = ui.as_weak();
-            let core2 = core.clone();
             std::thread::spawn(move || {
                 let found = adhan::update_check(VERSION_CODE);
                 let _ = weak2.upgrade_in_event_loop(move |ui| {
@@ -130,7 +124,7 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                         )));
                         ui.set_update_on(false);
                     } else {
-                        apply_found(&ui, &core2, &found);
+                        apply_found(&ui, &found);
                     }
                 });
             });
@@ -139,13 +133,11 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
     {
         // تنزيل بنسبة ظاهرة
         let weak = ui.as_weak();
-        let core = core.clone();
         ui.on_update_download(move || {
             let Some(ui) = weak.upgrade() else { return };
-            let (url, sha, size) = {
-                let c = core.borrow();
-                (c.upd_url.clone(), c.upd_sha.clone(), c.upd_size)
-            };
+            let url = ui.get_update_url().to_string();
+            let sha = ui.get_update_sha().to_string();
+            let size: i64 = ui.get_update_bytes().to_string().parse().unwrap_or(0);
             if url.is_empty() {
                 return;
             }
@@ -169,13 +161,10 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                     let pct = v.get("pct").and_then(|x| x.as_i64()).unwrap_or(0).clamp(0, 100);
                     let msg = v.get("msg").and_then(|x| x.as_str()).unwrap_or("").to_string();
                     let done = state == "ready" || state == "error";
-                    let weak3 = weak2.clone();
+                    let pct_text = format!("{}٪", tasbih::ar(pct.to_string()));
                     let _ = weak2.upgrade_in_event_loop(move |ui| {
                         ui.set_update_progress(pct as f32 / 100.0);
-                        ui.set_update_pct(SharedString::from(format!(
-                            "{}٪",
-                            tasbih::ar(pct.to_string())
-                        )));
+                        ui.set_update_pct(SharedString::from(pct_text));
                         if state == "ready" {
                             ui.set_update_state(SharedString::from("ready"));
                             ui.set_update_msg(SharedString::from(
@@ -189,12 +178,24 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                             )));
                         }
                     });
-                    let _ = weak3;
                     if done {
                         break;
                     }
                 }
             });
+        });
+    }
+    {
+        // الزرار الواحد: تنزيل لو فيه نسخة جديدة، وإلا فحص
+        let weak = ui.as_weak();
+        ui.on_update_primary(move || {
+            if let Some(ui) = weak.upgrade() {
+                if ui.get_update_state().as_str() == "available" {
+                    ui.invoke_update_download();
+                } else {
+                    ui.invoke_update_check();
+                }
+            }
         });
     }
     {
@@ -227,19 +228,6 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                     }
                 });
             });
-        });
-    }
-    {
-        // الزرار الواحد: تنزيل لو فيه نسخة جديدة، وإلا فحص
-        let weak = ui.as_weak();
-        ui.on_update_primary(move || {
-            if let Some(ui) = weak.upgrade() {
-                if ui.get_update_state().as_str() == "available" {
-                    ui.invoke_update_download();
-                } else {
-                    ui.invoke_update_check();
-                }
-            }
         });
     }
     {
