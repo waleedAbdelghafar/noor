@@ -241,6 +241,7 @@ jobs:
             adb shell input tap 324 2230; sleep 2
             adb shell input tap 108 2230; sleep 2
             adb shell dumpsys gfxinfo com.waleed.noor > shots/30-gfx-before-qibla.txt
+            adb logcat -d -s NoorPerf | tail -40 > shots/35-tab-timings-before.txt || true
             adb logcat -d -v time | grep -iE "Choreographer|Skipped [0-9]+ frames" | tail -40 > shots/31-logcat-before-qibla.txt || true
             adb shell am force-stop com.waleed.noor; sleep 1
             adb shell monkey -p com.waleed.noor -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 6
@@ -253,8 +254,13 @@ jobs:
             adb shell input tap 324 2230; sleep 2
             adb shell input tap 108 2230; sleep 2
             adb shell dumpsys gfxinfo com.waleed.noor > shots/33-gfx-after-qibla.txt
+            adb logcat -d -s NoorPerf | tail -40 > shots/36-tab-timings-after.txt || true
             adb logcat -d -v time | grep -iE "Choreographer|Skipped [0-9]+ frames" | tail -40 > shots/34-logcat-after-qibla.txt || true
             # ---- الأذان: المنبهات المجدولة وقنوات الإشعار ----
+            adb shell input tap 108 2230; sleep 3
+            adb shell input tap 540 748; sleep 3
+            adb shell input tap 90 700; sleep 3
+            adb exec-out screencap -p > shots/43-adhan-on.png
             adb shell dumpsys alarm | grep -i -B1 -A3 "com.waleed.noor" | head -100 > shots/40-alarms.txt || true
             adb shell dumpsys notification --noredact | grep -i -E "channel|adhan|salawat" | head -40 > shots/41-channels.txt || true
             adb shell cmd notification get_notification_channels com.waleed.noor > shots/42-notif-channels.txt 2>&1 || true

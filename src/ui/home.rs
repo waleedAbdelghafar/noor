@@ -241,7 +241,19 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                 }
                 ui.set_voice_playing(-1);
                 ui.set_salawat_playing(false);
+                let t0 = std::time::Instant::now();
                 ui.set_tab(i);
+                let handler_us = t0.elapsed().as_micros();
+                // نقيس كمان امتى حلقة الأحداث رجعت تشتغل بعد التغيير (مؤشر على زمن الفريم)
+                let weak2 = ui.as_weak();
+                slint::Timer::single_shot(std::time::Duration::from_millis(0), move || {
+                    let ms = t0.elapsed().as_micros() as f64 / 1000.0;
+                    adhan::log_tag(&format!(
+                        "tab {} handler {}us to-next-turn {:.1}ms",
+                        i, handler_us, ms
+                    ));
+                    let _ = &weak2;
+                });
             }
         });
     }

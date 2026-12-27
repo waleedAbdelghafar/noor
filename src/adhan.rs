@@ -484,6 +484,31 @@ mod android {
     }
 }
 
+/// سطر في logcat — بنستخدمه لقياس زمن استجابة التابات على الجهاز.
+#[cfg(target_os = "android")]
+pub fn log_tag(msg: &str) {
+    let Some((mut env, activity)) = android::activity_env() else { return };
+    let Some(class) = android::app_class(&mut env, &activity, "android.util.Log") else {
+        return;
+    };
+    let (Ok(tag), Ok(text)) = (env.new_string("NoorPerf"), env.new_string(msg)) else {
+        return;
+    };
+    let _ = env.call_static_method(
+        class,
+        "i",
+        "(Ljava/lang/String;Ljava/lang/String;)I",
+        &[
+            jni::objects::JValue::Object(&tag.into()),
+            jni::objects::JValue::Object(&text.into()),
+        ],
+    );
+    let _ = env.exception_clear();
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn log_tag(_msg: &str) {}
+
 #[cfg(target_os = "android")]
 pub fn ensure_notifications() -> bool {
     let Some((mut env, activity)) = android::activity_env() else { return true };
