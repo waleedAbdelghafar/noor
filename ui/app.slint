@@ -49,6 +49,7 @@ export component App inherits Window {
     callback open-update();
     callback close-update();
     callback update-check();
+    callback update-primary();
     callback update-download();
     callback update-install();
     callback update-permission();
@@ -1126,12 +1127,7 @@ export component App inherits Window {
                         horizontal-alignment: center;
                         vertical-alignment: center;
                     }
-                    TouchArea {
-                        clicked => {
-                            if root.update-state == "available" { root.update-download(); }
-                            else { root.update-check(); }
-                        }
-                    }
+                    TouchArea { clicked => { root.update-primary(); } }
                 }
                 if root.update-state == "ready": Rectangle {
                     height: 48px;

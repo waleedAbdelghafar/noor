@@ -230,6 +230,19 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
         });
     }
     {
+        // الزرار الواحد: تنزيل لو فيه نسخة جديدة، وإلا فحص
+        let weak = ui.as_weak();
+        ui.on_update_primary(move || {
+            if let Some(ui) = weak.upgrade() {
+                if ui.get_update_state().as_str() == "available" {
+                    ui.invoke_update_download();
+                } else {
+                    ui.invoke_update_check();
+                }
+            }
+        });
+    }
+    {
         let weak = ui.as_weak();
         ui.on_update_permission(move || {
             if let Some(ui) = weak.upgrade() {
