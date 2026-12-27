@@ -23,7 +23,9 @@ public final class Permissions {
     public static boolean notifGranted(Context ctx) {
         try {
             if (Build.VERSION.SDK_INT < 33) {
-                return android.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled();
+                android.app.NotificationManager nm = (android.app.NotificationManager)
+                        ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                return nm == null || nm.areNotificationsEnabled();
             }
             return ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS")
                     == android.content.pm.PackageManager.PERMISSION_GRANTED;
