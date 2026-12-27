@@ -94,7 +94,8 @@ jobs:
             sleep 4
             adb exec-out screencap -p > shots/31-update-skipped.png
             adb logcat -d -s NoorUpdate:* AndroidRuntime:E > shots/logcat.txt || true
-            adb shell run-as com.waleed.noor cat files/update-check.txt > shots/update-check.txt 2>/dev/null || echo "no trace file" > shots/update-check.txt
+            adb shell cat /sdcard/Android/data/com.waleed.noor/files/update-check.txt > shots/update-check.txt 2>/dev/null || echo "no trace file" > shots/update-check.txt
+            adb logcat -d | grep -i "noorupdate\|com.waleed.noor" | tail -40 > shots/logcat-app.txt || true
 
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
@@ -104,4 +105,5 @@ jobs:
             shots/*.png
             shots/logcat.txt
             shots/update-check.txt
+            shots/logcat-app.txt
           if-no-files-found: error

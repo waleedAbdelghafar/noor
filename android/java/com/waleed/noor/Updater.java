@@ -59,7 +59,9 @@ public final class Updater {
     /** أثر التشخيص: بيكتب في ملف جوه التطبيق عشان نتأكد إن الفحص اشتغل فعلاً. */
     private static void trace(Context ctx, String line) {
         try {
-            File f = new File(ctx.getFilesDir(), "update-check.txt");
+            File dir = ctx.getExternalFilesDir(null);
+            if (dir == null) dir = ctx.getFilesDir();
+            File f = new File(dir, "update-check.txt");
             FileWriter w = new FileWriter(f, true);
             w.write(line + "\n");
             w.close();
