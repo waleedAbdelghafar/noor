@@ -1,8 +1,8 @@
 {
-  "version_code": 37,
-  "version_name": "0.5.7",
-  "apk_url": "https://github.com/waleedAbdelghafar/noor/releases/download/v0.5.7/noor-0.5.7-arm64.apk",
-  "size": 15963672,
-  "sha256": "605faabd2879d47ef9c8398f51d2befa043f5ed0aa9c025535e64209e22e1707",
-  "notes": "تحديث التطبيق بقى من جوه التطبيق، تذكير الصلاة على النبي بقى منبه متكرر بالدقيقة، وطابور التابات بقى أخف"
+  "version_code": 38,
+  "version_name": "0.5.8",
+  "apk_url": "https://github.com/waleedAbdelghafar/noor/releases/download/v0.5.8/noor-0.5.8-arm64.apk",
+  "size": 15967768,
+  "sha256": "65d94b4ab82a8160a7a2941205a2803a3b3fc33229d835d236346886f3fa00df",
+  "notes": "البطارية: اتشال مؤقت الـ٢٠ ثانية والتطبيق مابيعملش حاجة في الخلفية. تذكير الصلاة على النبي مابقاش ينوّر الشاشة، ومفتاح واحد بدل اتنين، وعطل الفاصل اتصلح."
 }
