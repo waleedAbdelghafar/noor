@@ -355,13 +355,14 @@ export component TasbihView inherits Rectangle {
                                 active: root.salawat-interval == v;
                                 clicked => { root.pick-salawat(i); }
                             }
+                        }
                         Text {
                             text: root.salawat-summary;
                             font-family: T.ui;
                             font-size: 12px;
                             color: T.dim;
                             horizontal-alignment: right;
-                        }
+                            wrap: word-wrap;
                         }
                         HorizontalLayout {
                             alignment: space-between;
