@@ -87,33 +87,54 @@ jobs:
             adb shell settings put global hide_error_dialogs 1 || true
             adb install -r out/noor-x86_64.apk
             adb shell pm grant com.waleed.noor android.permission.POST_NOTIFICATIONS || true
-            adb shell am force-stop com.waleed.noor
-            adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
+            PKG=com.waleed.noor
+            echo "--- uid discovery ---"
+            adb shell cmd package list packages -U | grep "$PKG" || true
+            UID=$(adb shell cmd package list packages -U | grep "$PKG" | sed 's/.*uid://' | tr -d '\r')
+            if [ -z "$UID" ]; then
+              UID=$(adb shell dumpsys package "$PKG" | grep -m1 -o 'userId=[0-9]*' | cut -d= -f2 | tr -d '\r')
+            fi
+            echo "uid=[$UID]"
+            echo "--- raw uid cpu sample ---"
+            adb shell "cat /proc/uid_cputime/show_uid_stat" | head -3 || true
+            adb shell am force-stop "$PKG"
+            adb shell am start -W -n "$PKG/android.app.NativeActivity"
             sleep 20
-            # the way he leaves it: the app is not on screen any more
             adb shell input keyevent KEYCODE_HOME
             sleep 10
-            UID=$(adb shell dumpsys package com.waleed.noor | grep -m1 -o 'userId=[0-9]*' | cut -d= -f2 | tr -d '\r')
-            echo "uid=$UID"
-            # per-UID CPU from the kernel: works even if the process gets killed
             uidcpu() { adb shell "cat /proc/uid_cputime/show_uid_stat" | grep " u0a$UID:" | tr -d '\r'; }
             A=$(uidcpu); T0=$(date +%s)
-            echo "uid_cpu_start=$A"
+            echo "uid_cpu_start=[$A]"
             sleep 300
             B=$(uidcpu); T1=$(date +%s)
-            echo "uid_cpu_end=$B"
-            echo "ELAPSED=$((T1-T0))s  BEFORE=[$A]  AFTER=[$B]"
+            echo "uid_cpu_end=[$B]"
+            echo "ELAPSED=$((T1-T0))s BEFORE=[$A] AFTER=[$B]"
             echo "--- process alive? ---"
-            adb shell pidof com.waleed.noor
-            echo "--- uid cpu detail ---"
-            adb shell "cat /proc/uid_cputime/show_uid_stat" | grep " u0a$UID:" || true
-            echo "--- batterystats (uid cpu) ---"
-            adb shell dumpsys batterystats --charged | grep -A30 "Uid u0a$UID" | head -40
-            echo "--- wakeup / alarm counts ---"
-            adb shell dumpsys alarm | grep -i -B2 -A6 "com.waleed.noor" | head -60
+            adb shell pidof "$PKG" || true
+            echo "--- batterystats: the app uid ---"
+            adb shell dumpsys batterystats --charged | grep -B2 -A25 "Uid u0a$UID" | head -45 || true
+            echo "--- app in batterystats by package ---"
+            adb shell dumpsys batterystats --charged | grep -A18 "com.waleed.noor" | head -40 || true
+            echo "--- alarms ---"
+            adb shell dumpsys alarm | grep -B3 -A8 "$PKG" | head -60 || true
             echo "--- sensors ---"
-            adb shell dumpsys sensorservice | grep -i -A3 "waleed" | head -20
+            adb shell dumpsys sensorservice | grep -i -A3 "waleed" | head -20 || true
             echo "--- wake locks ---"
-            adb shell dumpsys power | grep -i -A2 "wake lock" | head -20
-            echo "--- salawat schedule log ---"
-            adb logcat -d -s NoorSalawat | tail -20
+            adb shell dumpsys power | grep -i -A2 "wake lock" | head -20 || true
+
+            # ---- the salawat interval: set 60 minutes through the UI and read it back ----
+            echo "=== SALAWAT INTERVAL TEST ==="
+            adb shell am force-stop "$PKG"; sleep 1
+            adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 8
+            adb shell input tap 540 2230; sleep 5          # tab: السبحة
+            adb shell input swipe 540 1900 540 800 400; sleep 3   # scroll to the salawat card
+            adb exec-out screencap -p > /tmp/salawat-before.png
+            adb shell input tap 949 1712; sleep 2          # chip: ساعة
+            adb shell input tap 123 1615; sleep 4          # switch: reminder on
+            adb exec-out screencap -p > /tmp/salawat-after.png
+            echo "--- NoorSalawat log ---"
+            adb logcat -d -s NoorSalawat | tail -20 || true
+            echo "--- scheduled salawat alarm ---"
+            adb shell dumpsys alarm | grep -B3 -A10 "$PKG" | head -80 || true
+            echo "--- alarm dump: everything with SALAWAT in the tag ---"
+            adb shell dumpsys alarm | grep -i -A4 "salawat" | head -40 || true
