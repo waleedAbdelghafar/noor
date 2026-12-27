@@ -82,11 +82,7 @@ jobs:
             mkdir -p shots
             adb shell settings put global hide_error_dialogs 1 || true
             adb wait-for-device
-            for i in $(seq 1 40); do
-              b=$(adb shell getprop sys.boot_completed | tr -d "\r")
-              [ "$b" = "1" ] && break
-              sleep 3
-            done
+            adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
             sleep 5
             adb install -r out/noor-old.apk
             adb logcat -c || true
