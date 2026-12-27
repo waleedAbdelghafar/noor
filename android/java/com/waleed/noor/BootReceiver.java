@@ -10,7 +10,7 @@ public class BootReceiver extends BroadcastReceiver {
     public void onReceive(Context ctx, Intent intent) {
         if (intent != null && Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
             AdhanScheduler.rescheduleFromPrefs(ctx);
-        AdhanScheduler.scheduleNextSalawat(ctx);
+        SalawatScheduler.scheduleExactlyOne(ctx);
         }
     }
 }

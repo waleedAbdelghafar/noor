@@ -241,7 +241,7 @@ jobs:
             adb shell "cat /data/data/com.waleed.noor/files/settings.json" > /tmp/noor-settings.json || true
             jq '.salawat_on = true | .salawat_interval = 15 | .last_run_code = 0' /tmp/noor-settings.json > /tmp/noor-settings2.json || true
             adb push /tmp/noor-settings2.json /data/local/tmp/settings.json
-            APPUID=$(adb shell stat -c %u /data/data/com.waleed.noor/files | tr -d '\r')
+            APPUID=$(adb shell pm list packages -U | grep com.waleed.noor | sed 's/.*uid://' | tr -d '\r')
             echo "appuid=$APPUID"
             adb shell "cp /data/local/tmp/settings.json /data/data/com.waleed.noor/files/settings.json"
             adb shell "chown $APPUID:$APPUID /data/data/com.waleed.noor/files/settings.json"

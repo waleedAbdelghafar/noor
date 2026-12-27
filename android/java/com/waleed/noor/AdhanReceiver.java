@@ -21,8 +21,8 @@ public class AdhanReceiver extends BroadcastReceiver {
     public void onReceive(Context ctx, Intent intent) {
         if (intent != null && ACTION_SALAWAT.equals(intent.getAction())) {
             // التذكير بيتكرر بنفسه: نجدول اللي بعده على طول، وبعدها نشوف وقت الهدوء
-            boolean quiet = AdhanScheduler.salawatQuiet(ctx);
-            AdhanScheduler.scheduleNextSalawat(ctx);
+            boolean quiet = SalawatScheduler.quiet(ctx);
+            SalawatScheduler.scheduleExactlyOne(ctx);
             if (quiet) return;
         }
         Intent svc = new Intent(ctx, AdhanService.class);

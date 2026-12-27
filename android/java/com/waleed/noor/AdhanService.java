@@ -105,14 +105,6 @@ public class AdhanService extends Service {
         nm.createNotificationChannel(ch);
     }
 
-    /** قنوات النسخة القديمة اللي كانت بتنوّر الشاشة — لازم تتشال. */
-    private void dropOldChannels(NotificationManager nm) {
-        if (Build.VERSION.SDK_INT < 26) return;
-        for (String old : new String[] {"salawat", "salawat_silent"}) {
-            try { nm.deleteNotificationChannel(old); } catch (Throwable ignored) {}
-        }
-    }
-
     private PendingIntent openApp() {
         Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (launch == null) return null;
@@ -126,7 +118,7 @@ public class AdhanService extends Service {
         boolean salawat = "salawat".equals(kind);
         String channel = salawat ? CHANNEL_SALAWAT : CHANNEL_ID;
         if (nm != null) {
-            if (salawat) dropOldChannels(nm);
+            if (salawat) SalawatScheduler.dropOldChannels(this);
             ensureChannel(nm, channel, salawat ? "الصلاة على النبي ﷺ" : "الأذان");
         }
         Notification.Builder b = Build.VERSION.SDK_INT >= 26

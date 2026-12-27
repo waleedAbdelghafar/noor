@@ -93,8 +93,8 @@ jobs:
             adb root || true
             adb wait-for-device
             for i in $(seq 1 30); do adb shell echo ok >/dev/null 2>&1 && break; sleep 2; done
-            UID=$(adb shell stat -c %u /data/data/"$PKG" | tr -d '\r')
-            [ -n "$UID" ] || UID=$(adb shell pm list packages -U | grep "$PKG" | sed 's/.*uid://' | tr -d '\r')
+            UID=$(adb shell pm list packages -U | grep "$PKG" | sed 's/.*uid://' | tr -d '\r')
+            [ -n "$UID" ] || UID=$(adb shell dumpsys package "$PKG" | grep -m1 -o 'userId=[0-9]*' | cut -d= -f2 | tr -d '\r')
             echo "uid=[$UID]"
             UIDN=$((UID-10000))
             echo "uidn=[u0a$UIDN]"

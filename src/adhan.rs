@@ -407,7 +407,7 @@ mod android {
     /// يمسح قنوات التذكير القديمة (بتتنادى عند الفتح بعد تحديث).
     pub fn drop_old_channels() {
         let Some((mut env, activity)) = activity_env() else { return };
-        let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.AdhanScheduler") else {
+        let Some(class) = app_class(&mut env, &activity, "com.waleed.noor.SalawatScheduler") else {
             return;
         };
         let _ = env.call_static_method(
@@ -427,7 +427,7 @@ mod android {
         };
         let _ = env.call_static_method(
             class,
-            "resetSalawat",
+            "resetAfterUpdate",
             "(Landroid/content/Context;)V",
             &[jni::objects::JValue::Object(&activity)],
         );
@@ -754,12 +754,12 @@ pub fn remember(_vm: *mut std::ffi::c_void, _activity: *mut std::ffi::c_void) {}
 #[cfg(target_os = "android")]
 pub fn sync_salawat(on: bool, interval: i32, sound: bool, quiet_from: i32, quiet_to: i32) {
     let Some((mut env, activity)) = android::activity_env() else { return };
-    let Some(class) = android::app_class(&mut env, &activity, "com.waleed.noor.AdhanScheduler") else {
+    let Some(class) = android::app_class(&mut env, &activity, "com.waleed.noor.SalawatScheduler") else {
         return;
     };
     let _ = env.call_static_method(
         class,
-        "syncSalawat",
+        "saveSettings",
         "(Landroid/content/Context;ZIZII)V",
         &[
             jni::objects::JValue::Object(&activity),
