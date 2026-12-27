@@ -2045,34 +2045,34 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                         if let Some((lat, lon)) = parse_fix(&fix) {
                             let placed = {
                                 let mut c = core2.borrow_mut();
-                                let nearest = c.places.nearest_with_dist(lat, lon);
+                                // أقرب مدينة مصرية (لو موجودة) — نستخرج البيانات الأول عشان الاقتراض
+                                let picked = {
+                                    let nearest = c.places.nearest_with_dist(lat, lon);
+                                    match nearest {
+                                        Some((p, d)) if d <= 150.0 => {
+                                            Some((p.gov.clone(), p.city.clone()))
+                                        }
+                                        _ => None,
+                                    }
+                                };
                                 let dev_tz = adhan::device_tz();
                                 if !dev_tz.is_empty() {
                                     c.settings.tz = dev_tz;
                                 }
-                                let inside = matches!(nearest, Some((_, d)) if d <= 150.0);
-                                if inside {
-                                    let p = nearest.map(|(p, _)| p.clone());
-                                    match p {
-                                        Some(p) => {
-                                            c.settings.gov = p.gov.clone();
-                                            c.settings.city = p.city.clone();
-                                            c.settings.gps_lat = None;
-                                            c.settings.gps_lon = None;
-                                        }
-                                        None => {
-                                            c.settings.gov = "موقعي".to_string();
-                                            c.settings.city = "موقعك الحالي".to_string();
-                                            c.settings.gps_lat = Some(lat);
-                                            c.settings.gps_lon = Some(lon);
-                                        }
+                                match picked {
+                                    Some((gov, city)) => {
+                                        c.settings.gov = gov;
+                                        c.settings.city = city;
+                                        c.settings.gps_lat = None;
+                                        c.settings.gps_lon = None;
                                     }
-                                } else {
-                                    // بعيد عن أي مدينة مصرية: نخزّن الإحداثيات زي ما هي
-                                    c.settings.gov = "موقعي".to_string();
-                                    c.settings.city = "موقعك الحالي".to_string();
-                                    c.settings.gps_lat = Some(lat);
-                                    c.settings.gps_lon = Some(lon);
+                                    None => {
+                                        // بعيد عن أي مدينة مصرية: نخزّن الإحداثيات زي ما هي
+                                        c.settings.gov = "موقعي".to_string();
+                                        c.settings.city = "موقعك الحالي".to_string();
+                                        c.settings.gps_lat = Some(lat);
+                                        c.settings.gps_lon = Some(lon);
+                                    }
                                 }
                                 c.settings.city_manual = false;
                                 c.settings.save(&c.dir);
