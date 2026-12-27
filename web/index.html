@@ -25,7 +25,7 @@
       <b>دي نسخة الويب للمعاينة.</b> الشاشات كلها شغالة: القرآن، الأذكار، السبحة، المواقيت، اختيار المدينة.
       اللي مش شغال هنا لأن المتصفح مابيسمحش: <b>الأذان</b> والإشعارات، مؤقت الصلاة على النبي، والاهتزاز.
       تحديد المدينة بالـGPS بيشتغل لو المتصفح سمح.
-      <span style="color:#0E5A46">· نسخة ٢٧ ديسمبر ٨:١٥ص</span>
+      <span style="color:#0E5A46">· نسخة ٢٧ ديسمبر ٨:٣٠ص</span>
     </div>
     <script>
       // مقاس الشاشة: التطبيق ٤٠٠×٨٦٠، وبنظبطه على قد نافذة المتصفح
@@ -69,6 +69,54 @@
         window.__gps.fix = null;
         return f;
       };
+      // البوصلة: اتجاه الشمال من أحداث اتجاه الجهاز
+      window.__compass = { heading: -1, acc: 0, on: false, absolute: false };
+      window.noor_compass_supported = function () {
+        return typeof window.DeviceOrientationEvent !== "undefined";
+      };
+      window.noor_compass_heading = function () { return window.__compass.heading; };
+      window.noor_compass_accuracy = function () { return window.__compass.acc; };
+      window.noor_compass_feed = function (e) {
+        if (!window.__compass.on) { return; }
+        var h = null;
+        if (typeof e.webkitCompassHeading === "number" && !isNaN(e.webkitCompassHeading)) {
+          h = e.webkitCompassHeading;
+          window.__compass.acc = (typeof e.webkitCompassAccuracy === "number") ? e.webkitCompassAccuracy : 10;
+        } else if (e.absolute === true && typeof e.alpha === "number" && e.alpha !== null) {
+          h = (360 - e.alpha) % 360;
+          window.__compass.acc = 5;
+        } else if (typeof e.alpha === "number" && e.alpha !== null && !window.__compass.absolute) {
+          h = (360 - e.alpha) % 360;
+          window.__compass.acc = 30;
+        }
+        if (h !== null) { window.__compass.heading = ((h % 360) + 360) % 360; }
+      };
+      window.noor_compass_start = function () {
+        var c = window.__compass;
+        if (c.on) { return; }
+        function listen() {
+          c.on = true;
+          window.addEventListener("deviceorientationabsolute", function (e) {
+            c.absolute = true;
+            window.noor_compass_feed(e);
+          }, true);
+          window.addEventListener("deviceorientation", function (e) {
+            window.noor_compass_feed(e);
+          }, true);
+        }
+        var D = window.DeviceOrientationEvent;
+        if (D && typeof D.requestPermission === "function") {
+          D.requestPermission().then(function (state) {
+            if (state === "granted") { listen(); }
+          }).catch(function () {});
+        } else {
+          listen();
+        }
+      };
+      window.noor_compass_stop = function () {
+        window.__compass.on = false;
+        window.__compass.heading = -1;
+      };
       window.__errs = [];
       const _oe = console.error;
       console.error = function () {
@@ -83,10 +131,10 @@
       });
     </script>
     <script type="module">
-      import init from "./noor.js?v=7";
+      import init from "./noor.js?v=8";
       // Slint ياخد canvas بالـ id ولازم يبقى موجود في الصفحة قبل التشغيل.
       // بنحمّل الـ wasm بعنوان فيه رقم النسخة عشان المتصفح ما يستخدمش نسخة قديمة من الكاش
-      init("./noor_bg.wasm?v=7").then(() => {
+      init("./noor_bg.wasm?v=8").then(() => {
         const boot = document.getElementById("boot");
         if (boot) boot.remove();
         fitApp();

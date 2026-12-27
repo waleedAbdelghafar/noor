@@ -10,6 +10,16 @@ extern "C" {
     fn js_gps_take() -> Result<JsValue, JsValue>;
     #[wasm_bindgen(js_namespace = window, js_name = noor_gps_failed)]
     fn js_gps_failed() -> bool;
+    #[wasm_bindgen(js_namespace = window, js_name = noor_compass_supported)]
+    fn js_compass_supported() -> bool;
+    #[wasm_bindgen(js_namespace = window, js_name = noor_compass_start)]
+    fn js_compass_start();
+    #[wasm_bindgen(js_namespace = window, js_name = noor_compass_stop)]
+    fn js_compass_stop();
+    #[wasm_bindgen(js_namespace = window, js_name = noor_compass_heading)]
+    fn js_compass_heading() -> f64;
+    #[wasm_bindgen(js_namespace = window, js_name = noor_compass_accuracy)]
+    fn js_compass_accuracy() -> i32;
 }
 
 /// يطلب إذن الموقع من المتصفح. المتصفح نفسه بيسأل المستخدم.
@@ -35,4 +45,26 @@ pub fn loc_fix() -> String {
         Ok(v) => v.as_string().unwrap_or_default(),
         Err(_) => String::new(),
     }
+}
+
+/// هل المتصفح بيوفر أحداث اتجاه الجهاز أصلاً؟
+pub fn compass_has() -> bool {
+    js_compass_supported()
+}
+
+pub fn compass_start() {
+    js_compass_start();
+}
+
+pub fn compass_stop() {
+    js_compass_stop();
+}
+
+/// اتجاه الشمال بالنسبة لقمة الموبايل بالدرجات، أو -1 لو لسه مفيش قراءة.
+pub fn compass_azimuth() -> f32 {
+    js_compass_heading() as f32
+}
+
+pub fn compass_accuracy() -> i32 {
+    js_compass_accuracy()
 }

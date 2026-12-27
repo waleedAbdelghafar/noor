@@ -1608,6 +1608,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
 
             let weak2 = ui.as_weak();
             let timer = Rc::new(Timer::default());
+            let mut waited = 0u32;
             timer.start(TimerMode::Repeated, Duration::from_millis(120), move || {
                 let Some(ui) = weak2.upgrade() else { return };
                 if !has {
@@ -1615,6 +1616,14 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                 }
                 let heading = adhan::compass_azimuth();
                 if heading < 0.0 {
+                    // مفيش قراءة بوصلة: بعد ٣ ثواني نقول للمستخدم يتصرف إزاي
+                    waited += 1;
+                    if waited == 25 {
+                        ui.set_qibla_line1(SharedString::from("مفيش بوصلة هنا — خُد الاتجاه من الشمال"));
+                        ui.set_qibla_note(SharedString::from(
+                            "المتصفح مش بيبعت قراءة بوصلة. الرقم اللي فوق هو اتجاه القبلة من الشمال: خُد الشمال من أي بوصلة أو تطبيق بوصلة، ولف على قد الرقم.",
+                        ));
+                    }
                     return;
                 }
                 let off = crate::qibla::signed_diff(heading as f64, bearing);

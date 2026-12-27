@@ -424,7 +424,10 @@ pub fn preview(_voice: &str) {}
 pub fn vibrate(_ms: i64) {}
 
 #[cfg(target_arch = "wasm32")]
-pub use crate::web::{loc_failed, loc_fix, loc_has_permission, loc_request, loc_start};
+pub use crate::web::{
+    compass_accuracy, compass_azimuth, compass_has, compass_start, compass_stop, loc_failed, loc_fix,
+    loc_has_permission, loc_request, loc_start,
+};
 
 #[cfg(not(any(target_os = "android", target_arch = "wasm32")))]
 pub fn loc_request() {}
@@ -437,23 +440,23 @@ pub fn loc_has_permission() -> bool {
 #[cfg(not(any(target_os = "android", target_arch = "wasm32")))]
 pub fn loc_start() {}
 
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_arch = "wasm32")))]
 pub fn compass_has() -> bool {
     false
 }
 
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_arch = "wasm32")))]
 pub fn compass_start() {}
 
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_arch = "wasm32")))]
 pub fn compass_stop() {}
 
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_arch = "wasm32")))]
 pub fn compass_azimuth() -> f32 {
     -1.0
 }
 
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_arch = "wasm32")))]
 pub fn compass_accuracy() -> i32 {
     0
 }
