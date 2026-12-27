@@ -315,3 +315,87 @@ jobs:
             logcat.txt
             start.txt
           if-no-files-found: warn
+
+  cpu_before:
+    name: CPU before (0.5.7)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: be23574e3a362ad49fd8e8b2aceab8d557cf5a30
+          fetch-depth: 0
+      - name: Install Rust Android target
+        run: rustup target add x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: x86_64
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-34 build-tools;34.0.0 ndk;${{ env.NDK_VERSION }}"
+
+      - name: Install cargo-apk2
+        run: cargo install cargo-apk2 --locked
+
+      - name: Install the release signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.NOOR_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.NOOR_KEYSTORE_PASSWORD }}
+          KEYSTORE_ALIAS: ${{ secrets.NOOR_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.NOOR_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::NOOR_KEYSTORE_BASE64 secret is missing"; exit 1; fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/noor-release.keystore"
+          echo "CARGO_APK_RELEASE_KEYSTORE=$RUNNER_TEMP/noor-release.keystore" >> "$GITHUB_ENV"
+          echo "CARGO_APK_RELEASE_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "CARGO_APK_RELEASE_KEY_ALIAS=$KEYSTORE_ALIAS" >> "$GITHUB_ENV"
+          echo "CARGO_APK_RELEASE_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Build APK for the emulator
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ env.NDK_VERSION }}
+          ANDROID_NDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ env.NDK_VERSION }}
+          RUSTFLAGS: "-C link-arg=-static-libstdc++"
+        run: |
+          cargo apk2 build --lib --release --target x86_64-linux-android \
+            || cargo apk2 build --lib --target x86_64-linux-android
+          mkdir -p out
+          f=$(ls -t $(find target -name "*.apk" -type f) | head -1)
+          echo "apk: $f"
+          cp "$f" out/noor-x86_64.apk
+          ls -la out/
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot emulator and measure
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            adb shell settings put global hide_error_dialogs 1 || true
+            adb install -r out/noor-x86_64.apk
+            adb shell am force-stop com.waleed.noor
+            adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
+            sleep 20
+            adb shell input keyevent KEYCODE_HOME
+            sleep 10
+            echo "--- cpuinfo (start) ---"
+            adb shell dumpsys cpuinfo | grep com.waleed.noor || true
+            sleep 240
+            echo "--- cpuinfo (after 4 min in the background) ---"
+            adb shell dumpsys cpuinfo | grep com.waleed.noor || true
+            echo "--- top ---"
+            adb shell top -b -n 1 -o PID,%CPU,ARGS 2>/dev/null | grep -i noor || true
+            echo "--- batterystats ---"
+            adb shell dumpsys batterystats --charged | grep -A12 com.waleed.noor | head -30 || true
