@@ -1,0 +1,235 @@
+//! الشاشة الرئيسية: المواقيت والكارت العلوي.
+
+use crate::app::Core;
+use crate::settings::Settings;
+use crate::ui::adhkar_ui::*;
+use crate::ui::common::*;
+use crate::ui::fmt::*;
+use crate::ui::home::*;
+use crate::ui::places_ui::*;
+use crate::ui::quran::*;
+use crate::{
+    adhan, data, hijri, places, prayer, tasbih,
+    App, AyahRow, CatPair, CatRow, DhikrRow, FavRow, FeatRow, HadithRow, NameRow, PrayerRow,
+    SurahRow, TabRow, TickRow,
+};
+use chrono::{Datelike, Offset, TimeZone, Timelike};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::time::Duration;
+
+pub fn refresh_home(ui: &App, core: &Rc<RefCell<Core>>) {
+    let mut c = core.borrow_mut();
+    let place = c.places.find(&c.settings.gov, &c.settings.city);
+    // لو المستخدم برة مصر بناخد إحداثياته زي ما هي، وإلا إحداثيات المدينة المختارة
+    let (lat, lon) = match c.settings.gps() {
+        Some(coords) => coords,
+        None => match place {
+            Some(p) => (p.lat, p.lon),
+            None => (30.0444, 31.2357),
+        },
+    };
+    let city_label = c.settings.city.clone();
+    let gov_label = c.settings.gov.clone();
+    let tz: chrono_tz::Tz = c.settings.tz();
+    let now = chrono::Utc::now().with_timezone(&tz);
+    let (y, mo, d) = (now.year(), now.month(), now.day());
+    let offset = now.offset().fix().local_minus_utc() as f64 / 3600.0;
+    let method = prayer::method(&c.settings.method);
+    let times = prayer::compute(y, mo, d, lat, lon, offset, method, c.settings.asr_hanafi);
+
+    let now_h = now.hour() as f64 + now.minute() as f64 / 60.0 + now.second() as f64 / 3600.0;
+    let (next_name, next_hour, left) = prayer::next_prayer(&times, now_h);
+    let current = prayer::current_index(&times, now_h);
+    let all = times.all();
+
+    // Right-to-left display order: العشاء … الفجر
+    let order = [5usize, 4, 3, 2, 0];
+    let rows: Vec<PrayerRow> = order
+        .iter()
+        .map(|&i| PrayerRow {
+            name: SharedString::from(prayer::NAMES[i]),
+            time: SharedString::from(fmt_clock(all[i])),
+            active: current == i as i32,
+        })
+        .collect();
+    ui.set_prayers(ModelRc::from(Rc::new(VecModel::from(rows))));
+
+    ui.set_next_name(SharedString::from(next_name));
+    ui.set_next_time(SharedString::from(fmt_clock(next_hour)));
+    ui.set_next_left(SharedString::from(fmt_countdown(left)));
+
+    let g = chrono::NaiveDate::from_ymd_opt(y, mo, d)
+        .unwrap_or_default()
+        + chrono::Duration::days(c.settings.hijri_adjust as i64);
+    let (hy, hm, hd) = hijri::to_hijri(g.year(), g.month(), g.day());
+    let month = hijri::MONTHS[((hm as usize).clamp(1, 12)) - 1];
+    ui.set_hijri(SharedString::from(format!(
+        "{} {} {} هـ",
+        ar(hd.to_string()),
+        month,
+        ar(hy.to_string())
+    )));
+    ui.set_gregorian(SharedString::from(format!(
+        "{} {} {} {}",
+        WEEKDAYS[now.weekday().num_days_from_monday() as usize],
+        ar(d.to_string()),
+        MONTHS[(mo as usize).clamp(1, 12) - 1],
+        ar(y.to_string())
+    )));
+
+    ui.set_city_name(SharedString::from(city_label.clone()));
+    ui.set_calc_note(SharedString::from(format!(
+        "المواقيت محسوبة لـ {} — {} · {}",
+        city_label, gov_label, method.name
+    )));
+
+    let s = c.settings.last_surah.clamp(1, 114);
+    let surah_name = c
+        .quran
+        .surahs
+        .get(s as usize - 1)
+        .map(|x| x.name.clone())
+        .unwrap_or_default();
+    ui.set_resume_title(SharedString::from(format!(
+        "سورة {} · الآية {}",
+        surah_name,
+        ar(c.settings.last_ayah.max(1).to_string())
+    )));
+
+    // جدول الأذان: يتحدّث بس لما يتغيّر
+    let plan = adhan::plan(&c.settings, lat, lon);
+    if plan != c.last_plan {
+        adhan::sync(&plan);
+        c.last_plan = plan;
+    }
+}
+
+pub fn push_adhan(ui: &App, core: &Rc<RefCell<Core>>) {
+    let c = core.borrow();
+    let on: Vec<bool> = (0..5)
+        .map(|i| c.settings.adhan_on.get(i).copied().unwrap_or(false))
+        .collect();
+    let labels: Vec<SharedString> = (0..5)
+        .map(|i| {
+            let id = c
+                .settings
+                .adhan_voice
+                .get(i)
+                .cloned()
+                .unwrap_or_else(|| "adhan_1".to_string());
+            SharedString::from(adhan::voice_label(&id))
+        })
+        .collect();
+    let enabled = on.iter().filter(|v| **v).count();
+    ui.set_adhan_on(ModelRc::from(Rc::new(VecModel::from(on))));
+    ui.set_adhan_labels(ModelRc::from(Rc::new(VecModel::from(labels))));
+    ui.set_adhan_summary(SharedString::from(if enabled == 0 {
+        "مقفول".to_string()
+    } else {
+        format!("{} صلوات", ar(enabled.to_string()))
+    }));
+}
+
+pub fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
+    let c = core.borrow();
+    let s = &c.settings;
+    let dhikrs: Vec<SharedString> = tasbih::DHIKR.iter().map(|d| SharedString::from(*d)).collect();
+    let targets: Vec<i32> = tasbih::TARGETS.iter().map(|t| *t as i32).collect();
+    let goals: Vec<i32> = tasbih::GOALS.iter().map(|g| *g as i32).collect();
+    let week = tasbih::week(s);
+    let letters: Vec<SharedString> = week
+        .iter()
+        .map(|(d, _)| {
+            SharedString::from(
+                d.parse::<chrono::NaiveDate>()
+                    .map(|x| tasbih::weekday_letter(&x))
+                    .unwrap_or("·"),
+            )
+        })
+        .collect();
+    let done: Vec<bool> = week.iter().map(|(_, ok)| *ok).collect();
+    let pct = if s.tasbih_goal == 0 {
+        0.0
+    } else {
+        (s.tasbih_count as f32 / s.tasbih_goal as f32).min(1.0)
+    };
+    ui.set_tasbih_dhikr_label(SharedString::from(
+        tasbih::DHIKR
+            .get(s.tasbih_dhikr)
+            .copied()
+            .unwrap_or(tasbih::DHIKR[0]),
+    ));
+    ui.set_tasbih_count(s.tasbih_count as i32);
+    ui.set_tasbih_target(s.tasbih_target as i32);
+    ui.set_tasbih_goal(s.tasbih_goal as i32);
+    ui.set_tasbih_today_text(SharedString::from(format!(
+        "النهارده: {} / {}",
+        tasbih::ar(s.tasbih_count),
+        tasbih::ar(s.tasbih_goal)
+    )));
+    let st = tasbih::streak(s);
+    ui.set_tasbih_streak_text(SharedString::from(if st > 0 {
+        format!("🔥 سلسلة الأيام: {}", tasbih::ar(st))
+    } else {
+        "سلسلة الأيام: ٠".to_string()
+    }));
+    ui.set_tasbih_progress(pct);
+    ui.set_tasbih_total_text(SharedString::from(format!(
+        "مجموع تسبيحاتك في التطبيق: {}",
+        tasbih::ar_grouped(s.tasbih_total)
+    )));
+    ui.set_tasbih_dhikrs(ModelRc::from(Rc::new(VecModel::from(dhikrs))));
+    ui.set_tasbih_targets(ModelRc::from(Rc::new(VecModel::from(targets))));
+    ui.set_tasbih_goals(ModelRc::from(Rc::new(VecModel::from(goals))));
+    ui.set_tasbih_dhikr_idx(s.tasbih_dhikr as i32);
+    ui.set_tasbih_week_letters(ModelRc::from(Rc::new(VecModel::from(letters))));
+    ui.set_tasbih_week_done(ModelRc::from(Rc::new(VecModel::from(done))));
+    ui.set_tasbih_vibrate(s.tasbih_vibrate);
+    ui.set_tasbih_remind(s.tasbih_remind);
+    ui.set_salawat_on(s.salawat_on);
+    ui.set_salawat_interval(s.salawat_interval as i32);
+    ui.set_salawat_intervals(ModelRc::from(Rc::new(VecModel::from(vec![
+        5i32, 15, 30, 60,
+    ]))));
+    ui.set_salawat_labels(ModelRc::from(Rc::new(VecModel::from(vec![
+        SharedString::from("٥ دقائق"),
+        SharedString::from("ربع ساعة"),
+        SharedString::from("نص ساعة"),
+        SharedString::from("ساعة"),
+    ]))));
+    {
+        let names: Vec<NameRow> = data::names_of_allah()
+            .into_iter()
+            .map(|x| NameRow {
+                name: x.name.into(),
+                meaning: x.meaning.into(),
+                n: SharedString::from(ar(x.n.to_string())),
+            })
+            .collect();
+        ui.set_name_rows(ModelRc::from(Rc::new(VecModel::from(names))));
+        let hadiths: Vec<HadithRow> = data::nawawi()
+            .into_iter()
+            .map(|x| HadithRow {
+                n: SharedString::from(format!("الحديث {}", ar(x.n.to_string()))),
+                text: x.text.into(),
+            })
+            .collect();
+        ui.set_hadith_rows(ModelRc::from(Rc::new(VecModel::from(hadiths))));
+        ui.set_own_rows(ModelRc::from(Rc::new(VecModel::from(
+            s.custom_adhkar
+                .iter()
+                .map(|x| SharedString::from(x.clone()))
+                .collect::<Vec<_>>(),
+        ))));
+        ui.set_moods(ModelRc::from(Rc::new(VecModel::from(
+            MOODS.iter()
+                .map(|(m, _)| SharedString::from(*m))
+                .collect::<Vec<_>>(),
+        ))));
+    }
+    ui.set_salawat_sound(s.salawat_sound);
+    ui.set_quiet_from_text(SharedString::from(clock(s.salawat_quiet_from)));
+    ui.set_quiet_to_text(SharedString::from(clock(s.salawat_quiet_to)));
+}

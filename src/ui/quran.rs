@@ -1,0 +1,136 @@
+//! شاشة القرآن: فتح السورة، المفضلة، والبحث.
+
+use crate::app::Core;
+use crate::settings::Settings;
+use crate::ui::adhkar_ui::*;
+use crate::ui::common::*;
+use crate::ui::fmt::*;
+use crate::ui::home::*;
+use crate::ui::places_ui::*;
+use crate::ui::quran::*;
+use crate::{
+    adhan, data, hijri, places, prayer, tasbih,
+    App, AyahRow, CatPair, CatRow, DhikrRow, FavRow, FeatRow, HadithRow, NameRow, PrayerRow,
+    SurahRow, TabRow, TickRow,
+};
+use chrono::{Datelike, Offset, TimeZone, Timelike};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::time::Duration;
+
+pub fn open_surah(ui: &App, core: &Rc<RefCell<Core>>, n: u32) {
+    open_surah_from(ui, core, n, 1);
+}
+
+/// يفتح السورة من آية معيّنة — «متابعة القراءة» تبدأ من الآية اللي وقف عندها
+pub fn open_surah_from(ui: &App, core: &Rc<RefCell<Core>>, n: u32, from_ayah: u32) {
+    let mut c = core.borrow_mut();
+    let n = n.clamp(1, 114);
+    let surah = match c.quran.surahs.get(n as usize - 1) {
+        Some(s) => s.clone(),
+        None => return,
+    };
+    let ayahs = c.quran.ayahs.get(n as usize - 1).cloned().unwrap_or_default();
+    // نص البسملة كما هو في البيانات (الفاتحة:١) — بيظهر كعنوان مرة واحدة
+    let basmala = c
+        .quran
+        .ayahs
+        .first()
+        .and_then(|v| v.first())
+        .cloned()
+        .unwrap_or_default();
+    let from = (from_ayah.max(1) as usize).min(ayahs.len().max(1));
+    let mut rows: Vec<AyahRow> = Vec::with_capacity(ayahs.len() + 1);
+    if n != 1 && n != 9 && from == 1 {
+        rows.push(AyahRow {
+            text: basmala.clone().into(),
+            centered: true,
+            num: 0,
+            marked: false,
+        });
+    }
+    let marked_ayah = if c.settings.last_surah == n {
+        c.settings.last_ayah.max(1)
+    } else {
+        0
+    };
+    for (i, t) in ayahs.iter().enumerate().skip(from - 1) {
+        let mut text = t.clone();
+        if i == 0 && n != 1 && n != 9 {
+            if let Some(rest) = text.strip_prefix(basmala.as_str()) {
+                text = rest.trim_start().to_string();
+            }
+        }
+        let num = (i + 1) as i32;
+        rows.push(AyahRow {
+            text: format!("{} ﴿{}﴾", text, ar(num.to_string())).into(),
+            centered: false,
+            num,
+            marked: num as u32 == marked_ayah,
+        });
+    }
+    ui.set_ayahs(ModelRc::from(Rc::new(VecModel::from(rows))));
+    ui.set_reader_title(SharedString::from(surah.name.clone()));
+    ui.set_reader_sub(SharedString::from(format!(
+        "{} · {} آية · {}",
+        if surah.makki { "مكية" } else { "مدنية" },
+        ar(surah.ayahs.to_string()),
+        surah.tname
+    )));
+    ui.set_reader_open(true);
+    if c.settings.last_surah != n {
+        c.settings.last_surah = n;
+        c.settings.last_ayah = from_ayah.max(1);
+        c.settings.save(&c.dir);
+    }
+}
+
+pub fn rebuild_favs(ui: &App, core: &Rc<RefCell<Core>>) {
+    let rows = {
+        let c = core.borrow();
+        c.settings
+            .favs
+            .iter()
+            .filter_map(|k| {
+                let (a, b) = k.split_once(':')?;
+                let ch = a.parse::<usize>().ok()?;
+                let it = b.parse::<usize>().ok()?;
+                let chapter = c.adhkar.chapters.get(ch)?;
+                let item = chapter.items.get(it)?;
+                Some(FavRow {
+                    text: item.text.clone().into(),
+                    source: format!("{} — ذكر {}", chapter.title, tasbih::ar((it + 1).to_string()))
+                        .into(),
+                    chapter: ch as i32,
+                    item: it as i32,
+                })
+            })
+            .collect::<Vec<_>>()
+    };
+    ui.set_fav_rows(ModelRc::from(Rc::new(VecModel::from(rows))));
+    ui.set_fav_count(SharedString::from(format!(
+        "{} ذكر محفوظ",
+        tasbih::ar(core.borrow().settings.favs.len().to_string())
+    )));
+}
+
+pub fn filter_surahs(ui: &App, core: &Rc<RefCell<Core>>, text: &str) {
+    let c = core.borrow();
+    let q = text.trim();
+    let rows: Vec<SurahRow> = if q.is_empty() {
+        c.surah_rows.clone()
+    } else {
+        c.surah_rows
+            .iter()
+            .filter(|r| {
+                r.name.contains(q)
+                    || ar(r.n.to_string()).contains(q)
+                    || r.n.to_string() == q
+                    || r.meta.contains(q)
+            })
+            .cloned()
+            .collect()
+    };
+    ui.set_surahs(ModelRc::from(Rc::new(VecModel::from(rows))));
+}
