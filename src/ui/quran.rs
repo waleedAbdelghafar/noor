@@ -8,7 +8,7 @@ use crate::ui::fmt::*;
 use crate::ui::home::*;
 use crate::ui::places_ui::*;
 use crate::{
-    adhan, data, hijri, places, prayer, tasbih,
+    adhan, data, hijri, places, prayer, settings, tasbih,
     App, AyahRow, CatPair, CatRow, DhikrRow, FavRow, FeatRow, HadithRow, NameRow, PrayerRow,
     SurahRow, TabRow, TickRow,
 };
@@ -132,4 +132,94 @@ pub fn filter_surahs(ui: &App, core: &Rc<RefCell<Core>>, text: &str) {
             .collect()
     };
     ui.set_surahs(ModelRc::from(Rc::new(VecModel::from(rows))));
+}
+
+/// توصيل أزرار الشاشة بالكود.
+pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_open_surah(move |n| {
+            if let Some(ui) = weak.upgrade() {
+                open_surah(&ui, &core, n as u32);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_close_reader(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_reader_open(false);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_nav_surah(move |delta| {
+            if let Some(ui) = weak.upgrade() {
+                let n = {
+                    let c = core.borrow();
+                    (c.settings.last_surah as i32 + delta).clamp(1, 114) as u32
+                };
+                open_surah(&ui, &core, n);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_filter_surahs(move |t| {
+            if let Some(ui) = weak.upgrade() {
+                filter_surahs(&ui, &core, &t);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_zoom(move |d| {
+            if let Some(ui) = weak.upgrade() {
+                let value = {
+                    let mut c = core.borrow_mut();
+                    c.settings.quran_font_size = (c.settings.quran_font_size + d).clamp(18, 40);
+                    c.settings.save(&c.dir);
+                    c.settings.quran_font_size
+                };
+                ui.set_q_font(value);
+                ui.set_font_label(SharedString::from(ar(value.to_string())));
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_resume(move || {
+            if let Some(ui) = weak.upgrade() {
+                let (n, a) = {
+                    let c = core.borrow();
+                    (c.settings.last_surah.clamp(1, 114), c.settings.last_ayah.max(1))
+                };
+                open_surah_from(&ui, &core, n, a);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_mark_ayah(move |num| {
+            if let Some(ui) = weak.upgrade() {
+                let surah = {
+                    let mut c = core.borrow_mut();
+                    if num > 0 {
+                        c.settings.last_ayah = num as u32;
+                        c.settings.save(&c.dir);
+                    }
+                    c.settings.last_surah
+                };
+                open_surah(&ui, &core, surah);
+                refresh_home(&ui, &core);
+            }
+        });
+    }
 }

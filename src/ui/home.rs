@@ -8,7 +8,7 @@ use crate::ui::fmt::*;
 use crate::ui::places_ui::*;
 use crate::ui::quran::*;
 use crate::{
-    adhan, data, hijri, places, prayer, tasbih,
+    adhan, data, hijri, places, prayer, settings, tasbih,
     App, AyahRow, CatPair, CatRow, DhikrRow, FavRow, FeatRow, HadithRow, NameRow, PrayerRow,
     SurahRow, TabRow, TickRow,
 };
@@ -231,4 +231,56 @@ pub fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
     ui.set_salawat_sound(s.salawat_sound);
     ui.set_quiet_from_text(SharedString::from(clock(s.salawat_quiet_from)));
     ui.set_quiet_to_text(SharedString::from(clock(s.salawat_quiet_to)));
+}
+
+/// توصيل أزرار الشاشة بالكود.
+pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
+    {
+        let weak = ui.as_weak();
+        ui.on_go_tab(move |i| {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_tab(i);
+            }
+        });
+    }
+    #[cfg(target_os = "android")]
+    {
+        let weak = ui.as_weak();
+        ui.on_install_update(move || {
+            if let Some(ui) = weak.upgrade() {
+                let url = ui.get_update_url().to_string();
+                let ui2 = ui.as_weak();
+                std::thread::spawn(move || {
+                    let r = adhan::update_install(&url);
+                    let _ = ui2.upgrade_in_event_loop(move |ui| {
+                        ui.set_update_msg(SharedString::from(match r.as_str() {
+                            "settings" => "اسمح بالتثبيت من نور وبعدها دوس تحديث تاني",
+                            "install" => "بيفتح شاشة التثبيت",
+                            _ => "مش عارف أنزّل التحديث دلوقتي",
+                        }));
+                    });
+                });
+            }
+        });
+    }
+    #[cfg(target_os = "android")]
+    {
+        let weak = ui.as_weak();
+        ui.on_skip_update(move || {
+            if let Some(ui) = weak.upgrade() {
+                let tag = ui.get_update_tag().to_string();
+                adhan::update_skip(&tag);
+                ui.set_update_on(false);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_quick_open(move |idx| {
+            if let Some(ui) = weak.upgrade() {
+                open_chapter(&ui, &core, idx.max(0) as usize);
+            }
+        });
+    }
 }

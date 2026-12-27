@@ -8,7 +8,7 @@ use crate::ui::home::*;
 use crate::ui::places_ui::*;
 use crate::ui::quran::*;
 use crate::{
-    adhan, data, hijri, places, prayer, tasbih,
+    adhan, data, hijri, places, prayer, settings, tasbih,
     App, AyahRow, CatPair, CatRow, DhikrRow, FavRow, FeatRow, HadithRow, NameRow, PrayerRow,
     SurahRow, TabRow, TickRow,
 };
@@ -154,4 +154,244 @@ pub fn filter_cats(ui: &App, core: &Rc<RefCell<Core>>, text: &str) {
         c.cat_rows.iter().filter(|r| r.name.contains(q)).cloned().collect()
     };
     ui.set_cat_pairs(ModelRc::from(Rc::new(VecModel::from(make_pairs(&rows)))));
+}
+
+/// توصيل أزرار الشاشة بالكود.
+pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_open_cat(move |idx| {
+            if let Some(ui) = weak.upgrade() {
+                open_chapter(&ui, &core, idx.max(0) as usize);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_close_adhkar(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_adhkar_open(false);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_tap_dhikr(move |i| {
+            if let Some(ui) = weak.upgrade() {
+                {
+                    let mut c = core.borrow_mut();
+                    let idx = i.max(0) as usize;
+                    let chapter = c.adhkar.chapters.get(c.chapter).cloned();
+                    let mut advance = false;
+                    if let Some(ch) = chapter {
+                        let max = ch.items.get(idx).map(|x| x.count.max(1)).unwrap_or(1);
+                        let done = *c.counts.get(idx).unwrap_or(&0);
+                        if done >= max {
+                            // خلص عدّه: دوسة تانية تنقله للذكر اللي بعده
+                            advance = idx + 1 < ch.items.len();
+                        } else if let Some(slot) = c.counts.get_mut(idx) {
+                            *slot += 1;
+                        }
+                    }
+                    if advance {
+                        c.active = idx + 1;
+                    }
+                }
+                rebuild_dhikr(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_dhikr_next(move || {
+            if let Some(ui) = weak.upgrade() {
+                {
+                    let mut c = core.borrow_mut();
+                    let len = c
+                        .adhkar
+                        .chapters
+                        .get(c.chapter)
+                        .map(|ch| ch.items.len())
+                        .unwrap_or(0);
+                    if c.active + 1 < len {
+                        c.active += 1;
+                    }
+                }
+                sync_active(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_dhikr_prev(move || {
+            if let Some(ui) = weak.upgrade() {
+                {
+                    let mut c = core.borrow_mut();
+                    if c.active > 0 {
+                        c.active -= 1;
+                    }
+                }
+                sync_active(&ui, &core);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_open_names(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_names_open(true);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_open_mood(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_mood_open(true);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_open_own(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_own_open(true);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_close_own(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_own_open(false);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_add_own(move |text| {
+            if let Some(ui) = weak.upgrade() {
+                let t = text.trim().to_string();
+                if t.is_empty() {
+                    return;
+                }
+                let rows = {
+                    let mut c = core.borrow_mut();
+                    c.settings.custom_adhkar.push(t);
+                    c.settings.save(&c.dir);
+                    c.settings
+                        .custom_adhkar
+                        .iter()
+                        .map(|x| SharedString::from(x.clone()))
+                        .collect::<Vec<_>>()
+                };
+                ui.set_own_rows(ModelRc::from(Rc::new(VecModel::from(rows))));
+                ui.set_own_draft(SharedString::from(""));
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_del_own(move |i| {
+            if let Some(ui) = weak.upgrade() {
+                let rows = {
+                    let mut c = core.borrow_mut();
+                    let idx = i.max(0) as usize;
+                    if idx < c.settings.custom_adhkar.len() {
+                        c.settings.custom_adhkar.remove(idx);
+                        c.settings.save(&c.dir);
+                    }
+                    c.settings
+                        .custom_adhkar
+                        .iter()
+                        .map(|x| SharedString::from(x.clone()))
+                        .collect::<Vec<_>>()
+                };
+                ui.set_own_rows(ModelRc::from(Rc::new(VecModel::from(rows))));
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_close_mood(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_mood_open(false);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_pick_mood(move |i| {
+            if let Some(ui) = weak.upgrade() {
+                let idx = MOODS
+                    .get(i.max(0) as usize)
+                    .and_then(|(_, title)| {
+                        core.borrow()
+                            .adhkar
+                            .chapters
+                            .iter()
+                            .position(|c| c.title.trim() == *title)
+                    });
+                if let Some(ch) = idx {
+                    ui.set_mood_open(false);
+                    open_chapter(&ui, &core, ch);
+                }
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_close_names(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_names_open(false);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_open_nawawi(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_nawawi_open(true);
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        ui.on_close_nawawi(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_nawawi_open(false);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_reset_dhikr(move || {
+            if let Some(ui) = weak.upgrade() {
+                {
+                    let mut c = core.borrow_mut();
+                    for v in c.counts.iter_mut() {
+                        *v = 0;
+                    }
+                }
+                rebuild_dhikr(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_filter_cats(move |t| {
+            if let Some(ui) = weak.upgrade() {
+                filter_cats(&ui, &core, &t);
+            }
+        });
+    }
 }
