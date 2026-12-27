@@ -2,7 +2,6 @@
 
 use crate::app::Core;
 use crate::settings::Settings;
-use crate::ui::adhkar_ui::*;
 use crate::ui::common::*;
 use crate::ui::fmt::*;
 use crate::ui::home::*;

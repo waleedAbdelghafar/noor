@@ -7,7 +7,6 @@ use crate::ui::common::*;
 use crate::ui::fmt::*;
 use crate::ui::home::*;
 use crate::ui::places_ui::*;
-use crate::ui::quran::*;
 use crate::{
     adhan, data, hijri, places, prayer, tasbih,
     App, AyahRow, CatPair, CatRow, DhikrRow, FavRow, FeatRow, HadithRow, NameRow, PrayerRow,

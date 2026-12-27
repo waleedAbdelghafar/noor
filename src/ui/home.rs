@@ -5,7 +5,6 @@ use crate::settings::Settings;
 use crate::ui::adhkar_ui::*;
 use crate::ui::common::*;
 use crate::ui::fmt::*;
-use crate::ui::home::*;
 use crate::ui::places_ui::*;
 use crate::ui::quran::*;
 use crate::{
