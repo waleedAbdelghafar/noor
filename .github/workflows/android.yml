@@ -267,6 +267,8 @@ jobs:
             sleep 180
             B=$(adb shell "cat /proc/uid_cputime/show_uid_stat" | grep "^$UID:" | tr -d '\r')
             echo "APPUID=[$APPUID] UIDN=[u0a$UIDN]" >> shots/50-uid-cpu.txt
+            adb shell dumpsys cpuinfo > shots/52-cpuinfo.txt || true
+            adb shell top -b -n 1 -o PID,%CPU,ARGS 2>/dev/null | grep -i "noor" > shots/53-top.txt || true
             echo "UIDCPU_START=[$A]" >> shots/50-uid-cpu.txt
             echo "UIDCPU_END=[$B]" >> shots/50-uid-cpu.txt
             adb shell "cat /proc/uid_cputime/show_uid_stat" | head -2 >> shots/50-uid-cpu.txt || true
