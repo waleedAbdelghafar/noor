@@ -7,6 +7,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
+/// لما نلاقي نسخة جديدة عند الفتح: ننزّلها لوحدنا ونوديه لشاشة التثبيت.
+static AUTO_INSTALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// يظبط أزرار الشاشة على الحالة الحالية.
 fn paint(ui: &App) {
     let state = ui.get_update_state().to_string();
@@ -105,7 +108,8 @@ pub fn launch_check(ui: &App, core: &Rc<RefCell<Core>>) {
         slint::Timer::single_shot(Duration::from_secs(4), move || {
             let last = { core.borrow().settings.last_update_check };
             let now = chrono::Utc::now().timestamp();
-            if now - last < 6 * 3600 {
+            // فحص عند كل فتح، وبفاصل ٥ دقايق بس لو فتحه كذا مرة ورا بعض
+            if now - last < 5 * 60 {
                 return;
             }
             {
@@ -120,7 +124,13 @@ pub fn launch_check(ui: &App, core: &Rc<RefCell<Core>>) {
                 if found.is_empty() {
                     return;
                 }
-                let _ = weak2.upgrade_in_event_loop(move |ui| apply_found(&ui, &found));
+                let _ = weak2.upgrade_in_event_loop(move |ui| {
+                    apply_found(&ui, &found);
+                    if ui.get_update_state().as_str() == "available" {
+                        AUTO_INSTALL.store(true, std::sync::atomic::Ordering::Relaxed);
+                        ui.invoke_update_download();
+                    }
+                });
             });
         });
     }
@@ -177,6 +187,9 @@ pub fn wire(ui: &App) {
         let weak = ui.as_weak();
         ui.on_update_download(move || {
             let Some(ui) = weak.upgrade() else { return };
+            if !AUTO_INSTALL.load(std::sync::atomic::Ordering::Relaxed) {
+                AUTO_INSTALL.store(false, std::sync::atomic::Ordering::Relaxed);
+            }
             let url = ui.get_update_url().to_string();
             let sha = ui.get_update_sha().to_string();
             let size: i64 = ui.get_update_bytes().to_string().parse().unwrap_or(0);
@@ -209,6 +222,9 @@ pub fn wire(ui: &App) {
                         ui.set_update_pct(SharedString::from(pct_text));
                         if state == "ready" {
                             set_state(&ui, "ready");
+                            if AUTO_INSTALL.swap(false, std::sync::atomic::Ordering::Relaxed) {
+                                ui.invoke_update_install();
+                            }
                             ui.set_update_msg(SharedString::from(
                                 "التحديث اتنزّل واتأكدنا من حجمه وبصمته. دوس «تثبيت» — أندرويد هو اللي بيسألك تأكيد أخير.",
                             ));
