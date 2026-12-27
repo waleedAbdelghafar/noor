@@ -75,6 +75,11 @@ impl Places {
     }
 }
 
+/// المسافة بالكيلومتر بين نقطتين (نفس حساب أقرب مدينة).
+pub fn dist_km(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
+    haversine(lat1, lon1, lat2, lon2)
+}
+
 fn haversine(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
     let r = 6371.0;
     let dlat = (lat2 - lat1).to_radians();

@@ -24,7 +24,7 @@ use std::time::Duration;
 /// Western digits -> Arabic-Indic digits.
 
 /// رقم النسخة اللي بنقارن بيه ملف version.json — لازم يطابق اللي في المانيفست.
-pub const VERSION_CODE: i32 = 38;
+pub const VERSION_CODE: i32 = 39;
 
 pub struct Core {
     pub dir: std::path::PathBuf,
@@ -296,6 +296,102 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
 thread_local! {
     static BOUNDARY_TIMER: RefCell<Option<Timer>> = const { RefCell::new(None) };
     static MINUTE_TIMER: RefCell<Option<Timer>> = const { RefCell::new(None) };
+    static LOCATE_TIMER: RefCell<Option<Timer>> = const { RefCell::new(None) };
+}
+
+/// على الفتح: لو المدينة مش مختارة بإيده، بناخد قراية موقع واحدة (٣٠ ثانية كحد أقصى)
+/// وبنحدّث المدينة والمواقيت والقبلة لو هو بعيد عن مكانه المسجّل أكتر من ٣٠ كم.
+/// مفيش أي تتبّع في الخلفية: قراية واحدة وقت الفتح وبس.
+fn auto_locate(ui: &App, core: &Rc<RefCell<Core>>) {
+    if core.borrow().settings.city_manual {
+        return;
+    }
+    // من غير إذن مفيش قراية، والشاشة فيها زر «حدد موقعي»
+    if !adhan::loc_has_permission() {
+        return;
+    }
+    adhan::loc_start();
+    let weak = ui.as_weak();
+    let core2 = core.clone();
+    let mut ticks = 0u32;
+    let timer = Rc::new(Timer::default());
+    let t2 = timer.clone();
+    timer.start(TimerMode::Repeated, Duration::from_millis(1000), move || {
+        ticks += 1;
+        let fix = adhan::loc_fix();
+        if let Some((lat, lon)) = parse_fix(&fix) {
+            t2.stop();
+            if let Some(ui) = weak.upgrade() {
+                apply_fix_if_far(&ui, &core2, lat, lon);
+            }
+            return;
+        }
+        if ticks >= 30 {
+            t2.stop();
+        }
+    });
+    LOCATE_TIMER.with(|t| *t.borrow_mut() = Some(timer));
+}
+
+/// بعيد أكتر من ٣٠ كم؟ نحدّث المكان والتوقيت، وإلا مفيش أي تغيير.
+fn apply_fix_if_far(ui: &App, core: &Rc<RefCell<Core>>, lat: f64, lon: f64) {
+    enum Pick {
+        Keep,
+        City(String, String, String),
+        Raw(String, String, String),
+    }
+    let pick = {
+        let c = core.borrow();
+        let (cur_lat, cur_lon) = match c.settings.gps() {
+            Some(p) => p,
+            None => match c.places.find(&c.settings.gov, &c.settings.city) {
+                Some(p) => (p.lat, p.lon),
+                None => (30.0444, 31.2357),
+            },
+        };
+        if places::dist_km(cur_lat, cur_lon, lat, lon) <= 30.0 {
+            Pick::Keep
+        } else {
+            let tz = adhan::device_tz();
+            match c.places.nearest_with_dist(lat, lon) {
+                Some((p, d)) if d <= 150.0 => Pick::City(p.gov.clone(), p.city.clone(), tz),
+                _ => Pick::Raw("موقعي".to_string(), "موقعك الحالي".to_string(), tz),
+            }
+        }
+    };
+    match pick {
+        Pick::Keep => {}
+        Pick::City(gov, city, tz) => {
+            {
+                let mut c = core.borrow_mut();
+                c.settings.gov = gov;
+                c.settings.city = city;
+                c.settings.gps_lat = None;
+                c.settings.gps_lon = None;
+                if !tz.is_empty() {
+                    c.settings.tz = tz;
+                }
+                c.settings.save(&c.dir);
+            }
+            refresh_home(ui, core);
+            toast(ui, "اتحدّث مكانك والمواقيت على الجديد");
+        }
+        Pick::Raw(gov, city, tz) => {
+            {
+                let mut c = core.borrow_mut();
+                c.settings.gov = gov;
+                c.settings.city = city;
+                c.settings.gps_lat = Some(lat);
+                c.settings.gps_lon = Some(lon);
+                if !tz.is_empty() {
+                    c.settings.tz = tz;
+                }
+                c.settings.save(&c.dir);
+            }
+            refresh_home(ui, core);
+            toast(ui, "اتحدّث مكانك والمواقيت على الجديد");
+        }
+    }
 }
 
 /// كام مللي ثانية على ميعاد الصلاة الجاي (أو نص الليل، أيهم أقرب).
@@ -378,6 +474,8 @@ pub fn run() -> Result<(), slint::PlatformError> {
     // الدقيقة وهي مفتوحة (العدّاد بس)، وعند أي تغيير في الإعدادات أو المدينة.
     arm_next_boundary(ui.as_weak(), core.clone());
     start_minute_tick(ui.as_weak(), core.clone());
+    // لو المدينة تلقائية: قراية موقع واحدة عند الفتح (مفيش تتبّع في الخلفية)
+    auto_locate(&ui, &core);
 
     ui.run()
 }
