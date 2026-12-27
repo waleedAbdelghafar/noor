@@ -1586,10 +1586,11 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                 tasbih::ar((bearing.round() as i64).to_string())
             )));
             ui.set_qibla_turn(0.0);
-            let (cmds, tx, ty) = needle_geo(0.0);
+            ui.set_qibla_bearing(bearing as f32);
+            ui.set_qibla_heading(0.0);
+            // السهم ثابت لفوق: هو اتجاه الموبايل، والوردة هي اللي بتلف
+            let (cmds, _tx, _ty) = needle_geo(0.0);
             ui.set_qibla_needle(SharedString::from(cmds));
-            ui.set_qibla_tip_x(tx as f32);
-            ui.set_qibla_tip_y(ty as f32);
             ui.set_qibla_open(true);
 
             let has = adhan::compass_has();
@@ -1628,10 +1629,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                 }
                 let off = crate::qibla::signed_diff(heading as f64, bearing);
                 ui.set_qibla_turn(off as f32);
-                let (cmds, tx, ty) = needle_geo(off);
-                ui.set_qibla_needle(SharedString::from(cmds));
-                ui.set_qibla_tip_x(tx as f32);
-                ui.set_qibla_tip_y(ty as f32);
+                ui.set_qibla_heading(heading);
                 let abs = off.abs();
                 if abs <= 5.0 {
                     ui.set_qibla_facing(true);
