@@ -409,7 +409,6 @@ mod android {
         );
         let _ = env.exception_clear();
     }
-}
 
     /// توقيت الموبايل نفسه (IANA)، زي Europe/London أو Asia/Kuwait.
     pub fn device_tz() -> String {
