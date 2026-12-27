@@ -1,8 +1,8 @@
 {
-  "version_code": 40,
-  "version_name": "0.5.10",
-  "apk_url": "https://github.com/waleedabdelghafar/noor/releases/download/v0.5.10/noor-0.5.10-arm64.apk",
+  "version_code": 41,
+  "version_name": "0.5.11",
+  "apk_url": "https://github.com/waleedabdelghafar/noor/releases/download/v0.5.11/noor-0.5.11-arm64.apk",
   "size": 15971864,
-  "sha256": "517fc3a536d6239592a5d65e49627abec6a43c1b8832859c2bb55d4da2a36a9f",
-  "notes": "تنظيم الكود: كل حاجة عن تذكير الصلاة على النبي في مكان واحد، ومنبّه واحد بس على مضاعفات الفاصل من نص الليل."
+  "sha256": "31ba7eff004c89bd8e37098d807d4ae93adc90abee35c6f051f788483defd5b0",
+  "notes": "سبب التذكير اللي كان بييجي كل ٥ دقايق اتصلح: منبّهات قديمة من أول نسخة كانت متخزّنة جوه جدول الأذان. والكارت بقى مكتوب فيه الفاصل بالفم الصريح."
 }
