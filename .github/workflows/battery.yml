@@ -91,9 +91,7 @@ jobs:
             echo "--- uid discovery ---"
             adb shell cmd package list packages -U | grep "$PKG" || true
             UID=$(adb shell cmd package list packages -U | grep "$PKG" | sed 's/.*uid://' | tr -d '\r')
-            if [ -z "$UID" ]; then
-              UID=$(adb shell dumpsys package "$PKG" | grep -m1 -o 'userId=[0-9]*' | cut -d= -f2 | tr -d '\r')
-            fi
+            [ -n "$UID" ] || UID=$(adb shell dumpsys package "$PKG" | grep -m1 -o 'userId=[0-9]*' | cut -d= -f2 | tr -d '\r')
             echo "uid=[$UID]"
             echo "--- raw uid cpu sample ---"
             adb shell "cat /proc/uid_cputime/show_uid_stat" | head -3 || true
