@@ -237,7 +237,7 @@ jobs:
             # ---- إثبات فاصل التذكير: بنكتب الإعدادات على الجهاز (adb root) ونعيد التشغيل ----
             adb root || true
             adb wait-for-device
-            sleep 3
+            for i in $(seq 1 30); do adb shell echo ok >/dev/null 2>&1 && break; sleep 2; done
             adb shell "cat /data/data/com.waleed.noor/files/settings.json" > /tmp/noor-settings.json || true
             jq '.salawat_on = true | .salawat_interval = 15 | .last_run_code = 0' /tmp/noor-settings.json > /tmp/noor-settings2.json || true
             adb push /tmp/noor-settings2.json /data/local/tmp/settings.json
