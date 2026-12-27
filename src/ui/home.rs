@@ -19,6 +19,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 pub fn refresh_home(ui: &App, core: &Rc<RefCell<Core>>) {
+    let t_refresh = std::time::Instant::now();
     let mut c = core.borrow_mut();
     let place = c.places.find(&c.settings.gov, &c.settings.city);
     // لو المستخدم برة مصر بناخد إحداثياته زي ما هي، وإلا إحداثيات المدينة المختارة
@@ -99,6 +100,10 @@ pub fn refresh_home(ui: &App, core: &Rc<RefCell<Core>>) {
 
     // جدول الأذان: بيتبني ويتبعت لأندرويد في ثريد منفصل، مش على ثريد الواجهة
     adhan::sync_plan_async(c.settings.clone(), lat, lon);
+    let ms = t_refresh.elapsed().as_micros() as f64 / 1000.0;
+    if ms > 4.0 {
+        adhan::log_tag(&format!("refresh_home {:.1}ms", ms));
+    }
 }
 
 pub fn push_adhan(ui: &App, core: &Rc<RefCell<Core>>) {
