@@ -7,6 +7,47 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
+/// يظبط أزرار الشاشة على الحالة الحالية.
+fn paint(ui: &App) {
+    let state = ui.get_update_state().to_string();
+    let mut primary = false;
+    let mut text = "";
+    let mut install = false;
+    let mut permit = false;
+    let mut progress = false;
+    match state.as_str() {
+        "downloading" => {
+            progress = true;
+        }
+        "available" => {
+            primary = true;
+            text = "نزّل التحديث";
+        }
+        "ready" => {
+            install = true;
+        }
+        "permission" => {
+            permit = true;
+        }
+        "checking" => {}
+        _ => {
+            primary = true;
+            text = "تحقق من التحديث";
+        }
+    }
+    ui.set_update_can_primary(primary);
+    ui.set_update_primary_text(SharedString::from(text));
+    ui.set_update_can_install(install);
+    ui.set_update_can_permit(permit);
+    ui.set_update_show_progress(progress);
+}
+
+/// يغيّر الحالة ويظبط الأزرار معاها.
+fn set_state(ui: &App, state: &str) {
+    ui.set_update_state(SharedString::from(state));
+    paint(ui);
+}
+
 /// بياخد JSON النسخة الجديدة (من version.json) ويظهره في الشاشة.
 /// بيتنادى على ثريد الواجهة، فمفيش حاجة تتحرك بين الثريدات غير النص.
 pub fn apply_found(ui: &App, json: &str) {
@@ -28,7 +69,7 @@ pub fn apply_found(ui: &App, json: &str) {
     ui.set_update_tag(SharedString::from(name.clone()));
     ui.set_update_text(SharedString::from(format!("في نسخة جديدة {}", name)));
     ui.set_update_on(true);
-    ui.set_update_state(SharedString::from("available"));
+    set_state(&ui, "available");
     ui.set_update_msg(SharedString::from(format!(
         "في نسخة جديدة {} — {:.1} ميجا. التنزيل في الخلفية، والتثبيت بيتم من شاشة أندرويد.",
         name,
@@ -40,17 +81,18 @@ pub fn apply_found(ui: &App, json: &str) {
 pub fn open(ui: &App) {
     let state = ui.get_update_state().to_string();
     if !adhan::update_supported() {
-        ui.set_update_state(SharedString::from("unsupported"));
+        set_state(&ui, "unsupported");
         ui.set_update_msg(SharedString::from(
             "التحديث الذاتي شغال على نسخة أندرويد بس.",
         ));
     } else if state != "available" && state != "ready" && state != "downloading" {
-        ui.set_update_state(SharedString::from("idle"));
+        set_state(&ui, "idle");
         ui.set_update_msg(SharedString::from(format!(
             "النسخة الحالية {}. دوس «تحقق من التحديث» ونشوف فيه أحدث.",
             env!("CARGO_PKG_VERSION")
         )));
     }
+    paint(ui);
     ui.set_update_open(true);
 }
 
@@ -110,14 +152,14 @@ pub fn wire(ui: &App) {
         let weak = ui.as_weak();
         ui.on_update_check(move || {
             let Some(ui) = weak.upgrade() else { return };
-            ui.set_update_state(SharedString::from("checking"));
+            set_state(&ui, "checking");
             ui.set_update_msg(SharedString::from("بندوّر على نسخة جديدة…"));
             let weak2 = ui.as_weak();
             std::thread::spawn(move || {
                 let found = adhan::update_check(VERSION_CODE);
                 let _ = weak2.upgrade_in_event_loop(move |ui| {
                     if found.is_empty() {
-                        ui.set_update_state(SharedString::from("latest"));
+                        set_state(&ui, "latest");
                         ui.set_update_msg(SharedString::from(format!(
                             "انت على آخر نسخة ({}).",
                             env!("CARGO_PKG_VERSION")
@@ -141,7 +183,7 @@ pub fn wire(ui: &App) {
             if url.is_empty() {
                 return;
             }
-            ui.set_update_state(SharedString::from("downloading"));
+            set_state(&ui, "downloading");
             ui.set_update_progress(0.0);
             ui.set_update_pct(SharedString::from("٠٪"));
             ui.set_update_msg(SharedString::from("بننزّل التحديث…"));
@@ -166,12 +208,12 @@ pub fn wire(ui: &App) {
                         ui.set_update_progress(pct as f32 / 100.0);
                         ui.set_update_pct(SharedString::from(pct_text));
                         if state == "ready" {
-                            ui.set_update_state(SharedString::from("ready"));
+                            set_state(&ui, "ready");
                             ui.set_update_msg(SharedString::from(
                                 "التحديث اتنزّل واتأكدنا من حجمه وبصمته. دوس «تثبيت» — أندرويد هو اللي بيسألك تأكيد أخير.",
                             ));
                         } else if state == "error" {
-                            ui.set_update_state(SharedString::from("error"));
+                            set_state(&ui, "error");
                             ui.set_update_msg(SharedString::from(format!(
                                 "التنزيل ما كمّلش ({}). جرّب تاني.",
                                 msg
@@ -207,23 +249,23 @@ pub fn wire(ui: &App) {
                 let r = adhan::update_install();
                 let _ = weak2.upgrade_in_event_loop(move |ui| match r.as_str() {
                     "install" => {
-                        ui.set_update_state(SharedString::from("ready"));
+                        set_state(&ui, "ready");
                         ui.set_update_msg(SharedString::from(
                             "فتحنا شاشة التثبيت — دوس «تثبيت» وخلاص. بياناتك بتفضل زي ما هي.",
                         ));
                     }
                     "permission" => {
-                        ui.set_update_state(SharedString::from("permission"));
+                        set_state(&ui, "permission");
                         ui.set_update_msg(SharedString::from(
                             "أندرويد محتاج تسمح للنور إنه يثبّت تطبيقات، مرة واحدة بس. دوس الزرار اللي تحت، وبعدها ارجع دوس «تثبيت».",
                         ));
                     }
                     "missing" => {
-                        ui.set_update_state(SharedString::from("available"));
+                        set_state(&ui, "available");
                         ui.set_update_msg(SharedString::from("ملف التحديث مش موجود — نزّله تاني."));
                     }
                     _ => {
-                        ui.set_update_state(SharedString::from("error"));
+                        set_state(&ui, "error");
                         ui.set_update_msg(SharedString::from("مش عارف أفتح شاشة التثبيت."));
                     }
                 });

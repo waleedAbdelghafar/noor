@@ -90,6 +90,11 @@ export component App inherits Window {
     in-out property <string> update-state: "idle";
     in-out property <float> update-progress: 0;
     in-out property <string> update-pct: "";
+    in-out property <bool> update-can-primary: false;
+    in-out property <string> update-primary-text: "";
+    in-out property <bool> update-can-install: false;
+    in-out property <bool> update-can-permit: false;
+    in-out property <bool> update-show-progress: false;
     in-out property <int> update-code: 0;
     in-out property <string> update-sha: "";
     in-out property <string> update-bytes: "";
@@ -1039,6 +1044,125 @@ export component App inherits Window {
                         }
                         TouchArea { clicked => { root.pick-method(i); } }
                     }
+                }
+            }
+        }
+    }
+
+    // ---------------- تحديث التطبيق ----------------
+    if root.update-open: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        background: #00000066;
+        TouchArea { clicked => { root.close-update(); } }
+        Rectangle {
+            y: root.height - 430px;
+            width: root.width;
+            height: 430px;
+            border-radius: 26px;
+            background: T.card;
+            VerticalLayout {
+                padding-top: 14px;
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-bottom: 14px;
+                spacing: 10px;
+                Rectangle {
+                    height: 4px;
+                    width: 44px;
+                    border-radius: 2px;
+                    background: T.line;
+                }
+                Text {
+                    text: "تحديث التطبيق";
+                    font-family: T.ui;
+                    font-size: 17px;
+                    font-weight: 700;
+                    color: T.text;
+                    horizontal-alignment: right;
+                    height: 24px;
+                }
+                Text {
+                    text: root.update-msg;
+                    font-family: T.ui;
+                    font-size: 14px;
+                    color: T.text;
+                    horizontal-alignment: right;
+                    wrap: word-wrap;
+                }
+                if root.update-show-progress: Rectangle {
+                    height: 12px;
+                    border-radius: 6px;
+                    background: T.line;
+                    Rectangle {
+                        width: parent.width * root.update-progress;
+                        height: 12px;
+                        border-radius: 6px;
+                        background: T.green;
+                    }
+                }
+                if root.update-show-progress: Text {
+                    text: root.update-pct;
+                    font-family: T.ui;
+                    font-size: 12px;
+                    color: T.dim;
+                    horizontal-alignment: right;
+                    height: 16px;
+                }
+                if root.update-can-primary: Rectangle {
+                    height: 48px;
+                    border-radius: 14px;
+                    background: T.green-soft;
+                    Text {
+                        text: root.update-primary-text;
+                        font-family: T.ui;
+                        font-size: 14px;
+                        font-weight: 700;
+                        color: T.green;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    TouchArea { clicked => { root.update-primary(); } }
+                }
+                if root.update-can-install: Rectangle {
+                    height: 48px;
+                    border-radius: 14px;
+                    background: T.green;
+                    Text {
+                        text: "تثبيت";
+                        font-family: T.ui;
+                        font-size: 15px;
+                        font-weight: 700;
+                        color: #FFFFFF;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    TouchArea { clicked => { root.update-install(); } }
+                }
+                if root.update-can-permit: Rectangle {
+                    height: 48px;
+                    border-radius: 14px;
+                    background: T.green;
+                    Text {
+                        text: "اسمح للنور بالتثبيت";
+                        font-family: T.ui;
+                        font-size: 14px;
+                        font-weight: 700;
+                        color: #FFFFFF;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    TouchArea { clicked => { root.update-permission(); } }
+                }
+                Text {
+                    text: "أندرويد بيسألك تأكيد أخير قبل التثبيت. بياناتك بتفضل زي ما هي.";
+                    font-family: T.ui;
+                    font-size: 11px;
+                    color: T.dim;
+                    horizontal-alignment: right;
+                    wrap: word-wrap;
                 }
             }
         }
