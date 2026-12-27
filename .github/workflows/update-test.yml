@@ -55,8 +55,7 @@ jobs:
           ANDROID_NDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ env.NDK_VERSION }}
           RUSTFLAGS: "-C link-arg=-static-libstdc++"
         run: |
-          cargo apk2 build --lib --release --target x86_64-linux-android \
-            || cargo apk2 build --lib --target x86_64-linux-android
+          cargo apk2 build --lib --target x86_64-linux-android
           mkdir -p out
           f=$(ls -t $(find target -name "*.apk" -type f) | head -1)
           cp "$f" out/noor-old.apk
@@ -85,6 +84,7 @@ jobs:
             adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
             sleep 5
             adb install -r out/noor-old.apk
+            adb shell run-as com.waleed.noor sh -c 'mkdir -p files; : > files/settings.json'
             adb logcat -c || true
             adb shell am force-stop com.waleed.noor
             adb shell monkey -p com.waleed.noor -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
@@ -94,7 +94,7 @@ jobs:
             sleep 4
             adb exec-out screencap -p > shots/31-update-skipped.png
             adb logcat -d -s NoorUpdate:* AndroidRuntime:E > shots/logcat.txt || true
-            adb shell cat /sdcard/Android/data/com.waleed.noor/files/update-check.txt > shots/update-check.txt 2>/dev/null || echo "no trace file" > shots/update-check.txt
+            adb shell run-as com.waleed.noor cat files/update-check.txt > shots/update-check.txt 2>/dev/null || echo "no trace file" > shots/update-check.txt
             adb logcat -d | grep -i "noorupdate\|com.waleed.noor" | tail -40 > shots/logcat-app.txt || true
 
       - name: Upload screenshots
