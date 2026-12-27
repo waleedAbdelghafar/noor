@@ -18,9 +18,9 @@ jobs:
       matrix:
         include:
           - label: before-0.5.7
-            sha: be23574
+            sha: be23574e3a362ad49fd8e8b2aceab8d557cf5a30
           - label: after-fix
-            sha: 2f3234d
+            sha: 48455a5d09f24c380b0e72fa796b96c27f0d0171
     steps:
       - uses: actions/checkout@v4
         with:
