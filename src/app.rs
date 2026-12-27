@@ -1134,11 +1134,6 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
     {
         let weak = ui.as_weak();
         Timer::single_shot(std::time::Duration::from_secs(4), move || {
-            // أثر مؤقت: يبان إن الفحص اشتغل
-            if let Some(ui) = weak.upgrade() {
-                ui.set_update_text(SharedString::from("بيفحص التحديث…"));
-                ui.set_update_on(true);
-            }
             let weak2 = weak.clone();
             std::thread::spawn(move || {
             let found = adhan::update_check(env!("CARGO_PKG_VERSION"));

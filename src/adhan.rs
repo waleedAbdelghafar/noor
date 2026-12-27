@@ -130,23 +130,23 @@ pub fn plan(settings: &Settings, lat: f64, lon: f64) -> String {
 
 #[cfg(target_os = "android")]
 mod android {
-    use std::cell::Cell;
     use std::ffi::c_void;
+    use std::sync::atomic::{AtomicPtr, Ordering};
 
-    thread_local! {
-        static JVM: Cell<*mut c_void> = const { Cell::new(std::ptr::null_mut()) };
-        static ACTIVITY: Cell<*mut c_void> = const { Cell::new(std::ptr::null_mut()) };
-    }
+    // عمومية مش thread_local: فحص التحديث والتحميل بيشتغلوا في ثريد منفصل،
+    // ولو كانت محفوظة في الثريد الرئيسي بس الثريد الجديد مش هيشوفها ويرجع فاضي.
+    static JVM: AtomicPtr<c_void> = AtomicPtr::new(std::ptr::null_mut());
+    static ACTIVITY: AtomicPtr<c_void> = AtomicPtr::new(std::ptr::null_mut());
 
     pub fn remember(vm: *mut c_void, activity: *mut c_void) {
-        JVM.with(|c| c.set(vm));
-        ACTIVITY.with(|c| c.set(activity));
+        JVM.store(vm, Ordering::Release);
+        ACTIVITY.store(activity, Ordering::Release);
     }
 
     /// The Activity object and a JNI env attached to this thread.
     pub(super) fn activity_env() -> Option<(jni::JNIEnv<'static>, jni::objects::JObject<'static>)> {
-        let vm_ptr = JVM.with(|c| c.get());
-        let act_ptr = ACTIVITY.with(|c| c.get());
+        let vm_ptr = JVM.load(Ordering::Acquire);
+        let act_ptr = ACTIVITY.load(Ordering::Acquire);
         if vm_ptr.is_null() || act_ptr.is_null() {
             return None;
         }
