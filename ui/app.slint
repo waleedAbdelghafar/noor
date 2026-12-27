@@ -1050,8 +1050,7 @@ export component App inherits Window {
                         background: T.card;
                         border-width: 2px;
                         border-color: T.gold;
-                        // الوردة كلها (التدريج والجهات والكعبة) بتلف عكس اتجاه الموبايل،
-                        // فالشمال يفضل شمال حقيقي والكعبة تفضل في مكانها من العالم
+                        // نقاط التدريج بس هي اللي بتلف مع العالم
                         Rectangle {
                             x: 0px;
                             y: 0px;
@@ -1060,7 +1059,6 @@ export component App inherits Window {
                             background: transparent;
                             transform-rotation: (-root.qibla-heading) * 1deg;
                             transform-origin: { x: parent.width / 2, y: parent.height / 2 };
-                            // نقاط التدريج
                             for t in root.qibla-ticks: Rectangle {
                                 x: (t.x - 1.5) * 1px;
                                 y: (t.y - 1.5) * 1px;
@@ -1069,17 +1067,65 @@ export component App inherits Window {
                                 border-radius: 2px;
                                 background: t.big ? T.green : T.dim;
                             }
-                            // الجهات
-                            Text { text: "ش"; x: 0px; y: 10px; width: parent.width; horizontal-alignment: center; font-family: T.ui; font-size: 13px; font-weight: 700; color: T.green; }
-                            Text { text: "ج"; x: 0px; y: parent.height - 26px; width: parent.width; horizontal-alignment: center; font-family: T.ui; font-size: 13px; font-weight: 700; color: T.green; }
-                            Text { text: "ق"; x: 8px; y: parent.height / 2 - 10px; width: 20px; horizontal-alignment: center; font-family: T.ui; font-size: 13px; font-weight: 700; color: T.green; }
-                            Text { text: "شـ"; x: parent.width - 30px; y: parent.height / 2 - 10px; width: 20px; horizontal-alignment: center; font-family: T.ui; font-size: 13px; font-weight: 700; color: T.green; }
-                            // الكعبة ثابتة على الوردة عند زاوية القبلة من الشمال
-                            Kaaba {
-                                x: (150 + 125 * Math.sin(root.qibla-bearing * 1deg) - 12) * 1px;
-                                y: (150 - 125 * Math.cos(root.qibla-bearing * 1deg) - 12) * 1px;
-                                sz: 24px;
-                            }
+                        }
+                        // الجهات: مكانها بيلف مع العالم، والحرف نفسه بيفضل مستقيم
+                        Text {
+                            text: "ش";
+                            x: (150 + 132 * Math.sin((0 - root.qibla-heading) * 1deg) - 13) * 1px;
+                            y: (150 - 132 * Math.cos((0 - root.qibla-heading) * 1deg) - 10) * 1px;
+                            width: 26px;
+                            height: 20px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            font-family: T.ui;
+                            font-size: 13px;
+                            font-weight: 700;
+                            color: T.green;
+                        }
+                        Text {
+                            text: "شـ";
+                            x: (150 + 132 * Math.sin((90 - root.qibla-heading) * 1deg) - 13) * 1px;
+                            y: (150 - 132 * Math.cos((90 - root.qibla-heading) * 1deg) - 10) * 1px;
+                            width: 26px;
+                            height: 20px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            font-family: T.ui;
+                            font-size: 13px;
+                            font-weight: 700;
+                            color: T.green;
+                        }
+                        Text {
+                            text: "ج";
+                            x: (150 + 132 * Math.sin((180 - root.qibla-heading) * 1deg) - 13) * 1px;
+                            y: (150 - 132 * Math.cos((180 - root.qibla-heading) * 1deg) - 10) * 1px;
+                            width: 26px;
+                            height: 20px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            font-family: T.ui;
+                            font-size: 13px;
+                            font-weight: 700;
+                            color: T.green;
+                        }
+                        Text {
+                            text: "ق";
+                            x: (150 + 132 * Math.sin((270 - root.qibla-heading) * 1deg) - 13) * 1px;
+                            y: (150 - 132 * Math.cos((270 - root.qibla-heading) * 1deg) - 10) * 1px;
+                            width: 26px;
+                            height: 20px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            font-family: T.ui;
+                            font-size: 13px;
+                            font-weight: 700;
+                            color: T.green;
+                        }
+                        // الكعبة: مكانها من العالم، وصورتها مستقيمة مش مقلوبة
+                        Kaaba {
+                            x: (150 + 122 * Math.sin((root.qibla-bearing - root.qibla-heading) * 1deg) - 12) * 1px;
+                            y: (150 - 122 * Math.cos((root.qibla-bearing - root.qibla-heading) * 1deg) - 12) * 1px;
+                            sz: 24px;
                         }
                         // السهم: اتجاه الموبايل نفسه، ثابت لفوق في نص الشاشة
                         Path {
