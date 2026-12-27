@@ -25,7 +25,7 @@
       <b>دي نسخة الويب للمعاينة.</b> الشاشات كلها شغالة: القرآن، الأذكار، السبحة، المواقيت، اختيار المدينة.
       اللي مش شغال هنا لأن المتصفح مابيسمحش: <b>الأذان</b> والإشعارات، مؤقت الصلاة على النبي، والاهتزاز.
       تحديد المدينة بالـGPS بيشتغل لو المتصفح سمح.
-      <span style="color:#0E5A46">· نسخة ٢٧ ديسمبر ٩:٠٥ص</span>
+      <span style="color:#0E5A46">· نسخة ٢٧ ديسمبر ٩:٢٠ص</span>
     </div>
     <script>
       // مقاس الشاشة: التطبيق ٤٠٠×٨٦٠، وبنظبطه على قد نافذة المتصفح
@@ -71,6 +71,9 @@
       };
       // البوصلة: اتجاه الشمال من أحداث اتجاه الجهاز
       window.__compass = { heading: -1, acc: 0, on: false, absolute: false };
+      window.noor_device_tz = function () {
+        try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { return ""; }
+      };
       window.noor_compass_supported = function () {
         return typeof window.DeviceOrientationEvent !== "undefined";
       };
@@ -131,10 +134,10 @@
       });
     </script>
     <script type="module">
-      import init from "./noor.js?v=10";
+      import init from "./noor.js?v=11";
       // Slint ياخد canvas بالـ id ولازم يبقى موجود في الصفحة قبل التشغيل.
       // بنحمّل الـ wasm بعنوان فيه رقم النسخة عشان المتصفح ما يستخدمش نسخة قديمة من الكاش
-      init("./noor_bg.wasm?v=10").then(() => {
+      init("./noor_bg.wasm?v=11").then(() => {
         const boot = document.getElementById("boot");
         if (boot) boot.remove();
         fitApp();

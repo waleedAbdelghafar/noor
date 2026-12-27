@@ -18,14 +18,10 @@ pub const DHIKR: [&str; 8] = [
 pub const TARGETS: [u32; 5] = [33, 99, 100, 500, 1000];
 pub const GOALS: [u32; 3] = [100, 500, 1000];
 
-fn tz() -> Tz {
-    crate::places::TZ.parse().unwrap_or(chrono_tz::Africa::Cairo)
-}
-
-/// Local date in the app's timezone, as YYYY-MM-DD.
-pub fn today() -> String {
+/// Local date in the user's timezone, as YYYY-MM-DD.
+pub fn today_in(s: &Settings) -> String {
     chrono::Utc::now()
-        .with_timezone(&tz())
+        .with_timezone(&s.tz())
         .format("%Y-%m-%d")
         .to_string()
 }
@@ -47,7 +43,7 @@ fn count_on(s: &Settings, day: &str) -> u32 {
 /// Rolls the counter over to a new day: the old day's count is written to the
 /// history and today starts from zero.
 pub fn roll(s: &mut Settings) {
-    let t = today();
+    let t = today_in(s);
     if s.tasbih_day == t {
         return;
     }
@@ -95,8 +91,8 @@ pub fn tap(s: &mut Settings) -> Tap {
 
 /// Consecutive days, up to today, on which the daily goal was met.
 pub fn streak(s: &Settings) -> u32 {
-    let today_d = chrono::Utc::now().with_timezone(&tz()).date_naive();
-    let today_s = today();
+    let today_d = chrono::Utc::now().with_timezone(&s.tz()).date_naive();
+    let today_s = today_in(s);
     let mut n = 0;
     let mut first = true;
     let mut day = today_d;
@@ -121,8 +117,8 @@ pub fn streak(s: &Settings) -> u32 {
 
 /// The last seven days, oldest first, with whether the goal was met.
 pub fn week(s: &Settings) -> Vec<(String, bool)> {
-    let today_d = chrono::Utc::now().with_timezone(&tz()).date_naive();
-    let today_s = today();
+    let today_d = chrono::Utc::now().with_timezone(&s.tz()).date_naive();
+    let today_s = today_in(s);
     let mut out = Vec::new();
     for back in (0..7).rev() {
         let Some(d) = today_d.checked_sub_signed(chrono::Duration::days(back)) else {

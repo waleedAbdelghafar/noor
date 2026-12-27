@@ -50,6 +50,14 @@ pub struct Settings {
     /// الأذكار المفضلة: "رقم الباب:رقم الذكر"
     #[serde(default)]
     pub favs: Vec<String>,
+    /// إحداثيات الموقع الحالي لما يكون بعيد عن أي مدينة مصرية (برة مصر)
+    #[serde(default)]
+    pub gps_lat: Option<f64>,
+    #[serde(default)]
+    pub gps_lon: Option<f64>,
+    /// توقيت المكان (IANA)؛ فاضي = توقيت مصر
+    #[serde(default)]
+    pub tz: String,
 }
 
 fn salawat_default_quiet_to() -> u32 {
@@ -100,11 +108,29 @@ impl Default for Settings {
             salawat_quiet_from: 0,
             salawat_quiet_to: 5 * 60,
             favs: Vec::new(),
+            gps_lat: None,
+            gps_lon: None,
+            tz: String::new(),
         }
     }
 }
 
 impl Settings {
+    /// توقيت المكان اللي المستخدم فيه، وإلا توقيت مصر.
+    pub fn tz(&self) -> chrono_tz::Tz {
+        self.tz
+            .parse()
+            .unwrap_or_else(|_| crate::places::TZ.parse().unwrap_or(chrono_tz::Africa::Cairo))
+    }
+
+    /// إحداثيات مختارة بالـGPS (برة مصر) لو موجودة.
+    pub fn gps(&self) -> Option<(f64, f64)> {
+        match (self.gps_lat, self.gps_lon) {
+            (Some(a), Some(b)) => Some((a, b)),
+            _ => None,
+        }
+    }
+
     pub fn load(dir: &Path) -> Self {
         std::fs::read_to_string(dir.join("settings.json"))
             .ok()

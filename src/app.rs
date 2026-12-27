@@ -271,11 +271,17 @@ fn build_dhikr_rows(
 fn refresh_home(ui: &App, core: &Rc<RefCell<Core>>) {
     let mut c = core.borrow_mut();
     let place = c.places.find(&c.settings.gov, &c.settings.city);
-    let (lat, lon, city_label, gov_label) = match place {
-        Some(p) => (p.lat, p.lon, p.city.clone(), p.gov.clone()),
-        None => (30.0444, 31.2357, c.settings.city.clone(), c.settings.gov.clone()),
+    // لو المستخدم برة مصر بناخد إحداثياته زي ما هي، وإلا إحداثيات المدينة المختارة
+    let (lat, lon) = match c.settings.gps() {
+        Some(coords) => coords,
+        None => match place {
+            Some(p) => (p.lat, p.lon),
+            None => (30.0444, 31.2357),
+        },
     };
-    let tz: chrono_tz::Tz = places::TZ.parse().unwrap_or(chrono_tz::Africa::Cairo);
+    let city_label = c.settings.city.clone();
+    let gov_label = c.settings.gov.clone();
+    let tz: chrono_tz::Tz = c.settings.tz();
     let now = chrono::Utc::now().with_timezone(&tz);
     let (y, mo, d) = (now.year(), now.month(), now.day());
     let offset = now.offset().fix().local_minus_utc() as f64 / 3600.0;
@@ -1431,6 +1437,10 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                             let mut c = core.borrow_mut();
                             c.settings.gov = gov;
                             c.settings.city = city;
+                            // اختار مدينة بنفسه: نلغي إحداثيات الـGPS ونرجع لتوقيت مصر
+                            c.settings.gps_lat = None;
+                            c.settings.gps_lon = None;
+                            c.settings.tz = crate::places::TZ.to_string();
                             c.settings.save(&c.dir);
                         }
                         let label = format!(
@@ -2035,21 +2045,47 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
                         if let Some((lat, lon)) = parse_fix(&fix) {
                             let placed = {
                                 let mut c = core2.borrow_mut();
-                                let p = c.places.nearest(lat, lon).cloned();
-                                match p {
-                                    Some(p) => {
-                                        c.settings.gov = p.gov.clone();
-                                        c.settings.city = p.city.clone();
-                                        c.settings.city_manual = false;
-                                        c.settings.save(&c.dir);
-                                        c.last_plan.clear();
-                                        Some((p.gov.clone(), p.city.clone()))
-                                    }
-                                    None => None,
+                                let nearest = c.places.nearest_with_dist(lat, lon);
+                                let dev_tz = adhan::device_tz();
+                                if !dev_tz.is_empty() {
+                                    c.settings.tz = dev_tz;
                                 }
+                                let inside = matches!(nearest, Some((_, d)) if d <= 150.0);
+                                if inside {
+                                    let p = nearest.map(|(p, _)| p.clone());
+                                    match p {
+                                        Some(p) => {
+                                            c.settings.gov = p.gov.clone();
+                                            c.settings.city = p.city.clone();
+                                            c.settings.gps_lat = None;
+                                            c.settings.gps_lon = None;
+                                        }
+                                        None => {
+                                            c.settings.gov = "موقعي".to_string();
+                                            c.settings.city = "موقعك الحالي".to_string();
+                                            c.settings.gps_lat = Some(lat);
+                                            c.settings.gps_lon = Some(lon);
+                                        }
+                                    }
+                                } else {
+                                    // بعيد عن أي مدينة مصرية: نخزّن الإحداثيات زي ما هي
+                                    c.settings.gov = "موقعي".to_string();
+                                    c.settings.city = "موقعك الحالي".to_string();
+                                    c.settings.gps_lat = Some(lat);
+                                    c.settings.gps_lon = Some(lon);
+                                }
+                                c.settings.city_manual = false;
+                                c.settings.save(&c.dir);
+                                c.last_plan.clear();
+                                Some((c.settings.gov.clone(), c.settings.city.clone()))
                             };
                             if let (Some(ui2), Some((gov, city))) = (weak2.upgrade(), placed) {
-                                ui2.set_locate_msg(SharedString::from(format!("مدينتك: {city} — {gov}")));
+                                let msg = if city == "موقعك الحالي" {
+                                    "موقعك الحالي اتحدد، والمواقيت بقت على توقيت مكانك".to_string()
+                                } else {
+                                    format!("مدينتك: {city} — {gov}")
+                                };
+                                ui2.set_locate_msg(SharedString::from(msg));
                                 refresh_home(&ui2, &core2);
                             }
                             adhan::loc_clear();

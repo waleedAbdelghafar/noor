@@ -12,6 +12,8 @@ extern "C" {
     fn js_gps_failed() -> bool;
     #[wasm_bindgen(js_namespace = window, js_name = noor_compass_supported)]
     fn js_compass_supported() -> bool;
+    #[wasm_bindgen(js_namespace = window, js_name = noor_device_tz, catch)]
+    fn js_device_tz() -> Result<JsValue, JsValue>;
     #[wasm_bindgen(js_namespace = window, js_name = noor_compass_start)]
     fn js_compass_start();
     #[wasm_bindgen(js_namespace = window, js_name = noor_compass_stop)]
@@ -67,4 +69,12 @@ pub fn compass_azimuth() -> f32 {
 
 pub fn compass_accuracy() -> i32 {
     js_compass_accuracy()
+}
+
+/// توقيت المتصفح (IANA)، زي Europe/London.
+pub fn device_tz() -> String {
+    match js_device_tz() {
+        Ok(v) => v.as_string().unwrap_or_default(),
+        Err(_) => String::new(),
+    }
 }

@@ -69,7 +69,7 @@ fn quiet(settings: &Settings, tz: &chrono_tz::Tz, at_ms: i64) -> bool {
 
 /// JSON array of the next seven days of enabled adhan alarms.
 pub fn plan(settings: &Settings, lat: f64, lon: f64) -> String {
-    let tz: chrono_tz::Tz = places::TZ.parse().unwrap_or(chrono_tz::Africa::Cairo);
+    let tz: chrono_tz::Tz = settings.tz();
     let now = chrono::Utc::now().with_timezone(&tz);
     let method = prayer::method(&settings.method);
     let mut out: Vec<String> = Vec::new();
@@ -411,6 +411,29 @@ mod android {
     }
 }
 
+    /// توقيت الموبايل نفسه (IANA)، زي Europe/London أو Asia/Kuwait.
+    pub fn device_tz() -> String {
+        let Some((mut env, _activity)) = activity_env() else { return String::new() };
+        let Ok(class) = env.find_class("java/util/TimeZone") else {
+            let _ = env.exception_clear();
+            return String::new();
+        };
+        let Ok(obj) = env.call_static_method(class, "getDefault", "()Ljava/util/TimeZone;", &[]) else {
+            let _ = env.exception_clear();
+            return String::new();
+        };
+        let Ok(obj) = obj.l() else { return String::new() };
+        let Ok(id) = env.call_method(&obj, "getID", "()Ljava/lang/String;", &[]) else {
+            let _ = env.exception_clear();
+            return String::new();
+        };
+        let Ok(id) = id.l() else { return String::new() };
+        env.get_string(&id.into()).map(|x| x.into()).unwrap_or_default()
+    }
+}
+
+#[cfg(target_os = "android")]
+pub use android::device_tz;
 #[cfg(target_os = "android")]
 pub use android::{compass_accuracy, compass_azimuth, compass_has, compass_start, compass_stop, loc_clear, loc_fix, loc_has_permission, loc_request, loc_start, preview, remember, sync, vibrate};
 
@@ -473,6 +496,14 @@ pub fn loc_failed() -> bool {
 
 #[cfg(not(any(target_os = "android", target_arch = "wasm32")))]
 pub fn loc_fix() -> String {
+    String::new()
+}
+
+#[cfg(target_arch = "wasm32")]
+pub use crate::web::device_tz;
+
+#[cfg(not(any(target_os = "android", target_arch = "wasm32")))]
+pub fn device_tz() -> String {
     String::new()
 }
 

@@ -31,6 +31,18 @@ impl Places {
         self.all.iter().find(|p| p.gov == gov && p.city == city)
     }
 
+    /// The closest city and its distance in km.
+    pub fn nearest_with_dist(&self, lat: f64, lon: f64) -> Option<(&Place, f64)> {
+        let mut best: Option<(&Place, f64)> = None;
+        for p in &self.all {
+            let d = haversine(lat, lon, p.lat, p.lon);
+            if best.map(|(_, bd)| d < bd).unwrap_or(true) {
+                best = Some((p, d));
+            }
+        }
+        best
+    }
+
     /// The city closest to a coordinate (haversine, kilometres).
     pub fn nearest(&self, lat: f64, lon: f64) -> Option<&Place> {
         let mut best: Option<(&Place, f64)> = None;
