@@ -119,13 +119,28 @@ static LAST_PLAN: std::sync::Mutex<String> = std::sync::Mutex::new(String::new()
 #[cfg(not(target_arch = "wasm32"))]
 pub fn sync_plan_async(settings: Settings, lat: f64, lon: f64) {
     std::thread::spawn(move || {
-        sync_salawat(
+        // إعدادات تذكير الصلاة على النبي: تتبعت بس لما تتغيّر، مش كل ٢٠ ثانية
+        let key = (
             settings.salawat_on,
             settings.salawat_interval as i32,
             settings.salawat_sound,
             settings.salawat_quiet_from as i32,
             settings.salawat_quiet_to as i32,
         );
+        let changed = match LAST_SALAWAT.lock() {
+            Ok(mut g) => {
+                if *g == key {
+                    false
+                } else {
+                    *g = key;
+                    true
+                }
+            }
+            Err(_) => true,
+        };
+        if changed {
+            sync_salawat(key.0, key.1, key.2, key.3, key.4);
+        }
         let plan = plan(&settings, lat, lon);
         let changed = match LAST_PLAN.lock() {
             Ok(mut g) => {
