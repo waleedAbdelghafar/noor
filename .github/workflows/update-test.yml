@@ -81,20 +81,23 @@ jobs:
             set -x
             mkdir -p shots
             adb shell settings put global hide_error_dialogs 1 || true
+            adb wait-for-device
+            for i in $(seq 1 40); do
+              b=$(adb shell getprop sys.boot_completed | tr -d "\r")
+              [ "$b" = "1" ] && break
+              sleep 3
+            done
+            sleep 5
             adb install -r out/noor-old.apk
+            adb logcat -c || true
             adb shell am force-stop com.waleed.noor
             adb shell monkey -p com.waleed.noor -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
-            # أول تشغيل بيسأل على المدينة — نقفل الحوار ونستنى فحص التحديث
-            sleep 8
-            adb shell input tap 540 1470 || true
-            sleep 2
-            adb shell input tap 540 1700 || true
-            sleep 12
+            sleep 20
             adb exec-out screencap -p > shots/30-update-card.png
             adb shell input tap 700 890 || true
             sleep 4
             adb exec-out screencap -p > shots/31-update-skipped.png
-            adb logcat -d > shots/logcat.txt || true
+            adb logcat -d -s NoorUpdate:* AndroidRuntime:E > shots/logcat.txt || true
 
       - name: Upload screenshots
         uses: actions/upload-artifact@v4

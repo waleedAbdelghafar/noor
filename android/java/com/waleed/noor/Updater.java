@@ -7,6 +7,7 @@ import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
+import android.util.Log;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -58,13 +59,16 @@ public final class Updater {
     public static String check(Context ctx, String current) {
         HttpURLConnection c = null;
         try {
+            Log.i("NoorUpdate", "check current=" + current);
             URL u = new URL(API);
             c = (HttpURLConnection) u.openConnection();
             c.setConnectTimeout(8000);
             c.setReadTimeout(8000);
             c.setRequestProperty("Accept", "application/vnd.github+json");
             c.setRequestProperty("User-Agent", "noor-app");
-            if (c.getResponseCode() != 200) return "";
+            int code = c.getResponseCode();
+            Log.i("NoorUpdate", "http " + code);
+            if (code != 200) return "";
             StringBuilder sb = new StringBuilder();
             InputStream in = c.getInputStream();
             byte[] buf = new byte[8192];
@@ -74,6 +78,7 @@ public final class Updater {
             String body = sb.toString();
 
             String tag = field(body, "\"tag_name\"");
+            Log.i("NoorUpdate", "tag=" + tag);
             if (tag.isEmpty()) return "";
             if (cmp(ver(tag), ver(current)) <= 0) return "";
 
@@ -97,8 +102,10 @@ public final class Updater {
 
             SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             if (sp.getString(KEY_SKIP, "").equals(tag)) return "";
+            Log.i("NoorUpdate", "newer: " + tag + " " + apk);
             return tag + "|" + apk;
         } catch (Throwable t) {
+            Log.w("NoorUpdate", "failed", t);
             return "";
         } finally {
             if (c != null) c.disconnect();
