@@ -36,9 +36,10 @@ export component QuranView inherits Rectangle {
                     border-color: T.line;
                     clip: true;
                     LineEdit {
-                        x: 10px;
-                        width: parent.width - 20px;
-                        height: parent.height;
+                        x: -1px;
+                        y: -12px;
+                        width: parent.width + 2px;
+                        height: parent.height + 24px;
                         text <=> root.q-search;
                         placeholder-text: "ابحث باسم السورة أو رقمها";
                         font-family: T.ui;
