@@ -23,6 +23,9 @@ public class AdhanReceiver extends BroadcastReceiver {
         // وبـrequest code = الدقيقة/٦٠. دي منبّهات مابنقدرش نلغيها بالهوية الحالية،
         // وأي واحدة فيها بتفضل ترن. بنتجاهلها هنا عشان تموت في صمت.
         String kind = intent != null ? intent.getStringExtra("kind") : null;
+        android.util.Log.i("NoorAdhan", "alarm fired kind=" + kind + " label="
+                + (intent != null ? intent.getStringExtra("label") : null)
+                + " action=" + (intent != null ? intent.getAction() : null));
         boolean salawatIntent = "salawat".equals(kind);
         boolean currentIdentity = intent != null && ACTION_SALAWAT.equals(intent.getAction());
         if (salawatIntent && !currentIdentity) {
@@ -50,6 +53,7 @@ public class AdhanReceiver extends BroadcastReceiver {
         } catch (Throwable ignored) {
             started = false;
         }
+        android.util.Log.i("NoorAdhan", "foreground service started=" + started);
         if (!started) {
             postFallback(ctx, intent);
         }

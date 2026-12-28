@@ -43,6 +43,8 @@ public class AdhanService extends Service {
         if (kind == null || kind.isEmpty()) kind = "adhan";
         if (voice == null || voice.isEmpty()) voice = "adhan_1";
         boolean salawat = "salawat".equals(kind);
+        android.util.Log.i("NoorAdhan", "service start kind=" + kind + " voice=" + voice
+                + " silent=" + silent + " salawat=" + salawat);
 
         // never talk over an adhan
         if (salawat && ADHAN_PLAYING) {
@@ -162,7 +164,10 @@ public class AdhanService extends Service {
             player.setOnErrorListener((mp, what, extra) -> { stopSelf(); return true; });
             player.prepare();
             player.start();
+            android.util.Log.i("NoorAdhan", "playing voice=" + voice + " res=" + id
+                    + " duration=" + player.getDuration());
         } catch (Exception e) {
+            android.util.Log.e("NoorAdhan", "play failed voice=" + voice + " " + e);
             stopSelf();
         }
     }
@@ -177,6 +182,7 @@ public class AdhanService extends Service {
 
     @Override
     public void onDestroy() {
+        android.util.Log.i("NoorAdhan", "service destroy");
         ADHAN_PLAYING = false;
         stopPlayer();
         stopForeground(true);

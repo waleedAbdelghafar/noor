@@ -387,15 +387,22 @@ jobs:
             adb shell "date $(cat /tmp/stamp.txt)" || true
             echo "device clock now: $(adb shell date)"
             adb shell dumpsys alarm | grep -E 'Alarm\{.*com.waleed.noor\}' | head -4
-            sleep 120
+            adb shell dumpsys alarm | grep -E 'Alarm\{.*com.waleed.noor\}' | head -3 > shots/61b-alarms-after-clock.txt || true
+            echo "--- alarms right after the clock move ---"; cat shots/61b-alarms-after-clock.txt
+            sleep 15; adb logcat -d -s NoorAdhan | tail -20 > shots/63a-adhan-15s.txt || true
+            sleep 15; adb logcat -d -s NoorAdhan | tail -20 > shots/63b-adhan-30s.txt || true
+            sleep 30; adb logcat -d -s NoorAdhan | tail -30 > shots/63c-adhan-60s.txt || true
+            sleep 60; adb logcat -d -s NoorAdhan | tail -30 > shots/63d-adhan-120s.txt || true
             adb exec-out screencap -p > shots/62-adhan-fired.png
+            adb shell dumpsys alarm | grep -E 'Alarm\{.*com.waleed.noor\}' | head -3 > shots/67-alarms-after.txt || true
             adb shell dumpsys activity services com.waleed.noor > shots/64-adhan-service.txt || true
             adb shell dumpsys audio > shots/66-adhan-audio.txt || true
             adb shell dumpsys notification --noredact | grep -iE 'adhan|waleed' | head -20 > shots/65-adhan-notif.txt || true
-            adb logcat -d | grep -iE 'AdhanService|AdhanReceiver|NoorSalawat|MediaPlayer|ForegroundService|noor' | tail -60 > shots/63-adhan-log.txt || true
+            adb logcat -d > shots/68-logcat-full.txt || true
+            echo "--- NoorAdhan tag ---"; adb logcat -d -s NoorAdhan | tail -25
+            echo "--- alarms after the wait ---"; cat shots/67-alarms-after.txt
             echo "--- service after the alarm ---"; grep -iE 'AdhanService|ServiceRecord' shots/64-adhan-service.txt | head -10
-            echo "--- audio ---"; grep -iE 'state:started|USAGE_ALARM|player piid' shots/66-adhan-audio.txt | head -10
-            echo "--- log ---"; tail -25 shots/63-adhan-log.txt
+            echo "--- audio ---"; grep -iE 'state:started|USAGE_ALARM' shots/66-adhan-audio.txt | head -10
             adb logcat -d > logcat.txt
             grep -i -E "FATAL|AndroidRuntime|dlopen|libnoor|slint" logcat.txt | tail -60 || true
 
