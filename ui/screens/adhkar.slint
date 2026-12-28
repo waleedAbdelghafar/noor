@@ -2,6 +2,7 @@
 
 import { T } from "../globals.slint";
 import { FeatCard } from "../components/shared.slint";
+import { AdhkarIcon } from "../adhkar_icons.slint";
 import { LineEdit, ListView } from "std-widgets.slint";
 import { CatPair, FeatRow } from "../types.slint";
 
@@ -10,6 +11,7 @@ export component AdhkarView inherits Rectangle {
     in property <[CatPair]> pairs;
     in property <[FeatRow]> feats;
     in property <string> fav-count;
+    in property <bool> fav-empty: true;
     callback open-favs();
     callback unfav(int);
     callback open-names();
@@ -71,30 +73,27 @@ export component AdhkarView inherits Rectangle {
                 padding-left: 16px;
                 padding-right: 16px;
                 spacing: 10px;
-                Text {
-                    text: "‹";
-                    font-family: T.ui;
-                    font-size: 18px;
-                    color: T.gold;
-                    vertical-alignment: center;
+                AdhkarIcon {
+                    n: 139;
+                    sz: 18px;
+                    tint: T.gold;
                 }
-                Text {
-                    text: root.fav-count;
-                    font-family: T.ui;
-                    font-size: 12px;
-                    color: T.dim;
-                    vertical-alignment: center;
+                HorizontalLayout {
+                    spacing: 4px;
+                    alignment: center;
+                    if root.fav-empty: AdhkarIcon { n: 140; sz: 9px; tint: T.dim; }
+                    Text {
+                        text: root.fav-count;
+                        font-family: T.ui;
+                        font-size: 12px;
+                        color: T.dim;
+                        vertical-alignment: center;
+                    }
                 }
                 HorizontalLayout {
                     spacing: 8px;
                     alignment: end;
-                    Text {
-                        text: "★";
-                        font-family: T.ui;
-                        font-size: 18px;
-                        color: T.gold;
-                        vertical-alignment: center;
-                    }
+                    AdhkarIcon { n: 138; sz: 18px; tint: T.gold; }
                     Text {
                         text: "المفضلة";
                         font-family: T.ui;
@@ -121,6 +120,7 @@ export component AdhkarView inherits Rectangle {
                     name: "أسماء الله الحسنى";
                     meta: "٩٩ اسمًا";
                     icon: 16;
+                    dicon: 134;
                     clicked => { root.open-names(); }
                 }
                 FeatCard {
@@ -128,6 +128,7 @@ export component AdhkarView inherits Rectangle {
                     name: "كيف تشعر الآن؟";
                     meta: "اختار حالتك";
                     icon: 4;
+                    dicon: 135;
                     clicked => { root.open-mood(); }
                 }
             }
@@ -138,6 +139,7 @@ export component AdhkarView inherits Rectangle {
                     name: "أذكاري الخاصة";
                     meta: "اكتب ذكرك";
                     icon: 21;
+                    dicon: 136;
                     clicked => { root.open-own(); }
                 }
                 FeatCard {
@@ -145,6 +147,7 @@ export component AdhkarView inherits Rectangle {
                     name: "الأربعون النووية";
                     meta: "٤٢ حديثًا";
                     icon: 6;
+                    dicon: 137;
                     clicked => { root.open-nawawi(); }
                 }
             }
@@ -163,6 +166,7 @@ export component AdhkarView inherits Rectangle {
                         name: p.a-name;
                         meta: p.a-meta;
                         icon: p.a-icon;
+                        dicon: p.a-idx;
                         clicked => { root.open-cat(p.a-idx); }
                     }
                     if p.has-b: FeatCard {
@@ -170,6 +174,7 @@ export component AdhkarView inherits Rectangle {
                         name: p.b-name;
                         meta: p.b-meta;
                         icon: p.b-icon;
+                        dicon: p.b-idx;
                         clicked => { root.open-cat(p.b-idx); }
                     }
                 }

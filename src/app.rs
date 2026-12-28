@@ -198,10 +198,13 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
         })
         .collect();
     ui.set_qibla_ticks(ModelRc::from(Rc::new(VecModel::from(ticks))));
-    ui.set_fav_count(SharedString::from(format!(
-        "{} ذكر محفوظ",
-        tasbih::ar(c.settings.favs.len().to_string())
-    )));
+    let fav_n = c.settings.favs.len();
+    ui.set_fav_empty(fav_n == 0);
+    ui.set_fav_count(SharedString::from(if fav_n == 0 {
+        "ذكر محفوظ".to_string()
+    } else {
+        format!("{} ذكر محفوظ", tasbih::ar(fav_n.to_string()))
+    }));
 
         let quick: Vec<CatRow> = c
             .adhkar

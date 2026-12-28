@@ -164,6 +164,14 @@ jobs:
             adb shell input tap 1000 294; sleep 3
             # tab: الأذكار
             adb shell input tap 324 2230; sleep 4; adb exec-out screencap -p > shots/04-adhkar.png
+            # scroll the adhkar list to check every section icon
+            adb shell input swipe 540 1600 540 500 400; sleep 3; adb exec-out screencap -p > shots/04b-adhkar-scroll1.png
+            adb shell input swipe 540 1600 540 500 400; sleep 3; adb exec-out screencap -p > shots/04c-adhkar-scroll2.png
+            adb shell input swipe 540 1600 540 500 400; sleep 3; adb exec-out screencap -p > shots/04d-adhkar-scroll3.png
+            adb shell input swipe 540 1600 540 500 400; sleep 3; adb exec-out screencap -p > shots/04e-adhkar-scroll4.png
+            adb shell input swipe 540 1600 540 500 400; sleep 3; adb exec-out screencap -p > shots/04f-adhkar-scroll5.png
+            adb shell input swipe 540 1600 540 500 400; sleep 3; adb exec-out screencap -p > shots/04g-adhkar-scroll6.png
+            adb shell input swipe 540 1600 540 500 400; sleep 3; adb exec-out screencap -p > shots/04h-adhkar-scroll7.png
             # first adhkar chapter
             # كل شاشة جديدة: هوّم، افتح تاب الأذكار، دوس الكارت، صوّر
             adb shell am force-stop com.waleed.noor; sleep 1

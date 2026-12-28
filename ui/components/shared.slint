@@ -1,6 +1,7 @@
 //! مكوّنات مشتركة: الكروت، الهيدر، الشريط، الكعبة، والأيقونات.
 
 import { T } from "../globals.slint";
+import { AdhkarIcon } from "../adhkar_icons.slint";
 import { IconQiyam, IconBowing, IconSujud, IconJulus, IconRainy, IconBook, IconSun, IconMoon, IconCalm, IconMosque, IconClothes, IconHome, IconToilet, IconFood, IconDrink, IconWalk, IconPlane, IconCar, IconHealing, IconHeart, IconShield, IconChild, IconBed, IconWash, IconHands, IconPill, IconShopping, IconCelebrate, IconSchool, IconWork, IconPhone, IconFire, IconGarden, IconClock, IconUmbrella, IconWind, IconSick, IconGive, IconPeople, IconFamily, IconMenu, IconCake, IconDoor, IconLaundry, IconDrop, IconPets, IconCart, IconNightlight, IconGrain, IconBook2, IconPray, IconDawn2 } from "../icons.slint";
 
 // أيقونة أي باب حسب رقمها
@@ -295,6 +296,7 @@ export component FeatCard inherits Rectangle {
     in property <string> name;
     in property <string> meta;
     in property <int> icon;
+    in property <int> dicon: -1;
     in property <length> card-w: 160px;
     callback clicked();
     width: root.card-w;
@@ -314,7 +316,8 @@ export component FeatCard inherits Rectangle {
                 height: 36px;
                 border-radius: 18px;
                 background: T.green-soft;
-                CatIcon { x: 6px; y: 6px; sz: 24px; icon: root.icon; }
+                if root.dicon >= 0: AdhkarIcon { x: 6px; y: 6px; sz: 24px; n: root.dicon; tint: T.green; }
+                if root.dicon < 0: CatIcon { x: 6px; y: 6px; sz: 24px; icon: root.icon; }
             }
         }
         Text {

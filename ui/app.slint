@@ -9,6 +9,7 @@ import { LineEdit, ListView } from "std-widgets.slint";
 
 import { T } from "globals.slint";
 import { Card, Kaaba, Pill, RoundButton, PageHeader } from "components/shared.slint";
+import { AdhkarIcon } from "adhkar_icons.slint";
 import { HomeView } from "screens/home.slint";
 import { QuranView } from "screens/quran.slint";
 import { AdhkarView } from "screens/adhkar.slint";
@@ -56,6 +57,7 @@ export component App inherits Window {
     in-out property <bool> favs-open: false;
     in-out property <[FavRow]> fav-rows: [];
     in-out property <string> fav-count: "";
+    in-out property <bool> fav-empty: true;
     callback open-favs();
     callback close-favs();
     callback open-fav(int);
@@ -327,6 +329,7 @@ export component App inherits Window {
                 pairs: root.cat-pairs;
                 feats: root.feats;
                 fav-count: root.fav-count;
+                fav-empty: root.fav-empty;
                 open-favs() => { root.open-favs(); }
                 unfav(i) => { root.unfav(i); }
                 open-names() => { root.open-names(); }
@@ -446,14 +449,22 @@ export component App inherits Window {
                     horizontal-stretch: 1;
                     border-radius: 14px;
                     background: root.tab == t.idx ? T.green-soft : transparent;
-                    Text {
-                        text: t.label;
-                        font-family: T.ui;
-                        font-size: 13px;
-                        font-weight: root.tab == t.idx ? 700 : 400;
-                        color: root.tab == t.idx ? T.green : T.dim;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 2px;
+                        AdhkarIcon {
+                            n: t.idx == 0 ? 141 : t.idx == 1 ? 142 : t.idx == 2 ? 144 : t.idx == 3 ? 145 : 143;
+                            sz: 24px;
+                            tint: root.tab == t.idx ? T.green : T.dim;
+                        }
+                        Text {
+                            text: t.label;
+                            font-family: T.ui;
+                            font-size: 13px;
+                            font-weight: root.tab == t.idx ? 700 : 400;
+                            color: root.tab == t.idx ? T.green : T.dim;
+                            horizontal-alignment: center;
+                        }
                     }
                     TouchArea { clicked => { root.go-tab(t.idx); } }
                 }
