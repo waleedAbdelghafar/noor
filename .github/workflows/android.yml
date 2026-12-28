@@ -102,6 +102,16 @@ jobs:
           echo "CARGO_APK_RELEASE_KEY_ALIAS=$KEYSTORE_ALIAS" >> "$GITHUB_ENV"
           echo "CARGO_APK_RELEASE_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
 
+      - name: The version code in app.rs must match the manifest
+        run: |
+          A=$(grep -oE 'VERSION_CODE: i32 = [0-9]+' src/app.rs | grep -oE '[0-9]+$')
+          B=$(grep -oE 'android:versionCode="[0-9]+"' android/AndroidManifest.xml | grep -oE '[0-9]+')
+          echo "app.rs=$A manifest=$B"
+          if [ "$A" != "$B" ]; then
+            echo "::error::VERSION_CODE in src/app.rs ($A) does not match versionCode in AndroidManifest.xml ($B) - the updater would offer the app to itself"
+            exit 1
+          fi
+
       - name: Build APK for the emulator
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ env.NDK_VERSION }}
