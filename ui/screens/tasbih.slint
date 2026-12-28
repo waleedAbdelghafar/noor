@@ -2,6 +2,7 @@
 
 import { T } from "../globals.slint";
 import { Card, RoundButton, Chip, Tile, NumTile } from "../components/shared.slint";
+import { AdhkarIcon } from "../adhkar_icons.slint";
 
 export component TasbihView inherits Rectangle {
     in property <string> dhikr-label;
@@ -117,13 +118,19 @@ export component TasbihView inherits Rectangle {
                             for d[i] in root.week-done: VerticalLayout {
                                 alignment: center;
                                 spacing: 2px;
-                                Text {
-                                    text: root.week-done[i] ? "✓" : "·";
-                                    font-family: T.ui;
-                                    font-size: 13px;
-                                    font-weight: 700;
-                                    color: root.week-done[i] ? T.green : T.line;
-                                    horizontal-alignment: center;
+                                Rectangle {
+                                    height: 16px;
+                                    if root.week-done[i]: AdhkarIcon { n: 147; sz: 14px; tint: T.green; x: (parent.width - 14px) / 2; y: (parent.height - 14px) / 2; }
+                                    Text {
+                                        text: "·";
+                                        visible: root.week-done[i] == false;
+                                        font-family: T.ui;
+                                        font-size: 13px;
+                                        font-weight: 700;
+                                        color: T.line;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
                                 }
                                 Text {
                                     text: root.week-letters[i];

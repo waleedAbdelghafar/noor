@@ -52,13 +52,13 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                     adhan::vibrate(vibrate_ms);
                 }
                 if res.hit_goal {
-                    toast(&ui, "🎉 أتممت هدف النهارده — تقبل الله");
+                    toast(&ui, "أتممت هدف النهارده — تقبل الله");
                 } else if res.at_target {
                     let t = {
                         let c = core.borrow();
                         tasbih::ar(c.settings.tasbih_target)
                     };
-                    toast(&ui, &format!("🎉 أتممت {t} — تقبل الله"));
+                    toast(&ui, &format!("أتممت {t} — تقبل الله"));
                 }
                 push_tasbih(&ui, &core);
             }

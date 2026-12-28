@@ -205,6 +205,16 @@ jobs:
             adb shell input tap 60 120; sleep 2
             adb shell input tap 1000 294; sleep 3
             # tab: الإعدادات
+            # --- star check: chapter card favourite toggle and the favourites screen ---
+            adb shell am force-stop com.waleed.noor; sleep 1
+            adb shell monkey -p com.waleed.noor -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 8
+            adb shell input tap 324 2230; sleep 4
+            adb shell input tap 285 1280; sleep 5; adb exec-out screencap -p > shots/26-chapter-star.png
+            adb shell input tap 110 520; sleep 4; adb exec-out screencap -p > shots/26b-chapter-star-on.png
+            adb shell input tap 60 120; sleep 3
+            adb shell input tap 540 520; sleep 4; adb exec-out screencap -p > shots/27-favs-star.png
+            adb shell input tap 60 120; sleep 2
+            adb shell input tap 324 2230; sleep 3
             adb shell input tap 108 2230; sleep 4; adb exec-out screencap -p > shots/06-settings.png
             # city row
             # --- picker: Alexandria flow (no scrolling) ---

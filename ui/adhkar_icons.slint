@@ -431,6 +431,23 @@ export component IconAdNawawi inherits DrawnIcon {
 export component IconAdStar inherits DrawnIcon {
     commands: "M 12 3.8 L 14.29 9.24 L 20.18 9.74 L 15.71 13.61 L 17.05 19.36 L 12 16.3 L 6.95 19.36 L 8.29 13.61 L 3.82 9.74 L 9.71 9.24 Z";
 }
+export component IconAdStarFill inherits Path {
+    in property <length> sz: 24px;
+    in property <color> tint: #C9A227;
+    width: root.sz;
+    height: root.sz;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: root.tint;
+    stroke: root.tint;
+    stroke-width: 1.5px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: "M 12 3.8 L 14.29 9.24 L 20.18 9.74 L 15.71 13.61 L 17.05 19.36 L 12 16.3 L 6.95 19.36 L 8.29 13.61 L 3.82 9.74 L 9.71 9.24 Z";
+}
+export component IconAdCheck inherits DrawnIcon {
+    commands: "M 5.2 12.8 L 9.9 17.4 L 18.8 7.4";
+}
 export component IconAdChevron inherits DrawnIcon {
     commands: "M 15.4 6.2 L 9.6 12 L 15.4 17.8";
 }
@@ -606,4 +623,6 @@ export component AdhkarIcon inherits Rectangle {
     if root.n == 143: IconAdTabTasbih { width: root.sz; height: root.sz; tint: root.tint; }
     if root.n == 144: IconAdTabAdhkar { width: root.sz; height: root.sz; tint: root.tint; }
     if root.n == 145: IconAdTabSettings { width: root.sz; height: root.sz; tint: root.tint; }
+    if root.n == 146: IconAdStarFill { width: root.sz; height: root.sz; tint: root.tint; }
+    if root.n == 147: IconAdCheck { width: root.sz; height: root.sz; tint: root.tint; }
 }

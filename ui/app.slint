@@ -614,11 +614,14 @@ export component App inherits Window {
                                     color: T.dim;
                                     vertical-alignment: center;
                                 }
-                                Text {
-                                    text: root.dhikr-fav ? "★" : "☆";
-                                    font-family: T.ui;
-                                    font-size: 20px;
-                                    color: root.dhikr-fav ? T.gold : T.dim;
+                                Rectangle {
+                                    width: 20px;
+                                    AdhkarIcon {
+                                        n: root.dhikr-fav ? 146 : 138;
+                                        sz: 20px;
+                                        tint: root.dhikr-fav ? T.gold : T.dim;
+                                        y: (parent.height - 20px) / 2;
+                                    }
                                     TouchArea { clicked => { root.toggle-fav(root.dhikr-active); } }
                                 }
                             }
@@ -888,14 +891,21 @@ export component App inherits Window {
                                 }
                                 TouchArea { clicked => { root.preview-voice(i); } }
                             }
-                            Text {
-                                text: i == root.voice-selected ? v + "  ✓" : v;
-                                font-family: T.ui;
-                                font-size: 15px;
-                                font-weight: i == root.voice-selected ? 700 : 400;
-                                color: T.text;
-                                vertical-alignment: center;
-                                horizontal-alignment: right;
+                            HorizontalLayout {
+                                alignment: end;
+                                spacing: 6px;
+                                Text {
+                                    text: v;
+                                    font-family: T.ui;
+                                    font-size: 15px;
+                                    font-weight: i == root.voice-selected ? 700 : 400;
+                                    color: T.text;
+                                    vertical-alignment: center;
+                                }
+                                if i == root.voice-selected: Rectangle {
+                                    width: 16px;
+                                    AdhkarIcon { n: 147; sz: 16px; tint: T.green; y: (parent.height - 16px) / 2; }
+                                }
                             }
                         }
                         // اختيار الصوت: النص بس، مش زرار «تجربة» اللي على الشمال
@@ -1818,12 +1828,9 @@ export component App inherits Window {
             if root.fav-rows.length == 0: VerticalLayout {
                 alignment: center;
                 spacing: 8px;
-                Text {
-                    text: "☆";
-                    font-family: T.ui;
-                    font-size: 40px;
-                    color: T.dim;
-                    horizontal-alignment: center;
+                Rectangle {
+                    height: 40px;
+                    AdhkarIcon { n: 138; sz: 40px; tint: T.dim; x: (parent.width - 40px) / 2; }
                 }
                 Text {
                     text: "لسه مفيش أذكار في المفضلة";
@@ -1861,11 +1868,9 @@ export component App inherits Window {
                                     color: T.dim;
                                     vertical-alignment: center;
                                 }
-                                Text {
-                                    text: "★";
-                                    font-family: T.ui;
-                                    font-size: 20px;
-                                    color: T.gold;
+                                Rectangle {
+                                    width: 20px;
+                                    AdhkarIcon { n: 146; sz: 20px; tint: T.gold; y: (parent.height - 20px) / 2; }
                                     TouchArea { clicked => { root.unfav(i); } }
                                 }
                             }

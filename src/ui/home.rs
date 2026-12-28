@@ -176,7 +176,7 @@ pub fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
     )));
     let st = tasbih::streak(s);
     ui.set_tasbih_streak_text(SharedString::from(if st > 0 {
-        format!("🔥 سلسلة الأيام: {}", tasbih::ar(st))
+        format!("سلسلة الأيام: {}", tasbih::ar(st))
     } else {
         "سلسلة الأيام: ٠".to_string()
     }));
