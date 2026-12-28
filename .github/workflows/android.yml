@@ -287,7 +287,10 @@ jobs:
             adb shell input swipe 540 1900 540 800 400; sleep 3
             adb exec-out screencap -p > shots/17-tasbih-salawat.png
             # --- فاصل التذكير: نختار «نص ساعة» ونتأكد إن الشيبس بتتحرك ---
-            adb shell input tap 698 1587; sleep 3; adb exec-out screencap -p > shots/30-salawat-picked.png
+            adb exec-out screencap -p > shots/30a-tasbih-before-pick.png
+            adb shell input tap 728 1641; sleep 2
+            adb shell input tap 728 1641; sleep 2
+            adb exec-out screencap -p > shots/30-salawat-picked.png
             # قفل التطبيق وفتحه من جديد: لو الفاصل اتخزن، الشيبس هتفضل على نص ساعة
             adb shell am force-stop com.waleed.noor; sleep 2
             adb shell monkey -p com.waleed.noor -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 14
