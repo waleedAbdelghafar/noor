@@ -1,8 +1,8 @@
 {
-  "version_code": 46,
-  "version_name": "0.5.16",
-  "apk_url": "https://github.com/waleedAbdelghafar/noor/releases/download/v0.5.16/noor-0.5.16-arm64.apk",
-  "size": 16299544,
-  "sha256": "ecf6e9a868b046b72ced89fc13ee02a26ac27409718eed35886195c19aaf0b9e",
-  "notes": "صندوق البحث في تابي الأذكار والقرآن بقى محاذاة يمين، والمؤشر بيبدأ من اليمين."
+  "version_code": 47,
+  "version_name": "0.5.17",
+  "apk_url": "https://github.com/waleedAbdelghafar/noor/releases/download/v0.5.17/noor-0.5.17-arm64.apk",
+  "size": 16303640,
+  "sha256": "48be54385d72d33c582ff773cac0d5f5859dab185886a8e0729a14bc230cec89",
+  "notes": "٧ أيقونات أبواب بقيت مرسومة من جديد (المسجد، الأذان، الوسواس، الوتر)، وشريط التابات بقى فوق شريط التنقل وأيقوناته في المنتصف."
 }
