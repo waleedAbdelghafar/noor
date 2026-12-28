@@ -73,15 +73,17 @@ export component AdhkarView inherits Rectangle {
                 padding-left: 16px;
                 padding-right: 16px;
                 spacing: 10px;
-                AdhkarIcon {
-                    n: 139;
-                    sz: 18px;
-                    tint: T.gold;
+                Rectangle {
+                    width: 18px;
+                    AdhkarIcon { n: 139; sz: 18px; tint: T.gold; y: (parent.height - 18px) / 2; }
                 }
                 HorizontalLayout {
                     spacing: 4px;
                     alignment: center;
-                    if root.fav-empty: AdhkarIcon { n: 140; sz: 9px; tint: T.dim; }
+                    Rectangle {
+                        width: 9px;
+                        if root.fav-empty: AdhkarIcon { n: 140; sz: 9px; tint: T.dim; y: (parent.height - 9px) / 2; }
+                    }
                     Text {
                         text: root.fav-count;
                         font-family: T.ui;
@@ -93,7 +95,10 @@ export component AdhkarView inherits Rectangle {
                 HorizontalLayout {
                     spacing: 8px;
                     alignment: end;
-                    AdhkarIcon { n: 138; sz: 18px; tint: T.gold; }
+                    Rectangle {
+                        width: 18px;
+                        AdhkarIcon { n: 138; sz: 18px; tint: T.gold; y: (parent.height - 18px) / 2; }
+                    }
                     Text {
                         text: "المفضلة";
                         font-family: T.ui;
