@@ -368,7 +368,7 @@ jobs:
             adb wait-for-device
             for i in $(seq 1 30); do adb shell echo ok >/dev/null 2>&1 && break; sleep 2; done
             adb shell "cat /data/data/com.waleed.noor/files/settings.json" > /tmp/adhan-settings.json || true
-            jq '.adhan_on = [true,true,true,true,true] | .salawat_on = false | .last_run_code = 48 | .gov = "البحر الأحمر" | .city = "الغردقة"' /tmp/adhan-settings.json > /tmp/adhan-settings2.json || true
+            jq '.adhan_on = [true,true,true,true,true] | .salawat_on = false | .last_run_code = 49 | .gov = "البحر الأحمر" | .city = "الغردقة"' /tmp/adhan-settings.json > /tmp/adhan-settings2.json || true
             echo "settings used: $(jq -c '{adhan_on, salawat_on, last_run_code, city, tz}' /tmp/adhan-settings2.json)"
             adb push /tmp/adhan-settings2.json /data/local/tmp/settings-adhan.json
             adb shell "cp /data/local/tmp/settings-adhan.json /data/data/com.waleed.noor/files/settings.json"
@@ -408,6 +408,28 @@ jobs:
             echo "--- NoorAdhan tag ---"; adb logcat -d -s NoorAdhan | tail -25
             echo "--- service after the alarm ---"; grep -iE 'AdhanService|ServiceRecord' shots/64-adhan-service.txt | head -10
             echo "--- audio ---"; grep -iE 'state:started|USAGE_ALARM' shots/66-adhan-audio.txt | head -10
+            # ================= ٢) الإشعار البديل لما النظام يمنع الخدمة =================
+            # بنلغي المنبهات الدقيقة (زي موبايل بيمنعها) وبنخرّج التطبيق للخلفية،
+            # فتشغيل الخدمة من الخلفية بيترفض ولازم يطلع إشعار الأذان بصوت
+            adb shell appops set com.waleed.noor SCHEDULE_EXACT_ALARM deny || true
+            adb shell appops set com.waleed.noor USE_EXACT_ALARM deny || true
+            adb shell "date 122816152026.00" || true
+            echo "clock for phase 2: $(adb shell date)"
+            adb shell am force-stop com.waleed.noor
+            sleep 2
+            adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
+            sleep 20
+            adb shell dumpsys alarm | grep -E 'Alarm\{.*com.waleed.noor\}' | head -2 > shots/70-alarms-inexact.txt || true
+            echo "--- alarms with exact denied ---"; cat shots/70-alarms-inexact.txt
+            adb shell input keyevent KEYCODE_HOME
+            sleep 200
+            adb exec-out screencap -p > shots/72-fallback-screen.png
+            adb shell dumpsys notification --noredact > shots/73-fallback-notif.txt || true
+            adb shell dumpsys audio > shots/75-fallback-audio.txt || true
+            adb logcat -d -s NoorAdhan | tail -20 > shots/74-fallback-log.txt || true
+            echo "--- NoorAdhan phase 2 ---"; adb logcat -d -s NoorAdhan | tail -12
+            echo "--- fallback channel ---"; grep -oE "mId='adhan_fallback[^']*'|mSound=[^,]*" shots/73-fallback-notif.txt | head -10
+            echo "--- fallback notification ---"; grep -E 'pkg=com.waleed.noor' shots/73-fallback-notif.txt | head -4
             adb logcat -d > logcat.txt
             grep -i -E "FATAL|AndroidRuntime|dlopen|libnoor|slint" logcat.txt | tail -60 || true
 

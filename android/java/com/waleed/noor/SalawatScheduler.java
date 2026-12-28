@@ -161,8 +161,9 @@ public final class SalawatScheduler {
      */
     public static void resetAfterUpdate(Context ctx) {
         int cancelled = cancelAll(ctx);
-        // منبّهات التذكير اللي كانت متخزّنة جوه جدول الأذان في النسخ القديمة
-        AdhanScheduler.clearStoredPlan(ctx);
+        // منبّهات التذكير اللي كانت متخزّنة جوه جدول الأذان في النسخ القديمة —
+        // مرة واحدة بس، عشان التحديثات بعد كده ما تمسحش جدول الأذان
+        AdhanScheduler.clearStoredPlanOnce(ctx);
         android.util.Log.i(TAG, "reset: cancelled=" + cancelled + " interval="
                 + intervalMinutes(ctx) + "min on=" + enabled(ctx));
         dropOldChannels(ctx);

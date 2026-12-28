@@ -67,14 +67,14 @@ fn quiet(settings: &Settings, tz: &chrono_tz::Tz, at_ms: i64) -> bool {
     }
 }
 
-/// JSON array of the next seven days of enabled adhan alarms.
+/// JSON array of the next thirty days of enabled adhan alarms.
 pub fn plan(settings: &Settings, lat: f64, lon: f64) -> String {
     let tz: chrono_tz::Tz = settings.tz();
     let now = chrono::Utc::now().with_timezone(&tz);
     let method = prayer::method(&settings.method);
     let mut out: Vec<String> = Vec::new();
 
-    for day in 0..7i64 {
+    for day in 0..30i64 {
         let date = now.date_naive() + chrono::Duration::days(day);
         let (y, mo, d) = (date.year(), date.month(), date.day());
         let offset = tz

@@ -10,19 +10,32 @@ import android.os.Build;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.TimeZone;
+
 /**
  * Schedules adhan alarms. Rust calls sync() whenever the prayer times or the
  * adhan settings change, with a JSON array of {"at": millis, "voice": "...", "label": "..."}.
+ *
+ * <p>الجدول بيتخزن مع المنطقة الزمنية اللي اتحسب بيها. لما الموبايل يغيّر منطقته
+ * (أو التوقيت الصيفي يبدأ/يخلص) بنزحزح كل الأوقات بنفس فرق الساعات ونعيد التسليح،
+ * بدل ما الأذان يفضل بيرن على التوقيت القديم.
  */
 public final class AdhanScheduler {
     public static final String PREFS = "noor";
     public static final String KEY_PLAN = "adhan_plan";
+    /** دقايق فرق المنطقة الزمنية وقت ما الجدول اتحسب. */
+    public static final String KEY_OFFSET = "adhan_plan_offset";
+    /** مرة واحدة بس: تنضيف منبهات التذكير القديمة اللي كانت متخزنة جوه جدول الأذان. */
+    private static final String KEY_LEGACY_CLEARED = "legacy_plan_cleared";
 
     private AdhanScheduler() {}
 
     public static void sync(Context ctx, String json) {
         SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        sp.edit().putString(KEY_PLAN, json).apply();
+        sp.edit()
+                .putString(KEY_PLAN, json)
+                .putInt(KEY_OFFSET, currentOffsetMinutes())
+                .apply();
         scheduleAll(ctx, json);
     }
 
@@ -59,21 +72,54 @@ public final class AdhanScheduler {
         }
     }
 
-
     /**
-     * بيمسح الجدول المحفوظ. بيتنادى عند الترقية: نسخة قديمة كانت بتحفظ التذكير
-     * جوه نفس الجدول، وكل ضربة كانت بتعيد تسليحه من الملف ده.
+     * مرة واحدة عند الترقية: نسخة قديمة كانت بتحفظ التذكير جوه نفس الجدول، وكل ضربة
+     * كانت بتعيد تسليحه من الملف ده. بنمسحه مرة واحدة بس — بعد كده الجدول بيتحفظ
+     * عادي وما بيتمسحش مع التحديثات، وإلا الأذان بيقف لحد ما المستخدم يفتح التطبيق.
      */
-    public static void clearStoredPlan(Context ctx) {
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit().putString(KEY_PLAN, "[]").apply();
-        android.util.Log.i("NoorSalawat", "stored plan cleared");
+    public static void clearStoredPlanOnce(Context ctx) {
+        SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (sp.getBoolean(KEY_LEGACY_CLEARED, false)) return;
+        sp.edit().putString(KEY_PLAN, "[]").putBoolean(KEY_LEGACY_CLEARED, true).apply();
+        android.util.Log.i("NoorSalawat", "legacy stored plan cleared (once)");
     }
 
+    /** يعيد تسليح الجدول المحفوظ، ويصلّح أوقاته لو المنطقة الزمنية اتغيرت. */
     public static void rescheduleFromPrefs(Context ctx) {
-        String json = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getString(KEY_PLAN, "[]");
+        SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String json = shiftedPlan(ctx, sp);
         scheduleAll(ctx, json);
+    }
+
+    /** يزحزح كل أوقات الجدول بفرق المنطقة الزمنية، ويرجّع الجدول الصح. */
+    private static String shiftedPlan(Context ctx, SharedPreferences sp) {
+        String json = sp.getString(KEY_PLAN, "[]");
+        int stored = sp.getInt(KEY_OFFSET, Integer.MIN_VALUE);
+        int now = currentOffsetMinutes();
+        if (stored == Integer.MIN_VALUE) {
+            sp.edit().putInt(KEY_OFFSET, now).apply();
+            return json;
+        }
+        long delta = ((long) now - (long) stored) * 60000L;
+        if (delta == 0) return json;
+        try {
+            JSONArray arr = new JSONArray(json == null ? "[]" : json);
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.getJSONObject(i);
+                o.put("at", o.optLong("at", 0) + delta);
+            }
+            String shifted = arr.toString();
+            sp.edit().putString(KEY_PLAN, shifted).putInt(KEY_OFFSET, now).apply();
+            android.util.Log.i("NoorSalawat",
+                    "plan shifted by " + (delta / 60000L) + " min for the new timezone");
+            return shifted;
+        } catch (Exception e) {
+            return json;
+        }
+    }
+
+    private static int currentOffsetMinutes() {
+        return TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60000;
     }
 
     /** Play a voice right now (used by the settings preview). */
