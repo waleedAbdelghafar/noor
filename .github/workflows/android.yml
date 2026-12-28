@@ -368,7 +368,7 @@ jobs:
             adb wait-for-device
             for i in $(seq 1 30); do adb shell echo ok >/dev/null 2>&1 && break; sleep 2; done
             adb shell "cat /data/data/com.waleed.noor/files/settings.json" > /tmp/adhan-settings.json || true
-            jq '.adhan_on = [true,true,true,true,true] | .salawat_on = false | .last_run_code = 48' /tmp/adhan-settings.json > /tmp/adhan-settings2.json || true
+            jq '.adhan_on = [true,true,true,true,true] | .salawat_on = false | .last_run_code = 48 | .gov = "البحر الأحمر" | .city = "الغردقة"' /tmp/adhan-settings.json > /tmp/adhan-settings2.json || true
             echo "settings used: $(jq -c '{adhan_on, salawat_on, last_run_code, city, tz}' /tmp/adhan-settings2.json)"
             adb push /tmp/adhan-settings2.json /data/local/tmp/settings-adhan.json
             adb shell "cp /data/local/tmp/settings-adhan.json /data/data/com.waleed.noor/files/settings.json"
@@ -380,27 +380,32 @@ jobs:
             adb shell "cat /data/data/com.waleed.noor/shared_prefs/noor.xml" > shots/60b-adhan-plan-prefs.txt || true
             adb shell dumpsys alarm > shots/61-alarms-after-adhan.txt || true
             echo "adhan alarm count: $(grep -cE 'Alarm\{.*com.waleed.noor\}' shots/61-alarms-after-adhan.txt)"
-            grep -oE 'origWhen [0-9]{13}' shots/61-alarms-after-adhan.txt | grep -oE '[0-9]{13}' | sort -n | head -1 > /tmp/earliest.txt
-            echo "earliest adhan alarm (ms): [$(cat /tmp/earliest.txt)]"
-            TARGET=$(( $(cat /tmp/earliest.txt) / 1000 - 90 )); echo "target epoch: $TARGET"; date -u -d @$TARGET +%m%d%H%M%Y.%S > /tmp/stamp.txt; echo "stamp: $(cat /tmp/stamp.txt)"
+            # --- إطلاق حقيقي: نرجّع ساعة المحاكي لـ ١٨:١٥ القاهرة، وبعدها نفتح التطبيق عشان يبني الجدول من الوقت الجديد ---
+            # (تقديم الساعة بعد ما المنبهات اتسجلت بيلخبط AlarmManager، فبنغيّر الوقت الأول وبعدين نشغّل)
             adb shell settings put global auto_time 0 || true
-            adb shell "date $(cat /tmp/stamp.txt)" || true
-            echo "device clock now: $(adb shell date)"
-            adb shell dumpsys alarm | grep -E 'Alarm\{.*com.waleed.noor\}' | head -4
-            adb shell dumpsys alarm | grep -E 'Alarm\{.*com.waleed.noor\}' | head -3 > shots/61b-alarms-after-clock.txt || true
-            echo "--- alarms right after the clock move ---"; cat shots/61b-alarms-after-clock.txt
-            sleep 15; adb logcat -d -s NoorAdhan | tail -20 > shots/63a-adhan-15s.txt || true
-            sleep 15; adb logcat -d -s NoorAdhan | tail -20 > shots/63b-adhan-30s.txt || true
-            sleep 30; adb logcat -d -s NoorAdhan | tail -30 > shots/63c-adhan-60s.txt || true
-            sleep 60; adb logcat -d -s NoorAdhan | tail -30 > shots/63d-adhan-120s.txt || true
+            adb shell "date 122816152026.00" || true
+            echo "device clock: $(adb shell date)"
+            adb shell am force-stop com.waleed.noor
+            sleep 2
+            adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
+            sleep 22
+            adb exec-out screencap -p > shots/60c-home-before-adhan.png
+            adb shell "cat /data/data/com.waleed.noor/shared_prefs/noor.xml" > shots/60d-plan-before-fire.txt || true
+            echo "--- first entries of the plan (should be العشاء 18:20) ---"; grep -o 'adhan_plan[^<]*' shots/60d-plan-before-fire.txt | head -c 400
+            echo ""
+            adb shell dumpsys alarm | grep -E 'Alarm\{.*com.waleed.noor\}' | head -3 > shots/61c-alarms-armed.txt || true
+            echo "--- alarms armed before Isha ---"; cat shots/61c-alarms-armed.txt
+            sleep 190
+            adb logcat -d -s NoorAdhan | tail -20 > shots/63a-adhan-190s.txt || true
+            sleep 100
             adb exec-out screencap -p > shots/62-adhan-fired.png
+            adb logcat -d -s NoorAdhan | tail -30 > shots/63b-adhan-290s.txt || true
             adb shell dumpsys alarm | grep -E 'Alarm\{.*com.waleed.noor\}' | head -3 > shots/67-alarms-after.txt || true
             adb shell dumpsys activity services com.waleed.noor > shots/64-adhan-service.txt || true
             adb shell dumpsys audio > shots/66-adhan-audio.txt || true
             adb shell dumpsys notification --noredact | grep -iE 'adhan|waleed' | head -20 > shots/65-adhan-notif.txt || true
             adb logcat -d > shots/68-logcat-full.txt || true
             echo "--- NoorAdhan tag ---"; adb logcat -d -s NoorAdhan | tail -25
-            echo "--- alarms after the wait ---"; cat shots/67-alarms-after.txt
             echo "--- service after the alarm ---"; grep -iE 'AdhanService|ServiceRecord' shots/64-adhan-service.txt | head -10
             echo "--- audio ---"; grep -iE 'state:started|USAGE_ALARM' shots/66-adhan-audio.txt | head -10
             adb logcat -d > logcat.txt
