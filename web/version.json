@@ -1,8 +1,8 @@
 {
-  "version_code": 48,
-  "version_name": "0.5.18",
-  "apk_url": "https://github.com/waleedAbdelghafar/noor/releases/download/v0.5.18/noor-0.5.18-arm64.apk",
-  "size": 16303640,
-  "sha256": "95a52e636990df98a309aca353d4f47f734d5c004c58d291e88744ca91b14aca",
-  "notes": "فاصل تذكير الصلاة على النبي بقى يتغيّر فعلاً: قبل كده كانت الشيبس واقفة على «ربع ساعة» مهما ضغطت، دلوقتي أي اختيار بيتحدد وبيتحفظ."
+  "version_code": 49,
+  "version_name": "0.5.19",
+  "apk_url": "https://github.com/waleedAbdelghafar/noor/releases/download/v0.5.19/noor-0.5.19-arm64.apk",
+  "size": 16307736,
+  "sha256": "41982f2d9c88348d743be2db9a556290b5a22d2a6a038678dbe2ee92e2fb26fd",
+  "notes": "الأذان بقى أضمن في الخلفية: لو النظام منع تشغيل الصوت، بيظهر إشعار بصوت المؤذن بدل إشعار صامت. والجدول بيتسجل من جديد بعد إعادة تشغيل الموبايل أو تغيير الوقت أو المنطقة الزمنية أو تحديث التطبيق، وبيغطي ٣٠ يوم بدل ٧."
 }
