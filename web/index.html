@@ -157,10 +157,48 @@
       });
     </script>
     <script type="module">
-      import init from "./noor.js?v=19";
+      import init from "./noor.js?v=__NOOR_VERSION__";
       // Slint ياخد canvas بالـ id ولازم يبقى موجود في الصفحة قبل التشغيل.
-      // بنحمّل الـ wasm بعنوان فيه رقم النسخة عشان المتصفح ما يستخدمش نسخة قديمة من الكاش
-      init("./noor_bg.wasm?v=19").then(() => {
+      // الملف الأصلي ١٧ ميجا، وGitHub Pages بيبعته من غير ضغط، فبيبقى تقيل جدًا على
+      // الموبايل. بننزّل نسخة مضغوطة (٣.٥ ميجا) ونفكها في المتصفح، وبنعرض نسبة التنزيل.
+      const V = "__NOOR_VERSION__";
+      const setBoot = (t) => {
+        const b = document.getElementById("boot");
+        if (b) b.textContent = t;
+      };
+      async function wasmUrl() {
+        const gz = "./noor_bg.wasm.gz?v=" + V;
+        const raw = "./noor_bg.wasm?v=" + V;
+        try {
+          const r = await fetch(gz);
+          if (!r.ok) throw new Error("gz " + r.status);
+          if ((r.headers.get("content-encoding") || "").indexOf("gzip") !== -1) {
+            return URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: "application/wasm" }));
+          }
+          if (typeof DecompressionStream === "undefined") throw new Error("no DecompressionStream");
+          const total = parseInt(r.headers.get("content-length") || "0", 10);
+          const reader = r.body.getReader();
+          const chunks = [];
+          let got = 0;
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            got += value.length;
+            if (total) setBoot("بنجهّز نور… " + Math.round((got * 100) / total) + "%");
+          }
+          setBoot("بنجهّز نور… بيفتح");
+          const plain = await new Response(
+            new Blob(chunks).stream().pipeThrough(new DecompressionStream("gzip"))
+          ).arrayBuffer();
+          return URL.createObjectURL(new Blob([plain], { type: "application/wasm" }));
+        } catch (e) {
+          window.__errs = window.__errs || [];
+          window.__errs.push("gz: " + (e && (e.message || e)));
+          return raw;
+        }
+      }
+      wasmUrl().then((url) => init(url)).then(() => {
         const boot = document.getElementById("boot");
         if (boot) boot.remove();
         fitApp();

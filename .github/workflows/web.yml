@@ -48,8 +48,12 @@ jobs:
           # رقم النسخة اللي على شريط المعاينة بياخده من Cargo.toml، عشان ما يبقاش تاريخ قديم
           VER=$(awk '/^version = /{gsub(/[" ]/,""); sub("version=",""); print; exit}' Cargo.toml)
           echo "web version: $VER"
-          sed -i "s/__NOOR_VERSION__/$VER/" pkg/index.html
+          sed -i "s/__NOOR_VERSION__/$VER/g" pkg/index.html
           grep -o 'نسخة [0-9.]*' pkg/index.html || true
+          # نسخة مضغوطة من الـ wasm: الأصل ١٧ ميجا وبيتبعت من غير ضغط، فبنبعته ٣.٥ ميجا
+          # والصفحة بتفك الضغط بنفسها
+          gzip -9 -k -f pkg/noor_bg.wasm
+          ls -l pkg/noor_bg.wasm pkg/noor_bg.wasm.gz
           # ملف النسخة اللي التطبيق بيقراه عشان يعرف فيه تحديث
           if [ -f web/version.json ]; then cp web/version.json pkg/version.json; fi
           mkdir -p pkg/adhan
