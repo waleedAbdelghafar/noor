@@ -194,6 +194,8 @@ pub fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
     ui.set_tasbih_vibrate(s.tasbih_vibrate);
     ui.set_tasbih_remind(s.tasbih_remind);
     ui.set_salawat_on(s.salawat_on);
+    // لازم الفاصل المحفوظ يروح للواجهة، وإلا الشيبس تفضل على القيمة الافتراضية
+    ui.set_salawat_interval(s.salawat_interval as i32);
     // نص واضح بالفاصل المحفوظ، قصير عشان ما يتقصّش على أي مقاس خط
     ui.set_salawat_summary(SharedString::from(format!(
         "التذكير كل {}",
