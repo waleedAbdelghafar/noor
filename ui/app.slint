@@ -23,6 +23,8 @@ export component App inherits Window {
     background: T.bg;
     preferred-width: 400px;
     preferred-height: 860px;
+    // ارتفاع شريط التابات + مساحة شريط التنقل السفلي في النظام (gesture bar)
+    private property <length> bar-h: 74px + root.safe-area-insets.bottom;
 
     in-out property <int> tab: 0;
     in-out property <[TabRow]> tabs: [];
@@ -267,7 +269,7 @@ export component App inherits Window {
                 x: 0px;
                 y: 0px;
                 width: root.width;
-                height: root.height - 74px;
+                height: root.height - root.bar-h;
                 visible: root.tab == 0;
                 HomeView {
                     x: 0px;
@@ -300,7 +302,7 @@ export component App inherits Window {
                 x: 0px;
                 y: 0px;
                 width: root.width;
-                height: root.height - 74px;
+                height: root.height - root.bar-h;
                 visible: root.tab == 1;
                 QuranView {
                     x: 0px;
@@ -318,7 +320,7 @@ export component App inherits Window {
                 x: 0px;
                 y: 0px;
                 width: root.width;
-                height: root.height - 74px;
+                height: root.height - root.bar-h;
                 visible: root.tab == 2;
                 AdhkarView {
                     x: 0px;
@@ -345,7 +347,7 @@ export component App inherits Window {
                 x: 0px;
                 y: 0px;
                 width: root.width;
-                height: root.height - 74px;
+                height: root.height - root.bar-h;
                 visible: root.tab == 4;
                 TasbihView {
                     x: 0px;
@@ -401,7 +403,7 @@ export component App inherits Window {
                 x: 0px;
                 y: 0px;
                 width: root.width;
-                height: root.height - 74px;
+                height: root.height - root.bar-h;
                 visible: root.tab == 3;
                 SettingsView {
                     x: 0px;
@@ -431,7 +433,7 @@ export component App inherits Window {
         }
 
         Rectangle {
-            height: 74px;
+            height: root.bar-h;
             background: T.card;
             Rectangle {
                 y: 0px;
@@ -443,7 +445,7 @@ export component App inherits Window {
                 x: 6px + ((parent.width - 12px) / 5) * i;
                 y: 8px;
                 width: (parent.width - 12px) / 5;
-                height: parent.height - 24px;
+                height: 50px;
                 border-radius: 14px;
                 background: root.tab == t.idx ? T.green-soft : transparent;
                 VerticalLayout {
@@ -451,10 +453,17 @@ export component App inherits Window {
                     height: parent.height;
                     alignment: center;
                     spacing: 1px;
-                    AdhkarIcon {
-                        n: t.idx == 0 ? 141 : t.idx == 1 ? 142 : t.idx == 2 ? 144 : t.idx == 3 ? 145 : 143;
-                        sz: 22px;
-                        tint: root.tab == t.idx ? T.green : T.dim;
+                    Rectangle {
+                        width: parent.width;
+                        height: 22px;
+                        background: transparent;
+                        AdhkarIcon {
+                            x: (parent.width - 22px) / 2;
+                            y: 0px;
+                            n: t.idx == 0 ? 141 : t.idx == 1 ? 142 : t.idx == 2 ? 144 : t.idx == 3 ? 145 : 143;
+                            sz: 22px;
+                            tint: root.tab == t.idx ? T.green : T.dim;
+                        }
                     }
                     Text {
                         text: t.label;
