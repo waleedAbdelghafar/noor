@@ -42,6 +42,7 @@ export component QuranView inherits Rectangle {
                         height: parent.height + 24px;
                         text <=> root.q-search;
                         placeholder-text: "ابحث باسم السورة أو رقمها";
+                        horizontal-alignment: right;
                         font-family: T.ui;
                         font-size: 14px;
                         edited(t) => { root.filter-surahs(t); }

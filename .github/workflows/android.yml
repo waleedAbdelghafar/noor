@@ -215,6 +215,16 @@ jobs:
             adb shell input tap 60 120; sleep 2
             adb shell input tap 1000 294; sleep 3
             # tab: الإعدادات
+            # --- search field alignment (caret on the right) ---
+            adb shell am force-stop com.waleed.noor; sleep 1
+            adb shell monkey -p com.waleed.noor -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 8
+            adb shell input tap 324 2230; sleep 4
+            adb shell input tap 540 455; sleep 3; adb exec-out screencap -p > shots/28-adhkar-focus.png
+            adb shell input text "abc"; sleep 3; adb exec-out screencap -p > shots/28b-adhkar-typed.png
+            adb shell am force-stop com.waleed.noor; sleep 1
+            adb shell monkey -p com.waleed.noor -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 8
+            adb shell input tap 756 2230; sleep 4
+            adb shell input tap 540 455; sleep 3; adb exec-out screencap -p > shots/29-quran-focus.png
             # --- star check: chapter card favourite toggle and the favourites screen ---
             adb shell am force-stop com.waleed.noor; sleep 1
             adb shell monkey -p com.waleed.noor -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 8

@@ -55,6 +55,7 @@ export component AdhkarView inherits Rectangle {
                         height: parent.height + 24px;
                         text <=> root.a-search;
                         placeholder-text: "ابحث في الأذكار";
+                        horizontal-alignment: right;
                         font-family: T.ui;
                         font-size: 14px;
                         edited(t) => { root.filter-cats(t); }
