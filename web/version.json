@@ -1,8 +1,8 @@
 {
-  "version_code": 45,
-  "version_name": "0.5.15",
-  "apk_url": "https://github.com/waleedAbdelghafar/noor/releases/download/v0.5.15/noor-0.5.15-arm64.apk",
+  "version_code": 46,
+  "version_name": "0.5.16",
+  "apk_url": "https://github.com/waleedAbdelghafar/noor/releases/download/v0.5.16/noor-0.5.16-arm64.apk",
   "size": 16299544,
-  "sha256": "71993b2ff6617eabc7bb3803b16fe8cd742e428e4a759be4e660b7e35a5123be",
-  "notes": "صندوق البحث بقى كامل في تابي الأذكار والقرآن، والتحديث الذاتي بقى عارف رقم النسخة الصح."
+  "sha256": "ecf6e9a868b046b72ced89fc13ee02a26ac27409718eed35886195c19aaf0b9e",
+  "notes": "صندوق البحث في تابي الأذكار والقرآن بقى محاذاة يمين، والمؤشر بيبدأ من اليمين."
 }
