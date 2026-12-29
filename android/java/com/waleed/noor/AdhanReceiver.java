@@ -18,8 +18,8 @@ import android.os.PowerManager;
 /**
  * Fired by the alarm: start the adhan service, then keep the remaining alarms scheduled.
  *
- * «اقتربت صلاة …» is sound only: the clip plays straight from this receiver with a wake lock,
- * so there is no foreground service and no notification at all.
+ * «اقتربت صلاة …» بيشتغل من الرسبفر نفسه (صوت + إشعار) بمفتاح واحد في الإعدادات،
+ * من غير خدمة في الخلفية.
  */
 public class AdhanReceiver extends BroadcastReceiver {
     public static final String ACTION_SALAWAT = "com.waleed.noor.SALAWAT";
@@ -38,12 +38,18 @@ public class AdhanReceiver extends BroadcastReceiver {
                 + (intent != null ? intent.getStringExtra("label") : null)
                 + " action=" + (intent != null ? intent.getAction() : null));
 
-        // «اقتربت صلاة …»: صوت بس، من غير خدمة ومن غير إشعار
+        // «اقتربت صلاة …»: صوت + إشعار، الاتنين على نفس المفتاح
         if ("approach".equals(kind)) {
-            playApproach(ctx, intent != null ? intent.getStringExtra("voice") : null);
+            String voice = intent != null ? intent.getStringExtra("voice") : null;
+            String label = intent != null ? intent.getStringExtra("label") : null;
+            int lead = intent != null ? intent.getIntExtra("lead", 5) : 5;
+            playApproach(ctx, voice);
+            postApproachNotification(ctx, label, lead);
             AdhanScheduler.rescheduleFromPrefs(ctx);
             return;
         }
+        // الأذان جه: نشيل إشعار «اقتربت صلاة» بتاع نفس الصلاة
+        cancelApproachNotification(ctx);
 
         boolean salawatIntent = "salawat".equals(kind);
         boolean currentIdentity = intent != null && ACTION_SALAWAT.equals(intent.getAction());
@@ -121,8 +127,65 @@ public class AdhanReceiver extends BroadcastReceiver {
         }
     }
 
-    private static void stopApproach() {
-        if (approachPlayer != null) {
+    /** إشعار «اقتربت صلاة …» — نفس شكل إشعار التذكير: قناة صامتة، بلا أزرار. */
+    private static void postApproachNotification(Context ctx, String label, int lead) {
+        try {
+            NotificationManager nm =
+                    (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            String channel = "approach";
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel ch = new NotificationChannel(channel, "اقتربت صلاة",
+                        NotificationManager.IMPORTANCE_DEFAULT);
+                ch.setSound(null, null);
+                ch.enableVibration(false);
+                ch.enableLights(false);
+                ch.setShowBadge(false);
+                nm.createNotificationChannel(ch);
+            }
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                    ? new Notification.Builder(ctx, channel)
+                    : new Notification.Builder(ctx);
+            b.setContentTitle("اقتربت صلاة " + (label == null ? "" : label))
+                    .setContentText("باقي " + arabicNumber(lead) + " دقايق")
+                    .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                    .setAutoCancel(true)
+                    .setCategory(Notification.CATEGORY_REMINDER);
+            Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
+            if (launch != null) {
+                launch.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                b.setContentIntent(PendingIntent.getActivity(ctx, 0, launch,
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+            }
+            nm.notify(5, b.build());
+            android.util.Log.i("NoorAdhan", "approach notification posted label=" + label
+                    + " lead=" + lead);
+        } catch (Throwable t) {
+            android.util.Log.w("NoorAdhan", "approach notification failed: " + t);
+        }
+    }
+
+    private static void cancelApproachNotification(Context ctx) {
+        try {
+            NotificationManager nm =
+                    (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(5);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** ٥ → «٥» بالأرقام العربية. */
+    private static String arabicNumber(int n) {
+        String s = Integer.toString(n);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            sb.append(c >= '0' && c <= '9' ? (char) ('\u0660' + (c - '0')) : c);
+        }
+        return sb.toString();
+    }
+
+    private static void stopApproach() {        if (approachPlayer != null) {
             try { approachPlayer.stop(); } catch (Exception ignored) {}
             try { approachPlayer.release(); } catch (Exception ignored) {}
             approachPlayer = null;

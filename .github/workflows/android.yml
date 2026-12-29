@@ -462,6 +462,8 @@ jobs:
             echo "--- audio ---"; grep -iE 'USAGE_ALARM|state:started' shots/84-approach-audio.txt | head -6
             adb shell dumpsys notification --noredact | grep -c 'pkg=com.waleed.noor' > shots/85-notifs-after.txt || true
             echo "notifications after: $(cat shots/85-notifs-after.txt)"
+            adb shell dumpsys notification --noredact | grep -A8 'pkg=com.waleed.noor' > shots/85b-approach-notif.txt || true
+            echo "--- approach notification ---"; grep -E 'android.title|android.text|channel=' shots/85b-approach-notif.txt | head -6
             adb exec-out screencap -p > shots/86-approach-screen.png
             adb shell dumpsys activity services com.waleed.noor > shots/87-approach-service.txt || true
             echo "--- service (should be none) ---"; grep -c 'AdhanService' shots/87-approach-service.txt || true
