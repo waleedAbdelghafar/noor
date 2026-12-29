@@ -151,9 +151,29 @@ impl Settings {
     }
 
     pub fn load(dir: &Path) -> Self {
-        std::fs::read_to_string(dir.join("settings.json"))
-            .ok()
-            .and_then(|s| serde_json::from_str::<Settings>(&s).ok())
+        let path = dir.join("settings.json");
+        let backup = dir.join("settings.json.bak");
+        let raw = std::fs::read_to_string(&path).ok();
+        let parsed = raw
+            .as_deref()
+            .and_then(|s| serde_json::from_str::<Settings>(s).ok());
+        let from_backup = || {
+            std::fs::read_to_string(&backup)
+                .ok()
+                .and_then(|b| serde_json::from_str::<Settings>(&b).ok())
+        };
+        let start = match parsed {
+            Some(s) => Some(s),
+            None => {
+                if raw.is_some() {
+                    // الملف موجود بس مش مقروء: نحتفظ بنسخة منه للتشخيص، ونجرب الاحتياطي
+                    let _ = std::fs::copy(&path, dir.join("settings.corrupt.json"));
+                    eprintln!("noor: settings.json is unreadable, using the backup");
+                }
+                from_backup()
+            }
+        };
+        start
             .map(|mut s| {
                 if s.quran_font_size < 18 || s.quran_font_size > 40 {
                     s.quran_font_size = 26;
@@ -178,9 +198,29 @@ impl Settings {
     }
 
     pub fn save(&self, dir: &Path) {
-        let _ = std::fs::create_dir_all(dir);
-        if let Ok(text) = serde_json::to_string_pretty(self) {
-            let _ = std::fs::write(dir.join("settings.json"), text);
+        let path = dir.join("settings.json");
+        let tmp = dir.join("settings.json.tmp");
+        let text = match serde_json::to_string_pretty(self) {
+            Ok(t) => t,
+            Err(e) => {
+                eprintln!("noor: could not encode settings: {e}");
+                return;
+            }
+        };
+        if let Err(e) = std::fs::create_dir_all(dir) {
+            eprintln!("noor: could not create {}: {e}", dir.display());
+            return;
+        }
+        // نكتب في ملف مؤقت وننقله: الكتابة اللي بتتقطع ما بتضيّعش الإعدادات القديمة
+        if let Err(e) = std::fs::write(&tmp, &text) {
+            eprintln!("noor: could not write settings: {e}");
+            return;
+        }
+        if path.exists() {
+            let _ = std::fs::copy(&path, dir.join("settings.json.bak"));
+        }
+        if let Err(e) = std::fs::rename(&tmp, &path) {
+            eprintln!("noor: could not replace settings.json: {e}");
         }
     }
 }
@@ -197,4 +237,58 @@ pub fn data_dir() -> PathBuf {
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".noor")))
         .unwrap_or_else(|| PathBuf::from("."))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("noor-settings-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        dir
+    }
+
+    #[test]
+    fn settings_survive_a_save_and_load() {
+        let dir = temp_dir("roundtrip");
+        let mut s = Settings::default();
+        s.city = "الغردقة".to_string();
+        s.gov = "البحر الأحمر".to_string();
+        s.tasbih_total = 4242;
+        s.favs.push("3:7".to_string());
+        s.save(&dir);
+        let back = Settings::load(&dir);
+        assert_eq!(back.city, "الغردقة");
+        assert_eq!(back.tasbih_total, 4242);
+        assert_eq!(back.favs, vec!["3:7".to_string()]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_corrupt_file_falls_back_to_the_backup() {
+        let dir = temp_dir("corrupt");
+        let mut s = Settings::default();
+        s.city = "الإسكندرية".to_string();
+        s.save(&dir);
+        s.save(&dir);
+        std::fs::write(dir.join("settings.json"), "{ this is not json").unwrap();
+        let back = Settings::load(&dir);
+        assert_eq!(back.city, "الإسكندرية", "لازم ترجع النسخة الاحتياطية");
+        assert!(dir.join("settings.corrupt.json").exists(), "الملف الخرب بيتحفظ للتشخيص");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn values_are_clamped_on_load() {
+        let dir = temp_dir("clamp");
+        let mut s = Settings::default();
+        s.approach_lead = 99;
+        s.quran_font_size = 4;
+        s.save(&dir);
+        let back = Settings::load(&dir);
+        assert_eq!(back.approach_lead, 5);
+        assert_eq!(back.quran_font_size, 26);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

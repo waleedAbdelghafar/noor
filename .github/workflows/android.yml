@@ -565,6 +565,19 @@ jobs:
             start.txt
           if-no-files-found: warn
 
+  tests:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fontconfig for Slint
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libfontconfig1-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: host
+      - name: Run the library tests
+        run: cargo test --lib
+
   cpu_before:
     name: CPU before (0.5.7)
     runs-on: ubuntu-latest

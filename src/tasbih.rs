@@ -47,10 +47,8 @@ pub fn roll(s: &mut Settings) {
     if s.tasbih_day == t {
         return;
     }
-    if !s.tasbih_day.is_empty() && s.tasbih_count > 0 {
-        let old = s.tasbih_day.clone();
-        set_count(s, &old, s.tasbih_count);
-    }
+    // مجموع اليوم محفوظ في السجل مع كل ضغطة، فالترحيل مش محتاج يكتبه تاني —
+    // وكان بيكتب العدّاد الظاهر (اللي بيرجع صفر عند الهدف) بدل المجموع الحقيقي.
     s.tasbih_day = t;
     s.tasbih_count = 0;
 }
@@ -78,13 +76,14 @@ pub fn tap(s: &mut Settings) -> Tap {
     roll(s);
     s.tasbih_count = s.tasbih_count.saturating_add(1);
     s.tasbih_total = s.tasbih_total.saturating_add(1);
-    let hit_goal = s.tasbih_count == s.tasbih_goal;
     let day = s.tasbih_day.clone();
-    set_count(s, &day, s.tasbih_count);
+    // مجموع اليوم الحقيقي: كل الضغطات، مش العدّاد الظاهر اللي بيرجع صفر عند الهدف
+    let day_total = count_on(s, &day).saturating_add(1);
+    set_count(s, &day, day_total);
+    let hit_goal = day_total == s.tasbih_goal;
     let at_target = s.tasbih_target > 0 && s.tasbih_count % s.tasbih_target == 0;
     if at_target {
         s.tasbih_count = 0;
-        set_count(s, &day, 0);
     }
     Tap { at_target, hit_goal }
 }
@@ -92,17 +91,12 @@ pub fn tap(s: &mut Settings) -> Tap {
 /// Consecutive days, up to today, on which the daily goal was met.
 pub fn streak(s: &Settings) -> u32 {
     let today_d = chrono::Utc::now().with_timezone(&s.tz()).date_naive();
-    let today_s = today_in(s);
     let mut n = 0;
     let mut first = true;
     let mut day = today_d;
     for _ in 0..400 {
         let key = day.format("%Y-%m-%d").to_string();
-        let c = if key == today_s {
-            s.tasbih_count
-        } else {
-            count_on(s, &key)
-        };
+        let c = count_on(s, &key);
         if c >= s.tasbih_goal {
             n += 1;
         } else if !first {
@@ -118,19 +112,13 @@ pub fn streak(s: &Settings) -> u32 {
 /// The last seven days, oldest first, with whether the goal was met.
 pub fn week(s: &Settings) -> Vec<(String, bool)> {
     let today_d = chrono::Utc::now().with_timezone(&s.tz()).date_naive();
-    let today_s = today_in(s);
     let mut out = Vec::new();
     for back in (0..7).rev() {
         let Some(d) = today_d.checked_sub_signed(chrono::Duration::days(back)) else {
             continue;
         };
         let key = d.format("%Y-%m-%d").to_string();
-        let c = if key == today_s {
-            s.tasbih_count
-        } else {
-            count_on(s, &key)
-        };
-        out.push((key, c >= s.tasbih_goal));
+        out.push((key, count_on(s, &key) >= s.tasbih_goal));
     }
     out
 }
@@ -179,5 +167,83 @@ pub fn weekday_letter(d: &NaiveDate) -> &'static str {
         chrono::Weekday::Wed => "ر",
         chrono::Weekday::Thu => "خ",
         chrono::Weekday::Fri => "ج",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn settings() -> Settings {
+        let mut s = Settings::default();
+        s.tasbih_target = 33;
+        s.tasbih_goal = 100;
+        s.tz = "Africa/Cairo".to_string();
+        s.tasbih_day = today_in(&s);
+        s
+    }
+
+    #[test]
+    fn the_target_does_not_erase_the_days_total() {
+        let mut s = settings();
+        let mut at_target = 0;
+        for _ in 0..33 {
+            if tap(&mut s).at_target {
+                at_target += 1;
+            }
+        }
+        assert_eq!(at_target, 1);
+        assert_eq!(s.tasbih_count, 0, "العداد الظاهر يرجع صفر عند الهدف");
+        assert_eq!(count_on(&s, &s.tasbih_day), 33, "مجموع اليوم لازم يفضل 33");
+        assert_eq!(s.tasbih_total, 33);
+    }
+
+    #[test]
+    fn the_daily_goal_is_reached_on_the_real_total() {
+        let mut s = settings();
+        let mut goals = 0;
+        for _ in 0..100 {
+            if tap(&mut s).hit_goal {
+                goals += 1;
+            }
+        }
+        assert_eq!(goals, 1, "الهدف اليومي بيتحقق مرة واحدة عند 100");
+        assert_eq!(count_on(&s, &s.tasbih_day), 100);
+    }
+
+    #[test]
+    fn a_new_day_starts_from_zero_and_keeps_history() {
+        let mut s = settings();
+        for _ in 0..5 {
+            tap(&mut s);
+        }
+        let yesterday = s.tasbih_day.clone();
+        s.tasbih_day = "2000-01-01".to_string();
+        s.tasbih_count = 0;
+        roll(&mut s);
+        assert_eq!(s.tasbih_count, 0);
+        assert_ne!(s.tasbih_day, "2000-01-01");
+        assert_eq!(count_on(&s, &yesterday), 5, "سجل الأمس ما اتغيرش");
+    }
+
+    #[test]
+    fn week_and_streak_read_the_stored_totals() {
+        let mut s = settings();
+        s.tasbih_goal = 10;
+        s.tasbih_target = 1000;
+        for _ in 0..10 {
+            tap(&mut s);
+        }
+        assert_eq!(streak(&s), 1);
+        let w = week(&s);
+        assert_eq!(w.len(), 7);
+        assert!(w.last().unwrap().1, "اخر يوم في الاسبوع هو النهارده");
+    }
+
+    #[test]
+    fn arabic_digits_and_grouping() {
+        assert_eq!(ar(1234), "١٢٣٤");
+        assert_eq!(ar_grouped(1234), "١٬٢٣٤");
+        assert_eq!(ar_grouped(999), "٩٩٩");
     }
 }

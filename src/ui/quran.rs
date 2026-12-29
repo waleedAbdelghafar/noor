@@ -24,8 +24,11 @@ pub fn open_surah(ui: &App, core: &Rc<RefCell<Core>>, n: u32) {
 
 /// يفتح السورة من آية معيّنة — «متابعة القراءة» تبدأ من الآية اللي وقف عندها
 pub fn open_surah_from(ui: &App, core: &Rc<RefCell<Core>>, n: u32, from_ayah: u32) {
-    let mut c = core.borrow_mut();
     let n = n.clamp(1, 114);
+    // كل الشغل على الحالة بيخلص قبل أي نداء للواجهة: القفل ما يفضلش ماسك
+    // وإحنا بنرسم، وإلا أي نداء عكسي بيعمل panic
+    let built = {
+    let mut c = core.borrow_mut();
     let surah = match c.quran.surahs.get(n as usize - 1) {
         Some(s) => s.clone(),
         None => return,
@@ -79,26 +82,32 @@ pub fn open_surah_from(ui: &App, core: &Rc<RefCell<Core>>, n: u32, from_ayah: u3
         });
     }
     let model = Rc::new(VecModel::from(rows));
-    ui.set_ayahs(ModelRc::from(model.clone()));
-    c.ayah_model = Some(model);
+    c.ayah_model = Some(model.clone());
     c.reader_surah = n;
     c.reader_from = from as u32;
-    // نرجّع القارئ لأول آية (1 ثم 0 عشان القيمة تتغيّر حتى لو كانت صفر)
-    ui.set_reader_scroll(1.0);
-    ui.set_reader_scroll(0.0);
-    ui.set_reader_title(SharedString::from(surah.name.clone()));
-    ui.set_reader_sub(SharedString::from(format!(
-        "{} · {} آية · {}",
-        if surah.makki { "مكية" } else { "مدنية" },
-        ar(surah.ayahs.to_string()),
-        surah.tname
-    )));
-    ui.set_reader_open(true);
     if c.settings.last_surah != n {
         c.settings.last_surah = n;
         c.settings.last_ayah = from_ayah.max(1);
         c.settings.save(&c.dir);
     }
+    let title = surah.name.clone();
+    let sub = format!(
+        "{} · {} آية · {}",
+        if surah.makki { "مكية" } else { "مدنية" },
+        ar(surah.ayahs.to_string()),
+        surah.tname
+    );
+    (model, title, sub)
+    };
+
+    let (model, title, sub) = built;
+    ui.set_ayahs(ModelRc::from(model));
+    // نرجّع القارئ لأول آية (1 ثم 0 عشان القيمة تتغيّر حتى لو كانت صفر)
+    ui.set_reader_scroll(1.0);
+    ui.set_reader_scroll(0.0);
+    ui.set_reader_title(SharedString::from(title));
+    ui.set_reader_sub(SharedString::from(sub));
+    ui.set_reader_open(true);
 }
 
 /// التعليم على آية: بيحفظها وبيحدّث العلامة في نفس القائمة من غير ما يبنيها من الأول،

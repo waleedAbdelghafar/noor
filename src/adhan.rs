@@ -106,7 +106,7 @@ pub fn plan(settings: &Settings, lat: f64, lon: f64) -> String {
             let total = (*h * 60.0).round() as i64;
             let hh = ((total / 60).clamp(0, 23)) as u32;
             let mm = ((total % 60).clamp(0, 59)) as u32;
-            if let Some(dt) = tz.with_ymd_and_hms(y, mo, d, hh, mm, 0).single() {
+            if let Some(dt) = prayer::local_dt(&tz, date, hh, mm) {
                 if dt.timestamp_millis() > now.timestamp_millis() + 5_000 {
                     out.push(format!(
                         "{{\"at\":{},\"voice\":\"{}\",\"label\":\"{}\"}}",
@@ -198,6 +198,9 @@ mod android {
     // ولو كانت محفوظة في الثريد الرئيسي بس الثريد الجديد مش هيشوفها ويرجع فاضي.
     static JVM: AtomicPtr<c_void> = AtomicPtr::new(std::ptr::null_mut());
     static ACTIVITY: AtomicPtr<c_void> = AtomicPtr::new(std::ptr::null_mut());
+    /// الغلاف الوحيد المسموح — مرة واحدة للعملية كلها. قبل كده كان بيتسرّب
+    /// غلاف جديد مع كل نداء لأندرويد.
+    static VM: std::sync::OnceLock<Option<&'static jni::JavaVM>> = std::sync::OnceLock::new();
 
     pub fn remember(vm: *mut c_void, activity: *mut c_void) {
         JVM.store(vm, Ordering::Release);
@@ -211,10 +214,12 @@ mod android {
         if vm_ptr.is_null() || act_ptr.is_null() {
             return None;
         }
-        let vm = unsafe { jni::JavaVM::from_raw(vm_ptr.cast()) }.ok()?;
-        // the wrapper is tiny and the JVM outlives us; leaking it gives the env a
-        // 'static lifetime without holding a guard across the JNI calls
-        let vm: &'static jni::JavaVM = Box::leak(Box::new(vm));
+        // الغلاف بيتعمل مرة واحدة ويتربط بالعملية؛ الـJVM نفسه عايش طول عمرها
+        let vm: &'static jni::JavaVM = (*VM.get_or_init(|| {
+            unsafe { jni::JavaVM::from_raw(vm_ptr.cast()) }
+                .ok()
+                .map(|v| &*Box::leak(Box::new(v)))
+        }))?;
         let env: jni::JNIEnv<'static> = vm.attach_current_thread_permanently().ok()?;
         let activity = unsafe { jni::objects::JObject::from_raw(act_ptr.cast()) };
         Some((env, activity))

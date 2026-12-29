@@ -157,6 +157,29 @@ pub fn compute(
     }
 }
 
+/// يحوّل وقت ساعة محلية (ساعة:دقيقة) في يوم معيّن لتوقيت فعلي، ويتعامل مع
+/// يوم تغيير التوقيت الصيفي: الساعة اللي مش موجودة (فجوة) بنقدّمها ساعة،
+/// والساعة المكررة (تأخير) بناخد أول مرة. قبل كده كان `single()` بيرجّع
+/// مفيش في الحالتين، فالصلاة كانت بتتشال من الجدول خالص يوم التغيير.
+pub fn local_dt(
+    tz: &chrono_tz::Tz,
+    date: chrono::NaiveDate,
+    hour: u32,
+    minute: u32,
+) -> Option<chrono::DateTime<chrono_tz::Tz>> {
+    use chrono::TimeZone;
+    let base = date.and_hms_opt(hour, minute, 0)?;
+    for shift in [0i64, 60, -60, 120, -120] {
+        let l = base + chrono::Duration::minutes(shift);
+        match tz.from_local_datetime(&l) {
+            chrono::LocalResult::Single(d) => return Some(d),
+            chrono::LocalResult::Ambiguous(a, b) => return Some(if a <= b { a } else { b }),
+            chrono::LocalResult::None => continue,
+        }
+    }
+    None
+}
+
 /// The next prayer after `now` (local hours). Returns (name, hour, minutes left).
 pub fn next_prayer(times: &Times, now: f64) -> (&'static str, f64, f64) {
     for (name, h) in times.prayers_only() {
@@ -178,4 +201,72 @@ pub fn current_index(times: &Times, now: f64) -> i32 {
         }
     }
     idx
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cairo(y: i32, mo: u32, d: u32) -> Times {
+        compute(y, mo, d, 30.0444, 31.2357, 2.0, method("egypt"), false)
+    }
+
+    fn minutes(h: f64) -> i64 {
+        (h * 60.0).round() as i64
+    }
+
+    #[test]
+    fn cairo_matches_the_published_times() {
+        // القيم المرجعية: التقويم المصري (الهيئة المصرية العامة للمساحة) للقاهرة
+        let t = cairo(2026, 12, 29);
+        assert!((minutes(t.fajr) - (5 * 60 + 3)).abs() <= 2, "fajr {}", t.fajr);
+        assert!((minutes(t.sunrise) - (6 * 60 + 43)).abs() <= 3, "sunrise {}", t.sunrise);
+        assert!((minutes(t.dhuhr) - (11 * 60 + 47)).abs() <= 2, "dhuhr {}", t.dhuhr);
+        assert!((minutes(t.asr) - (14 * 60 + 41)).abs() <= 3, "asr {}", t.asr);
+        assert!((minutes(t.maghrib) - (17 * 60 + 0)).abs() <= 2, "maghrib {}", t.maghrib);
+        assert!((minutes(t.isha) - (18 * 60 + 21)).abs() <= 2, "isha {}", t.isha);
+    }
+
+    #[test]
+    fn hanafi_asr_is_later_than_the_standard_one() {
+        let std = cairo(2026, 6, 21);
+        let han = compute(2026, 6, 21, 30.0444, 31.2357, 2.0, method("egypt"), true);
+        assert!(han.asr > std.asr + 0.5, "std {} hanafi {}", std.asr, han.asr);
+    }
+
+    #[test]
+    fn every_prayer_sits_inside_the_day() {
+        for (mo, d) in [(1u32, 15u32), (4, 24), (6, 21), (10, 29), (12, 31)] {
+            let t = cairo(2026, mo, d);
+            for h in t.all() {
+                assert!(h > 0.0 && h < 24.0, "{} {}/{} = {}", NAMES[0], mo, d, h);
+            }
+            assert!(t.fajr < t.sunrise && t.sunrise < t.dhuhr && t.dhuhr < t.asr);
+            assert!(t.asr < t.maghrib && t.maghrib < t.isha);
+        }
+    }
+
+    #[test]
+    fn next_prayer_rolls_over_to_fajr() {
+        let t = cairo(2026, 12, 29);
+        let (name, _, left) = next_prayer(&t, t.isha + 0.5);
+        assert_eq!(name, NAMES[0]);
+        assert!(left > 0.0);
+    }
+
+    #[test]
+    fn dst_gap_and_overlap_still_resolve() {
+        use chrono::NaiveDate;
+        let tz: chrono_tz::Tz = "Africa/Cairo".parse().unwrap();
+        // مصر: التوقيت الصيفي يبدأ آخر جمعة في أبريل (٢٤/٤/٢٠٢٦) الساعة ٠٠:٠٠
+        let gap = NaiveDate::from_ymd_opt(2026, 4, 24).unwrap();
+        assert!(local_dt(&tz, gap, 0, 30).is_some(), "gap day must still resolve");
+        // وينتهي آخر خميس في أكتوبر (٢٩/١٠/٢٠٢٦) — ٢٣:٣٠ ساعة مكررة
+        let overlap = NaiveDate::from_ymd_opt(2026, 10, 29).unwrap();
+        assert!(local_dt(&tz, overlap, 23, 30).is_some(), "overlap day must still resolve");
+        // ويوم عادي لازم يرجع نفس الساعة بالظبط
+        let plain = NaiveDate::from_ymd_opt(2026, 12, 29).unwrap();
+        let dt = local_dt(&tz, plain, 5, 3).unwrap();
+        assert_eq!(dt.format("%H:%M").to_string(), "05:03");
+    }
 }

@@ -22,7 +22,9 @@ pub fn refresh_home(ui: &App, core: &Rc<RefCell<Core>>) {
     // Instant مش موجود على wasm (بيعمل panic)، فالقياس على الأندرويد بس
     #[cfg(not(target_arch = "wasm32"))]
     let t_refresh = std::time::Instant::now();
-    let mut c = core.borrow_mut();
+    // قفل للقراءة بس: الدالة بتقرا الإعدادات وترسم، ولو نداء عكسي حصل في النص
+    // (قفل تاني) القفل للقراءة ما بيعملش panic زي قفل الكتابة
+    let c = core.borrow();
     let place = c.places.find(&c.settings.gov, &c.settings.city);
     // لو المستخدم برة مصر بناخد إحداثياته زي ما هي، وإلا إحداثيات المدينة المختارة
     let (lat, lon) = match c.settings.gps() {
@@ -218,19 +220,19 @@ pub fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
     ]))));
     {
         let names: Vec<NameRow> = data::names_of_allah()
-            .into_iter()
+            .iter()
             .map(|x| NameRow {
-                name: x.name.into(),
-                meaning: x.meaning.into(),
+                name: x.name.clone().into(),
+                meaning: x.meaning.clone().into(),
                 n: SharedString::from(ar(x.n.to_string())),
             })
             .collect();
         ui.set_name_rows(ModelRc::from(Rc::new(VecModel::from(names))));
         let hadiths: Vec<HadithRow> = data::nawawi()
-            .into_iter()
+            .iter()
             .map(|x| HadithRow {
                 n: SharedString::from(format!("الحديث {}", ar(x.n.to_string()))),
-                text: x.text.into(),
+                text: x.text.clone().into(),
             })
             .collect();
         ui.set_hadith_rows(ModelRc::from(Rc::new(VecModel::from(hadiths))));

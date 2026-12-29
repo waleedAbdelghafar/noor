@@ -11,6 +11,7 @@ import android.util.Log;
 
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -111,12 +112,14 @@ public final class Updater {
             trace(ctx, "http " + http + " current=" + currentCode);
             if (http != 200) return "";
             InputStream in = c.getInputStream();
-            StringBuilder sb = new StringBuilder();
-            byte[] buf = new byte[4096];
+            // نجمع البايتات الأول وبعدين نفكّها مرة واحدة: فك كل قطعة لوحدها
+            // كان بيخرّب أي حرف عربي واقع على حدود القطعة (ملاحظات النسخة عربية)
+            ByteArrayOutputStream body = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
             int n;
-            while ((n = in.read(buf)) > 0) sb.append(new String(buf, 0, n, "UTF-8"));
+            while ((n = in.read(buf)) > 0) body.write(buf, 0, n);
             in.close();
-            JSONObject o = new JSONObject(sb.toString());
+            JSONObject o = new JSONObject(new String(body.toByteArray(), "UTF-8"));
             int code = o.optInt("version_code", 0);
             String name = o.optString("version_name", "");
             String url = o.optString("apk_url", "");
@@ -124,6 +127,10 @@ public final class Updater {
             String sha = o.optString("sha256", "");
             trace(ctx, "manifest code=" + code + " name=" + name);
             if (code <= currentCode || url.isEmpty()) return "";
+            if (sha.length() != 64) {
+                trace(ctx, "manifest without a sha256, ignored");
+                return "";
+            }
             if (skipped(ctx) >= code) return "";
             JSONObject out = new JSONObject();
             out.put("code", code);
@@ -183,9 +190,9 @@ public final class Updater {
                     c.disconnect();
                     // التحقق: الحجم والبصمة قبل ما نستخدم الملف
                     if (size > 0 && part.length() != size) throw new Exception("size");
-                    if (sha != null && sha.length() == 64) {
-                        if (!hex(md.digest()).equalsIgnoreCase(sha)) throw new Exception("sha");
-                    }
+                    // البصمة إجبارية: ملف نسخة من غير sha مرفوض، مش مقبول بالحجم بس
+                    if (sha == null || sha.length() != 64) throw new Exception("no sha256");
+                    if (!hex(md.digest()).equalsIgnoreCase(sha)) throw new Exception("sha");
                     if (out.exists() && !out.delete()) throw new Exception("old");
                     if (!part.renameTo(out)) throw new Exception("rename");
                     pct = 100;

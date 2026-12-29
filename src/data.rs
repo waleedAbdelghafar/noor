@@ -78,8 +78,13 @@ pub struct NameOfAllah {
     pub meaning: String,
 }
 
-pub fn names_of_allah() -> Vec<NameOfAllah> {
-    serde_json::from_str(include_str!("../data/names.json")).unwrap_or_default()
+/// أسماء الله الحسنى — بتتفك مرة واحدة وتفضل في الذاكرة. قبل كده كانت
+/// بتتفك من JSON مع كل تحديث لشاشة السبحة.
+pub fn names_of_allah() -> &'static [NameOfAllah] {
+    static CACHE: std::sync::OnceLock<Vec<NameOfAllah>> = std::sync::OnceLock::new();
+    CACHE.get_or_init(|| {
+        serde_json::from_str(include_str!("../data/names.json")).unwrap_or_default()
+    })
 }
 
 #[derive(Deserialize, Clone)]
@@ -88,6 +93,10 @@ pub struct Hadith {
     pub text: String,
 }
 
-pub fn nawawi() -> Vec<Hadith> {
-    serde_json::from_str(include_str!("../data/nawawi.json")).unwrap_or_default()
+/// الأربعون النووية — نفس الفكرة: فك واحد بس.
+pub fn nawawi() -> &'static [Hadith] {
+    static CACHE: std::sync::OnceLock<Vec<Hadith>> = std::sync::OnceLock::new();
+    CACHE.get_or_init(|| {
+        serde_json::from_str(include_str!("../data/nawawi.json")).unwrap_or_default()
+    })
 }
