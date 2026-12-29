@@ -460,6 +460,28 @@ jobs:
             adb exec-out screencap -p > shots/86-approach-screen.png
             adb shell dumpsys activity services com.waleed.noor > shots/87-approach-service.txt || true
             echo "--- service (should be none) ---"; grep -c 'AdhanService' shots/87-approach-service.txt || true
+            # ================= ٤) الصف السفلي فوق شريط الجيستشر =================
+            adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural || true
+            adb shell settings put secure navigation_mode 2 || true
+            adb shell wm size > shots/88-nav-info.txt || true
+            adb shell settings get secure navigation_mode >> shots/88-nav-info.txt || true
+            adb shell dumpsys window | grep -iE "navigationBar|mStableInsets" | head -5 >> shots/88-nav-info.txt || true
+            cat shots/88-nav-info.txt
+            adb shell am force-stop com.waleed.noor
+            sleep 2
+            adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
+            sleep 18
+            adb shell input tap 756 2230; sleep 5
+            adb shell input tap 540 675; sleep 6
+            adb exec-out screencap -p > shots/90-reader-inset.png
+            adb shell am force-stop com.waleed.noor
+            sleep 2
+            adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
+            sleep 18
+            adb shell input tap 324 2230; sleep 5
+            adb exec-out screencap -p > shots/90b-adhkar-home.png
+            adb shell input tap 280 720; sleep 6
+            adb exec-out screencap -p > shots/91-dhikr-inset.png
             adb logcat -d > logcat.txt
             grep -i -E "FATAL|AndroidRuntime|dlopen|libnoor|slint" logcat.txt | tail -60 || true
 
