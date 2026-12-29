@@ -50,41 +50,48 @@ public final class AdhanScheduler {
     }
 
     /** يلغي كل منبهات جدول معيّن، أذان وتنبيه اقتراب، بنفس الهوية اللي اتسلحوا بيها. */
-    public static void cancelAll(Context ctx, String json) {
+    public static int cancelAll(Context ctx, String json) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
-        if (am == null) return;
+        if (am == null) return 0;
+        int cancelled = 0;
+        int seen = 0;
         try {
             JSONArray arr = new JSONArray(json == null ? "[]" : json);
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.getJSONObject(i);
                 long at = o.optLong("at", 0);
                 if (at <= 0) continue;
+                seen++;
                 int requestCode = (int) ((at / 60000L) & 0x7fffffff);
                 Intent intent = new Intent(ctx, AdhanReceiver.class);
-                intent.putExtra("voice", o.optString("voice", "adhan_1"));
-                intent.putExtra("label", o.optString("label", ""));
                 intent.putExtra("kind", o.optString("kind", "adhan"));
-                intent.putExtra("silent", o.optBoolean("silent", false));
                 PendingIntent pi = PendingIntent.getBroadcast(
                         ctx, requestCode, intent,
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                        PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+                if (pi == null) continue;
                 am.cancel(pi);
                 pi.cancel();
+                cancelled++;
             }
         } catch (Exception ignored) {
         }
+        android.util.Log.i("NoorAdhan", "old plan cancelled entries=" + seen
+                + " cancelled=" + cancelled);
+        return cancelled;
     }
 
     public static void scheduleAll(Context ctx, String json) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         long now = System.currentTimeMillis();
+        int armed = 0;
         try {
             JSONArray arr = new JSONArray(json == null ? "[]" : json);
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.getJSONObject(i);
                 long at = o.optLong("at", 0);
                 if (at <= now + 2000) continue;
+                armed++;
                 Intent intent = new Intent(ctx, AdhanReceiver.class);
                 intent.putExtra("voice", o.optString("voice", "adhan_1"));
                 intent.putExtra("label", o.optString("label", ""));
@@ -107,6 +114,7 @@ public final class AdhanScheduler {
             }
         } catch (Exception ignored) {
         }
+        android.util.Log.i("NoorAdhan", "plan armed alarms=" + armed);
     }
 
     /**
@@ -148,7 +156,8 @@ public final class AdhanScheduler {
             Intent intent = new Intent(ctx, AdhanReceiver.class);
             PendingIntent pi = PendingIntent.getBroadcast(
                     ctx, requestCode, intent,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+            if (pi == null) continue;
             am.cancel(pi);
             pi.cancel();
             n++;

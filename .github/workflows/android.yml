@@ -483,6 +483,24 @@ jobs:
             adb shell dumpsys alarm | grep -cE 'Alarm\{.*com.waleed.noor\}' > shots/94-alarm-count-after.txt || true
             echo "noor alarms after the lead change: $(cat shots/94-alarm-count-after.txt)"
             adb shell dumpsys alarm | grep -E 'Alarm\{.*com.waleed.noor\}' > shots/94-alarms-after-lead.txt || true
+            adb logcat -d -s NoorAdhan | grep -iE 'old plan cancelled|plan armed' | tail -4 > shots/94b-lead-log.txt || true
+            echo "--- cancel/arm log after the lead change ---"; cat shots/94b-lead-log.txt
+            # ---- ٥ب) تغيير المدينة كمان: القديم بيتلغي والجديد بيتسلح، مفيش تراكم ----
+            adb shell "cat /data/data/com.waleed.noor/files/settings.json" > /tmp/city-settings.json || true
+            jq '.gov = "الإسكندرية" | .city = "الإسكندرية" | .city_manual = true | .last_run_code = 50' /tmp/city-settings.json > /tmp/city-settings2.json || true
+            echo "settings for the city change: $(jq -c '{gov, city}' /tmp/city-settings2.json)"
+            adb push /tmp/city-settings2.json /data/local/tmp/settings-city.json
+            adb shell "cp /data/local/tmp/settings-city.json /data/data/com.waleed.noor/files/settings.json"
+            adb shell "chmod 660 /data/data/com.waleed.noor/files/settings.json"
+            adb shell am force-stop com.waleed.noor
+            sleep 2
+            adb logcat -c || true
+            adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
+            sleep 22
+            adb shell dumpsys alarm | grep -cE 'Alarm\{.*com.waleed.noor\}' > shots/94c-count-after-city.txt || true
+            echo "noor alarms after the city change: $(cat shots/94c-count-after-city.txt)"
+            adb logcat -d -s NoorAdhan | grep -iE 'old plan cancelled|plan armed' | tail -4 > shots/94d-city-log.txt || true
+            echo "--- cancel/arm log after the city change ---"; cat shots/94d-city-log.txt
             # ---- ٦) إعادة تشغيل التطبيق ماينتجش منبهات مكررة (نفس الجدول) ----
             adb shell dumpsys alarm | grep -cE 'Alarm\{.*com.waleed.noor\}' > shots/95-count-restart1.txt || true
             adb shell am force-stop com.waleed.noor
@@ -491,6 +509,7 @@ jobs:
             sleep 22
             adb shell dumpsys alarm | grep -cE 'Alarm\{.*com.waleed.noor\}' > shots/96-count-restart2.txt || true
             echo "noor alarms restart1=$(cat shots/95-count-restart1.txt) restart2=$(cat shots/96-count-restart2.txt)"
+            adb logcat -d -s NoorAdhan | grep -iE 'old plan cancelled|plan armed' | tail -4 > shots/96b-restart-log.txt || true
             # ---- ٧) المسح اللي مرة واحدة للمنبهات اليتيمة ----
             adb shell am force-stop com.waleed.noor
             adb shell "sed -i 's/name=\"alarm_sweep_done_520\" value=\"true\"/name=\"alarm_sweep_done_520\" value=\"false\"/' /data/data/com.waleed.noor/shared_prefs/noor.xml" || true
