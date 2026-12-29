@@ -546,10 +546,11 @@ export component App inherits Window {
                 }
             }
             Rectangle {
-                height: 62px;
+                height: 62px + root.safe-area-insets.bottom;
                 background: T.card;
                 HorizontalLayout {
                     padding: 10px;
+                    padding-bottom: 10px + root.safe-area-insets.bottom;
                     spacing: 8px;
                     Rectangle {
                         horizontal-stretch: 1;
@@ -669,11 +670,12 @@ export component App inherits Window {
             }
             // التنقل بين الأذكار
             Rectangle {
-                height: 62px;
+                height: 62px + root.safe-area-insets.bottom;
                 background: T.card;
                 HorizontalLayout {
                     alignment: space-between;
                     padding: 10px;
+                    padding-bottom: 10px + root.safe-area-insets.bottom;
                     spacing: 10px;
                     Rectangle {
                         width: prev-txt.preferred-width + 34px;
