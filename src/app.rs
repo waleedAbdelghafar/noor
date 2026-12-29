@@ -24,7 +24,7 @@ use std::time::Duration;
 /// Western digits -> Arabic-Indic digits.
 
 /// رقم النسخة اللي بنقارن بيه ملف version.json — لازم يطابق اللي في المانيفست.
-pub const VERSION_CODE: i32 = 50;
+pub const VERSION_CODE: i32 = 51;
 
 pub struct Core {
     pub dir: std::path::PathBuf,
@@ -249,6 +249,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
         ui.set_method_label(SharedString::from(prayer::method(&c.settings.method).name));
         ui.set_asr_hanafi(c.settings.asr_hanafi);
         ui.set_approach_on(c.settings.approach_on);
+        ui.set_approach_lead(c.settings.approach_lead);
         ui.set_q_font(c.settings.quran_font_size);
         ui.set_font_label(SharedString::from(ar(c.settings.quran_font_size.to_string())));
         ui.set_hijri_adj_label(SharedString::from(ar(c.settings.hijri_adjust.to_string())));

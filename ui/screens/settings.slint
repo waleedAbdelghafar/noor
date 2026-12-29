@@ -1,13 +1,14 @@
 //! SettingsView
 
 import { T } from "../globals.slint";
-import { Card, RoundButton, SettingsRow } from "../components/shared.slint";
+import { Card, Chip, RoundButton, SettingsRow } from "../components/shared.slint";
 
 export component SettingsView inherits Rectangle {
     in property <string> city-label;
     in property <string> method-label;
     in property <bool> asr-hanafi;
     in property <bool> approach-on;
+    in property <int> approach-lead;
     in property <string> hijri-adj-label;
     in property <string> font-label;
     in property <string> version;
@@ -19,6 +20,7 @@ export component SettingsView inherits Rectangle {
     callback open-adhan();
     callback toggle-asr();
     callback toggle-approach();
+    callback pick-approach-lead(int);
     callback shift-hijri(int);
     callback zoom(int);
     callback open-update();
@@ -101,12 +103,37 @@ export component SettingsView inherits Rectangle {
                                     TouchArea { clicked => { root.toggle-approach(); } }
                                 }
                                 Text {
-                                    text: "تنبيه وإشعار قبل الصلاة بخمس دقايق";
+                                    text: "تنبيه وإشعار قبل الصلاة";
                                     font-family: T.ui;
                                     font-size: 15px;
                                     color: T.text;
                                     vertical-alignment: center;
                                     horizontal-alignment: right;
+                                }
+                            }
+                        }
+                        Rectangle {
+                            height: 44px;
+                            opacity: root.approach-on ? 1.0 : 0.45;
+                            HorizontalLayout {
+                                alignment: end;
+                                spacing: 8px;
+                                padding-left: 16px;
+                                padding-right: 16px;
+                                Chip {
+                                    label: "٥ دقايق";
+                                    active: root.approach-lead == 5;
+                                    clicked => { root.pick-approach-lead(5); }
+                                }
+                                Chip {
+                                    label: "١٠ دقايق";
+                                    active: root.approach-lead == 10;
+                                    clicked => { root.pick-approach-lead(10); }
+                                }
+                                Chip {
+                                    label: "ربع ساعة";
+                                    active: root.approach-lead == 15;
+                                    clicked => { root.pick-approach-lead(15); }
                                 }
                             }
                         }

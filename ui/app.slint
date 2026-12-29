@@ -157,6 +157,7 @@ export component App inherits Window {
     in-out property <string> method-label: "";
     in-out property <bool> asr-hanafi: false;
     in-out property <bool> approach-on: true;
+    in-out property <int> approach-lead: 5;
     in-out property <string> hijri-adj-label: "0";
     in-out property <string> font-label: "26";
     in-out property <string> version: "0.2.0";
@@ -238,6 +239,7 @@ export component App inherits Window {
     callback pick-method(int);
     callback toggle-asr();
     callback toggle-approach();
+    callback pick-approach-lead(int);
     callback shift-hijri(int);
     callback zoom(int);
     callback tasbih-tap();
@@ -417,6 +419,7 @@ export component App inherits Window {
                 method-label: root.method-label;
                 asr-hanafi: root.asr-hanafi;
                 approach-on: root.approach-on;
+                approach-lead: root.approach-lead;
                 hijri-adj-label: root.hijri-adj-label;
                 font-label: root.font-label;
                 version: root.version;
@@ -428,6 +431,7 @@ export component App inherits Window {
                 open-adhan() => { root.open-adhan(); }
                 toggle-asr() => { root.toggle-asr(); }
                 toggle-approach() => { root.toggle-approach(); }
+                pick-approach-lead(m) => { root.pick-approach-lead(m); }
                 shift-hijri(d) => { root.shift-hijri(d); }
                 zoom(d) => { root.zoom(d); }
                 open-update() => { root.open-update(); }

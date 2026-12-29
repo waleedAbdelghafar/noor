@@ -43,6 +43,28 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
         });
     }
     {
+        // فاصل تنبيه «اقتربت صلاة»: ٥ / ١٠ / ١٥ دقيقة قبل الأذان
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_pick_approach_lead(move |m| {
+            if let Some(ui) = weak.upgrade() {
+                let lead = match m {
+                    10 => 10,
+                    15 => 15,
+                    _ => 5,
+                };
+                {
+                    let mut c = core.borrow_mut();
+                    c.settings.approach_lead = lead;
+                    c.settings.save(&c.dir);
+                }
+                ui.set_approach_lead(lead);
+                // إعادة بناء الجدول فورًا: المنبّه القديم بيتلغي والجديد بيتسلح بالفاصل الجديد
+                refresh_home(&ui, &core);
+            }
+        });
+    }
+    {
         let core = core.clone();
         let weak = ui.as_weak();
         ui.on_toggle_asr(move || {
