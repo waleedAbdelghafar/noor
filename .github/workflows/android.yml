@@ -485,11 +485,10 @@ jobs:
             sleep 18
             adb shell input tap 324 2230; sleep 5
             adb exec-out screencap -p > shots/90b-adhkar-home.png
-            adb shell input tap 280 720; sleep 6
-            adb exec-out screencap -p > shots/91-names-inset.png
-            adb shell input tap 60 120; sleep 4
-            adb shell input tap 280 1320; sleep 6
+            adb shell input tap 280 1320; sleep 7
             adb exec-out screencap -p > shots/91-dhikr-inset.png
+            adb shell input tap 280 720; sleep 6
+            adb exec-out screencap -p > shots/91b-names-inset.png
             # ---- الأيقونة الجديدة على المشغّل ----
             adb shell input keyevent KEYCODE_HOME; sleep 4
             adb exec-out screencap -p > shots/92-launcher.png
