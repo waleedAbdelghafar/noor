@@ -434,8 +434,9 @@ jobs:
             # بنرجّع الساعة لـ ٦:١٤:٢٠ القاهرة: التنبيه متسجل ٦:١٥ (٥ دقايق قبل العشاء ٦:٢٠)
             adb shell appops set com.waleed.noor SCHEDULE_EXACT_ALARM allow || true
             adb shell appops set com.waleed.noor USE_EXACT_ALARM allow || true
-            adb shell "date 122818082026.00" || true
-            echo "clock for phase 3: $(adb shell date)"
+            adb shell "date 122816082026.00" || true
+            echo "clock for phase 3 (UTC from adb): $(adb shell date)"
+            echo "clock for phase 3 (Cairo): $(adb shell "TZ=Africa/Cairo date")"
             adb shell am force-stop com.waleed.noor
             sleep 2
             adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
@@ -452,7 +453,9 @@ jobs:
             adb shell input keyevent KEYCODE_HOME
             sleep 3
             adb shell am kill com.waleed.noor || true
-            sleep 450
+            sleep 480
+            echo "clock at the check: $(adb shell "TZ=Africa/Cairo date")"
+            adb shell "cat /data/data/com.waleed.noor/shared_prefs/noor.xml" > shots/88b-plan-at-check.txt || true
             adb logcat -d -s NoorAdhan | tail -20 > shots/83-approach-log.txt || true
             echo "--- NoorAdhan after the approach alarm ---"; adb logcat -d -s NoorAdhan | tail -10
             adb shell dumpsys audio > shots/84-approach-audio.txt || true
