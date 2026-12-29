@@ -515,13 +515,7 @@ jobs:
             adb shell dumpsys alarm | grep -cE 'Alarm\{.*com.waleed.noor\}' > shots/97a-orphans-armed.txt || true
             echo "noor alarms before the upgrade simulation: $(cat shots/97a-orphans-armed.txt)"
             adb shell am force-stop com.waleed.noor
-            cat > /tmp/noor-prefs-upgrade.xml <<'XML'
-            <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-            <map>
-                <string name="adhan_plan">[]</string>
-                <boolean name="alarm_sweep_done_520" value="false" />
-            </map>
-            XML
+            printf '%s\n' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>" "<map>" "    <string name=\"adhan_plan\">[]</string>" "    <boolean name=\"alarm_sweep_done_520\" value=\"false\" />" "</map>" > /tmp/noor-prefs-upgrade.xml
             sed -i 's/^[[:space:]]*//' /tmp/noor-prefs-upgrade.xml
             head -3 /tmp/noor-prefs-upgrade.xml
             adb push /tmp/noor-prefs-upgrade.xml /data/local/tmp/noor.xml

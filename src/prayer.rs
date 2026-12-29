@@ -211,14 +211,19 @@ mod tests {
         compute(y, mo, d, 30.0444, 31.2357, 2.0, method("egypt"), false)
     }
 
+    /// الغردقة — نفس المدينة اللي اتقارنت بيها المواقيت مع التقويم المرجعي
+    fn hurghada(y: i32, mo: u32, d: u32) -> Times {
+        compute(y, mo, d, 27.2574, 33.8129, 2.0, method("egypt"), false)
+    }
+
     fn minutes(h: f64) -> i64 {
         (h * 60.0).round() as i64
     }
 
     #[test]
-    fn cairo_matches_the_published_times() {
-        // القيم المرجعية: التقويم المصري (الهيئة المصرية العامة للمساحة) للقاهرة
-        let t = cairo(2026, 12, 29);
+    fn hurghada_matches_the_published_times() {
+        // القيم المرجعية: التقويم المصري (الهيئة المصرية العامة للمساحة) للغردقة
+        let t = hurghada(2026, 12, 29);
         assert!((minutes(t.fajr) - (5 * 60 + 3)).abs() <= 2, "fajr {}", t.fajr);
         let sr = minutes(t.sunrise);
         assert!(sr > 6 * 60 + 30 && sr < 7 * 60, "sunrise {}", t.sunrise);
