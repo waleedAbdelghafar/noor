@@ -510,16 +510,32 @@ jobs:
             adb shell dumpsys alarm | grep -cE 'Alarm\{.*com.waleed.noor\}' > shots/96-count-restart2.txt || true
             echo "noor alarms restart1=$(cat shots/95-count-restart1.txt) restart2=$(cat shots/96-count-restart2.txt)"
             adb logcat -d -s NoorAdhan | grep -iE 'old plan cancelled|plan armed' | tail -4 > shots/96b-restart-log.txt || true
-            # ---- ٧) المسح اللي مرة واحدة للمنبهات اليتيمة ----
+            # ---- ٧) ترقية من نسخة قديمة: منبهات يتيمة على الجهاز، والجدول المحفوظ فاضي ----
+            # ده نفس وضع موبايل المستخدم: منبهات قديمة مسلّحة، ومفيش جدول يغطيها
+            adb shell dumpsys alarm | grep -cE 'Alarm\{.*com.waleed.noor\}' > shots/97a-orphans-armed.txt || true
+            echo "noor alarms before the upgrade simulation: $(cat shots/97a-orphans-armed.txt)"
             adb shell am force-stop com.waleed.noor
-            adb shell "sed -i 's/name=\"alarm_sweep_done_520\" value=\"true\"/name=\"alarm_sweep_done_520\" value=\"false\"/' /data/data/com.waleed.noor/shared_prefs/noor.xml" || true
-            adb shell "grep -o 'alarm_sweep_done_520[^/]*' /data/data/com.waleed.noor/shared_prefs/noor.xml" > shots/97-sweep-flag.txt || true
+            cat > /tmp/noor-prefs-upgrade.xml <<'XML'
+            <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+            <map>
+                <string name="adhan_plan">[]</string>
+                <boolean name="alarm_sweep_done_520" value="false" />
+            </map>
+            XML
+            sed -i 's/^[[:space:]]*//' /tmp/noor-prefs-upgrade.xml
+            head -3 /tmp/noor-prefs-upgrade.xml
+            adb push /tmp/noor-prefs-upgrade.xml /data/local/tmp/noor.xml
+            adb shell "cp /data/local/tmp/noor.xml /data/data/com.waleed.noor/shared_prefs/noor.xml"
+            adb shell "chown $APPUID:$APPUID /data/data/com.waleed.noor/shared_prefs/noor.xml" || true
+            adb shell "chmod 660 /data/data/com.waleed.noor/shared_prefs/noor.xml" || true
+            adb shell "cat /data/data/com.waleed.noor/shared_prefs/noor.xml" > shots/97-prefs-upgrade.txt || true
+            adb logcat -c || true
             adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
-            sleep 25
-            adb logcat -d -s NoorAdhan | grep -i 'sweep' | tail -3 > shots/98-sweep-log.txt || true
-            echo "--- sweep log ---"; cat shots/98-sweep-log.txt
+            sleep 30
+            adb logcat -d -s NoorAdhan | grep -iE 'sweep|old plan cancelled' | tail -4 > shots/98-sweep-log.txt || true
+            echo "--- upgrade purge log ---"; cat shots/98-sweep-log.txt
             adb shell dumpsys alarm | grep -cE 'Alarm\{.*com.waleed.noor\}' > shots/99-count-after-sweep.txt || true
-            echo "noor alarms after the sweep re-arm: $(cat shots/99-count-after-sweep.txt)"
+            echo "noor alarms after the purge and re-arm: $(cat shots/99-count-after-sweep.txt)"
             # ================= ٤) الصف السفلي فوق شريط الجيستشر =================
             adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural || true
             adb shell settings put secure navigation_mode 2 || true

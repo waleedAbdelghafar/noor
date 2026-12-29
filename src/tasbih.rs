@@ -118,7 +118,8 @@ pub fn week(s: &Settings) -> Vec<(String, bool)> {
             continue;
         };
         let key = d.format("%Y-%m-%d").to_string();
-        out.push((key, count_on(s, &key) >= s.tasbih_goal));
+        let met = count_on(s, &key) >= s.tasbih_goal;
+        out.push((key, met));
     }
     out
 }

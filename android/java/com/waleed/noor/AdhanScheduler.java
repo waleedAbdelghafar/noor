@@ -150,20 +150,23 @@ public final class AdhanScheduler {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         long minute = System.currentTimeMillis() / 60000L;
-        int n = 0;
+        int scanned = 0;
+        int cancelled = 0;
         for (long m = minute; m < minute + 31L * 24L * 60L; m++) {
             int requestCode = (int) (m & 0x7fffffff);
             Intent intent = new Intent(ctx, AdhanReceiver.class);
             PendingIntent pi = PendingIntent.getBroadcast(
                     ctx, requestCode, intent,
                     PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+            scanned++;
             if (pi == null) continue;
             am.cancel(pi);
             pi.cancel();
-            n++;
+            cancelled++;
         }
         sp.edit().putBoolean(KEY_SWEPT, true).apply();
-        android.util.Log.i("NoorAdhan", "stale alarm sweep done minutes=" + n);
+        android.util.Log.i("NoorAdhan", "stale alarm sweep done minutes=" + scanned
+                + " orphans_cancelled=" + cancelled);
     }
 
     /** يزحزح كل أوقات الجدول بفرق المنطقة الزمنية، ويرجّع الجدول الصح. */
