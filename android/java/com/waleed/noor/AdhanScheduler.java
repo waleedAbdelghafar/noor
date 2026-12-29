@@ -32,11 +32,41 @@ public final class AdhanScheduler {
 
     public static void sync(Context ctx, String json) {
         SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        // نلغي المنبهات القديمة الأول بنفس هويتها اللي اتسجلت بيها (نفس requestCode)،
+        // وإلا لو المدينة أو الطريقة أو التوقيت اتغيّر، القديم يفضل مسلّح ويضرب
+        // في وقته القديم — والأذان والتنبيه الجداد يتسلحوا معاه.
+        cancelAll(ctx, sp.getString(KEY_PLAN, "[]"));
         sp.edit()
                 .putString(KEY_PLAN, json)
                 .putInt(KEY_OFFSET, currentOffsetMinutes())
                 .apply();
         scheduleAll(ctx, json);
+    }
+
+    /** يلغي كل منبهات جدول معيّن، أذان وتنبيه اقتراب، بنفس الهوية اللي اتسلحوا بيها. */
+    public static void cancelAll(Context ctx, String json) {
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        try {
+            JSONArray arr = new JSONArray(json == null ? "[]" : json);
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.getJSONObject(i);
+                long at = o.optLong("at", 0);
+                if (at <= 0) continue;
+                int requestCode = (int) ((at / 60000L) & 0x7fffffff);
+                Intent intent = new Intent(ctx, AdhanReceiver.class);
+                intent.putExtra("voice", o.optString("voice", "adhan_1"));
+                intent.putExtra("label", o.optString("label", ""));
+                intent.putExtra("kind", o.optString("kind", "adhan"));
+                intent.putExtra("silent", o.optBoolean("silent", false));
+                PendingIntent pi = PendingIntent.getBroadcast(
+                        ctx, requestCode, intent,
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                am.cancel(pi);
+                pi.cancel();
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     public static void scheduleAll(Context ctx, String json) {
