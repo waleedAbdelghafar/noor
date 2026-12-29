@@ -37,6 +37,12 @@ pub struct Settings {
     pub tasbih_remind: bool,
     #[serde(default)]
     pub salawat_on: bool,
+    /// تنبيه قبل الصلاة بخمس دقايق
+    #[serde(default = "yes")]
+    pub approach_on: bool,
+    /// كام دقيقة قبل الصلاة
+    #[serde(default = "approach_default_lead")]
+    pub approach_lead: i32,
     #[serde(default = "salawat_default_interval")]
     pub salawat_interval: u32,
     #[serde(default = "yes")]
@@ -63,6 +69,10 @@ pub struct Settings {
     /// توقيت المكان (IANA)؛ فاضي = توقيت مصر
     #[serde(default)]
     pub tz: String,
+}
+
+fn approach_default_lead() -> i32 {
+    5
 }
 
 fn salawat_default_quiet_to() -> u32 {
@@ -107,6 +117,8 @@ impl Default for Settings {
             tasbih_vibrate: true,
             tasbih_remind: false,
             salawat_on: false,
+            approach_on: true,
+            approach_lead: 5,
             salawat_interval: 15,
             city_manual: false,
             salawat_sound: true,
@@ -147,6 +159,9 @@ impl Settings {
                     s.quran_font_size = 26;
                 }
                 s.adhan_on.resize(5, false);
+                if s.approach_lead < 1 || s.approach_lead > 30 {
+                    s.approach_lead = 5;
+                }
                 s.adhan_voice.resize(5, "adhan_mishary".to_string());
                 if s.tasbih_target == 0 {
                     s.tasbih_target = 33;

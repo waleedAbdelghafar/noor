@@ -7,6 +7,7 @@ export component SettingsView inherits Rectangle {
     in property <string> city-label;
     in property <string> method-label;
     in property <bool> asr-hanafi;
+    in property <bool> approach-on;
     in property <string> hijri-adj-label;
     in property <string> font-label;
     in property <string> version;
@@ -17,6 +18,7 @@ export component SettingsView inherits Rectangle {
     callback open-method();
     callback open-adhan();
     callback toggle-asr();
+    callback toggle-approach();
     callback shift-hijri(int);
     callback zoom(int);
     callback open-update();
@@ -75,6 +77,38 @@ export component SettingsView inherits Rectangle {
                             label: "الأذان";
                             value: root.adhan-summary;
                             clicked => { root.open-adhan(); }
+                        }
+                        Rectangle { height: 1px; background: T.line; }
+                        Rectangle {
+                            height: 56px;
+                            HorizontalLayout {
+                                alignment: space-between;
+                                spacing: 8px;
+                                Rectangle {
+                                    width: 48px;
+                                    height: 28px;
+                                    border-radius: 14px;
+                                    background: root.approach-on ? T.green : T.line;
+                                    Rectangle {
+                                        x: root.approach-on ? 22px : 2px;
+                                        y: 2px;
+                                        width: 24px;
+                                        height: 24px;
+                                        border-radius: 12px;
+                                        background: #FFFFFF;
+                                        animate x { duration: 140ms; }
+                                    }
+                                    TouchArea { clicked => { root.toggle-approach(); } }
+                                }
+                                Text {
+                                    text: "تنبيه قبل الصلاة بخمس دقايق";
+                                    font-family: T.ui;
+                                    font-size: 15px;
+                                    color: T.text;
+                                    vertical-alignment: center;
+                                    horizontal-alignment: right;
+                                }
+                            }
                         }
                         Rectangle { height: 1px; background: T.line; }
                         Rectangle {

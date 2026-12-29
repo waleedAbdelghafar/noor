@@ -8,19 +8,25 @@ import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.AssetFileDescriptor;
 import android.media.AudioAttributes;
+import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
+import android.os.PowerManager;
 
 /**
  * Fired by the alarm: start the adhan service, then keep the remaining alarms scheduled.
  *
- * If Android refuses to start the foreground service from the background, we still post the
- * notification — and for the adhan that notification carries the muezzin's voice as its own
- * sound, on the alarm stream, so the adhan is heard even when the service is blocked.
+ * «اقتربت صلاة …» is sound only: the clip plays straight from this receiver with a wake lock,
+ * so there is no foreground service and no notification at all.
  */
 public class AdhanReceiver extends BroadcastReceiver {
     public static final String ACTION_SALAWAT = "com.waleed.noor.SALAWAT";
+
+    /** المشغّل بتاع «اقتربت صلاة» — لازم يفضل عايش لحد ما المقطع يخلص */
+    private static MediaPlayer approachPlayer;
+    private static PowerManager.WakeLock approachLock;
 
     @Override
     public void onReceive(Context ctx, Intent intent) {
@@ -31,6 +37,14 @@ public class AdhanReceiver extends BroadcastReceiver {
         android.util.Log.i("NoorAdhan", "alarm fired kind=" + kind + " label="
                 + (intent != null ? intent.getStringExtra("label") : null)
                 + " action=" + (intent != null ? intent.getAction() : null));
+
+        // «اقتربت صلاة …»: صوت بس، من غير خدمة ومن غير إشعار
+        if ("approach".equals(kind)) {
+            playApproach(ctx, intent != null ? intent.getStringExtra("voice") : null);
+            AdhanScheduler.rescheduleFromPrefs(ctx);
+            return;
+        }
+
         boolean salawatIntent = "salawat".equals(kind);
         boolean currentIdentity = intent != null && ACTION_SALAWAT.equals(intent.getAction());
         if (salawatIntent && !currentIdentity) {
@@ -67,10 +81,59 @@ public class AdhanReceiver extends BroadcastReceiver {
     }
 
     /**
-     * إشعار بديل لو النظام منع تشغيل الخدمة من الخلفية.
-     * الأذان هنا بيطلع صوت من الإشعار نفسه (قناة صوتها ملف الأذان على قناة المنبه)،
-     * عشان مايفضلش الأذان ساكت من غير ما المستخدم يعرف ليه.
+     * يشغّل مقطع «اقتربت صلاة …» على قناة المنبه من غير خدمة ولا إشعار.
+     * المنبّه بيصحّي الجهاز، والـwake lock بيمنع النوم لحد ما المقطع (٣ ثواني) يخلص.
      */
+    private static void playApproach(Context ctx, String voice) {
+        if (voice == null || voice.isEmpty()) voice = "approach_asr";
+        try {
+            stopApproach();
+            int id = ctx.getResources().getIdentifier(voice, "raw", ctx.getPackageName());
+            if (id == 0) id = ctx.getResources().getIdentifier("approach_asr", "raw", ctx.getPackageName());
+            if (id == 0) {
+                android.util.Log.e("NoorAdhan", "approach clip missing: " + voice);
+                return;
+            }
+            PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+            if (pm != null) {
+                approachLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "noor:approach");
+                approachLock.acquire(60 * 1000L);
+            }
+            AssetFileDescriptor afd = ctx.getResources().openRawResourceFd(id);
+            AudioAttributes attrs = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build();
+            final MediaPlayer p = new MediaPlayer();
+            approachPlayer = p;
+            p.setAudioAttributes(attrs);
+            p.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+            afd.close();
+            p.setOnCompletionListener(mp -> stopApproach());
+            p.setOnErrorListener((mp, what, extra) -> { stopApproach(); return true; });
+            p.prepare();
+            p.start();
+            android.util.Log.i("NoorAdhan", "approach playing voice=" + voice + " res=" + id
+                    + " duration=" + p.getDuration());
+        } catch (Exception e) {
+            android.util.Log.e("NoorAdhan", "approach play failed voice=" + voice + " " + e);
+            stopApproach();
+        }
+    }
+
+    private static void stopApproach() {
+        if (approachPlayer != null) {
+            try { approachPlayer.stop(); } catch (Exception ignored) {}
+            try { approachPlayer.release(); } catch (Exception ignored) {}
+            approachPlayer = null;
+        }
+        if (approachLock != null) {
+            try { if (approachLock.isHeld()) approachLock.release(); } catch (Exception ignored) {}
+            approachLock = null;
+        }
+    }
+
+    /** إشعار بديل لو النظام منع تشغيل الخدمة من الخلفية (الأذان والتذكير بس). */
     private static void postFallback(Context ctx, Intent intent) {
         try {
             NotificationManager nm =

@@ -14,6 +14,15 @@ pub const VOICES: [(&str, &str); 8] = [
     ("adhan_7", "أذان — عاقب عزيز"),
 ];
 
+/// أصوات «اقتربت صلاة …» — ملف لكل صلاة، عشان أي واحد يتغيّر لوحده
+pub const APPROACH_VOICES: [&str; 5] = [
+    "approach_fajr",
+    "approach_dhuhr",
+    "approach_asr",
+    "approach_maghrib",
+    "approach_isha",
+];
+
 /// يرجّع صوت موجود فعلاً — لو المحفوظ اتشال، نرجع للحرم المكي
 pub fn known_voice(id: &str) -> String {
     if VOICES.iter().any(|(v, _)| *v == id) {
@@ -105,6 +114,17 @@ pub fn plan(settings: &Settings, lat: f64, lon: f64) -> String {
                         voice,
                         name
                     ));
+                }
+                // تنبيه «اقتربت صلاة كذا» قبل الوقت بخمس دقايق
+                if settings.approach_on {
+                    let lead = settings.approach_lead.clamp(1, 30) as i64 * 60_000;
+                    let at = dt.timestamp_millis() - lead;
+                    if at > now.timestamp_millis() + 5_000 {
+                        out.push(format!(
+                            "{{\"at\":{},\"kind\":\"approach\",\"voice\":\"{}\",\"label\":\"{}\",\"lead\":{}}}",
+                            at, APPROACH_VOICES[i], name, lead / 60_000
+                        ));
+                    }
                 }
             }
         }

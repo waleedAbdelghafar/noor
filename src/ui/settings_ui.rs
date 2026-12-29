@@ -28,6 +28,23 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
     {
         let core = core.clone();
         let weak = ui.as_weak();
+        ui.on_toggle_approach(move || {
+            if let Some(ui) = weak.upgrade() {
+                let value = {
+                    let mut c = core.borrow_mut();
+                    c.settings.approach_on = !c.settings.approach_on;
+                    c.settings.save(&c.dir);
+                    c.settings.approach_on
+                };
+                ui.set_approach_on(value);
+                // إعادة بناء جدول المنبهات فورًا: التنبيهات الجديدة تتسجل أو تتشال
+                refresh_home(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
         ui.on_toggle_asr(move || {
             if let Some(ui) = weak.upgrade() {
                 let value = {
