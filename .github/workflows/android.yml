@@ -434,7 +434,7 @@ jobs:
             # بنرجّع الساعة لـ ٦:١٤:٢٠ القاهرة: التنبيه متسجل ٦:١٥ (٥ دقايق قبل العشاء ٦:٢٠)
             adb shell appops set com.waleed.noor SCHEDULE_EXACT_ALARM allow || true
             adb shell appops set com.waleed.noor USE_EXACT_ALARM allow || true
-            adb shell "date 122816142026.00" || true
+            adb shell "date 122818082026.00" || true
             echo "clock for phase 3: $(adb shell date)"
             adb shell am force-stop com.waleed.noor
             sleep 2
@@ -446,11 +446,13 @@ jobs:
             cat shots/81-alarms-approach.txt
             adb shell dumpsys notification --noredact | grep -c 'pkg=com.waleed.noor' > shots/82-notifs-before.txt || true
             echo "notifications before: $(cat shots/82-notifs-before.txt)"
+            adb logcat -c || true
+            echo "logcat cleared at $(adb shell date)"
             # التطبيق بيتقفل فعلاً (من غير force-stop عشان المنبهات تفضل)
             adb shell input keyevent KEYCODE_HOME
             sleep 3
             adb shell am kill com.waleed.noor || true
-            sleep 60
+            sleep 450
             adb logcat -d -s NoorAdhan | tail -20 > shots/83-approach-log.txt || true
             echo "--- NoorAdhan after the approach alarm ---"; adb logcat -d -s NoorAdhan | tail -10
             adb shell dumpsys audio > shots/84-approach-audio.txt || true
@@ -481,6 +483,9 @@ jobs:
             adb shell input tap 324 2230; sleep 5
             adb exec-out screencap -p > shots/90b-adhkar-home.png
             adb shell input tap 280 720; sleep 6
+            adb exec-out screencap -p > shots/91-names-inset.png
+            adb shell input tap 60 120; sleep 4
+            adb shell input tap 280 1320; sleep 6
             adb exec-out screencap -p > shots/91-dhikr-inset.png
             # ---- الأيقونة الجديدة على المشغّل ----
             adb shell input keyevent KEYCODE_HOME; sleep 4
