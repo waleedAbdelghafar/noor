@@ -27,6 +27,8 @@ public final class AdhanScheduler {
     public static final String KEY_OFFSET = "adhan_plan_offset";
     /** مرة واحدة بس: تنضيف منبهات التذكير القديمة اللي كانت متخزنة جوه جدول الأذان. */
     private static final String KEY_LEGACY_CLEARED = "legacy_plan_cleared";
+    /** مرة واحدة بس: مسح المنبهات اليتيمة اللي سابتها النسخ القديمة. */
+    private static final String KEY_SWEPT = "alarm_sweep_done_520";
 
     private AdhanScheduler() {}
 
@@ -35,7 +37,11 @@ public final class AdhanScheduler {
         // نلغي المنبهات القديمة الأول بنفس هويتها اللي اتسجلت بيها (نفس requestCode)،
         // وإلا لو المدينة أو الطريقة أو التوقيت اتغيّر، القديم يفضل مسلّح ويضرب
         // في وقته القديم — والأذان والتنبيه الجداد يتسلحوا معاه.
+        boolean fresh = sp.getAll().isEmpty();
         cancelAll(ctx, sp.getString(KEY_PLAN, "[]"));
+        // تثبيت جديد مافيش عليه منبهات قديمة، فمش محتاج المسح (وبيتفادى أي تأخير أول تشغيل)
+        if (fresh) sp.edit().putBoolean(KEY_SWEPT, true).apply();
+        else sweepStaleAlarmsOnce(ctx);
         sp.edit()
                 .putString(KEY_PLAN, json)
                 .putInt(KEY_OFFSET, currentOffsetMinutes())
@@ -117,8 +123,37 @@ public final class AdhanScheduler {
     /** يعيد تسليح الجدول المحفوظ، ويصلّح أوقاته لو المنطقة الزمنية اتغيرت. */
     public static void rescheduleFromPrefs(Context ctx) {
         SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        // نلغي المسلّح بالأوقات المخزنة الأول، وإلا كل إعادة تسليح (بوت/تغيير وقت/منطقة)
+        // تضيف طاقم منبهات جديد فوق القديم — وده اللي كان بيخلي الأذان يضرب مرتين.
+        cancelAll(ctx, sp.getString(KEY_PLAN, "[]"));
         String json = shiftedPlan(ctx, sp);
         scheduleAll(ctx, json);
+    }
+
+    /**
+     * مرة واحدة عند الترقية: النسخ القديمة كانت بتعيد التسليح من غير ما تلغي القديم،
+     * فممكن يكون على الموبايل منبهات يتيمة مش موجودة في الجدول المحفوظ. بنمسح كل
+     * دقيقة في الـ٣١ يوم الجايين (هوية المنبه = دقيقته)، وبعدها الجدول الجديد بيتسلح.
+     */
+    public static void sweepStaleAlarmsOnce(Context ctx) {
+        SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (sp.getBoolean(KEY_SWEPT, false)) return;
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        long minute = System.currentTimeMillis() / 60000L;
+        int n = 0;
+        for (long m = minute; m < minute + 31L * 24L * 60L; m++) {
+            int requestCode = (int) (m & 0x7fffffff);
+            Intent intent = new Intent(ctx, AdhanReceiver.class);
+            PendingIntent pi = PendingIntent.getBroadcast(
+                    ctx, requestCode, intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            am.cancel(pi);
+            pi.cancel();
+            n++;
+        }
+        sp.edit().putBoolean(KEY_SWEPT, true).apply();
+        android.util.Log.i("NoorAdhan", "stale alarm sweep done minutes=" + n);
     }
 
     /** يزحزح كل أوقات الجدول بفرق المنطقة الزمنية، ويرجّع الجدول الصح. */

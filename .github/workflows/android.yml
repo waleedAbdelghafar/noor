@@ -481,6 +481,24 @@ jobs:
             adb shell dumpsys alarm | grep -cE 'Alarm\{.*com.waleed.noor\}' > shots/94-alarm-count-after.txt || true
             echo "noor alarms after the lead change: $(cat shots/94-alarm-count-after.txt)"
             adb shell dumpsys alarm | grep -E 'Alarm\{.*com.waleed.noor\}' > shots/94-alarms-after-lead.txt || true
+            # ---- ٦) إعادة تشغيل التطبيق ماينتجش منبهات مكررة (نفس الجدول) ----
+            adb shell dumpsys alarm | grep -cE 'Alarm\{.*com.waleed.noor\}' > shots/95-count-restart1.txt || true
+            adb shell am force-stop com.waleed.noor
+            sleep 2
+            adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
+            sleep 22
+            adb shell dumpsys alarm | grep -cE 'Alarm\{.*com.waleed.noor\}' > shots/96-count-restart2.txt || true
+            echo "noor alarms restart1=$(cat shots/95-count-restart1.txt) restart2=$(cat shots/96-count-restart2.txt)"
+            # ---- ٧) المسح اللي مرة واحدة للمنبهات اليتيمة ----
+            adb shell am force-stop com.waleed.noor
+            adb shell "sed -i 's/name=\"alarm_sweep_done_520\" value=\"true\"/name=\"alarm_sweep_done_520\" value=\"false\"/' /data/data/com.waleed.noor/shared_prefs/noor.xml" || true
+            adb shell "grep -o 'alarm_sweep_done_520[^/]*' /data/data/com.waleed.noor/shared_prefs/noor.xml" > shots/97-sweep-flag.txt || true
+            adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
+            sleep 25
+            adb logcat -d -s NoorAdhan | grep -i 'sweep' | tail -3 > shots/98-sweep-log.txt || true
+            echo "--- sweep log ---"; cat shots/98-sweep-log.txt
+            adb shell dumpsys alarm | grep -cE 'Alarm\{.*com.waleed.noor\}' > shots/99-count-after-sweep.txt || true
+            echo "noor alarms after the sweep re-arm: $(cat shots/99-count-after-sweep.txt)"
             # ================= ٤) الصف السفلي فوق شريط الجيستشر =================
             adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural || true
             adb shell settings put secure navigation_mode 2 || true
