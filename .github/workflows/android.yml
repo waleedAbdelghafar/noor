@@ -453,7 +453,7 @@ jobs:
             adb shell input keyevent KEYCODE_HOME
             sleep 3
             adb shell am kill com.waleed.noor || true
-            sleep 480
+            sleep 400
             echo "clock at the check: $(adb shell "TZ=Africa/Cairo date")"
             adb shell "cat /data/data/com.waleed.noor/shared_prefs/noor.xml" > shots/88b-plan-at-check.txt || true
             adb logcat -d -s NoorAdhan | tail -20 > shots/83-approach-log.txt || true
@@ -467,6 +467,18 @@ jobs:
             adb exec-out screencap -p > shots/86-approach-screen.png
             adb shell dumpsys activity services com.waleed.noor > shots/87-approach-service.txt || true
             echo "--- service (should be none) ---"; grep -c 'AdhanService' shots/87-approach-service.txt || true
+            # ---- ٣ب) بعد وقت الصلاة: لازم الأذان يضرب ويستبدل إشعار «اقتربت صلاة» ----
+            echo "waiting for the prayer time itself: $(adb shell "TZ=Africa/Cairo date")"
+            sleep 240
+            echo "clock at the adhan check: $(adb shell "TZ=Africa/Cairo date")"
+            adb logcat -d -s NoorAdhan | tail -20 > shots/89-adhan-after-approach.txt || true
+            echo "--- NoorAdhan around the prayer time ---"; tail -8 shots/89-adhan-after-approach.txt
+            adb shell dumpsys notification --noredact | grep -A8 'pkg=com.waleed.noor' > shots/89b-notif-after-prayer.txt || true
+            echo "--- notification at the prayer time ---"; grep -E 'channel=|android.title' shots/89b-notif-after-prayer.txt | head -4
+            adb shell dumpsys audio | grep -iE 'USAGE_ALARM|state:started' | tail -6 > shots/89c-audio-after-prayer.txt || true
+            adb shell dumpsys activity services com.waleed.noor | grep -c 'AdhanService' > shots/89d-service-after-prayer.txt || true
+            echo "adhan service running: $(cat shots/89d-service-after-prayer.txt)"
+            adb exec-out screencap -p > shots/89e-screen-after-prayer.png
             # ---- ٥) تغيير وقت الصلاة لازم يعيد تسليح تنبيه الاقتراب من غير ما يفضل القديم ----
             adb shell dumpsys alarm | grep -cE 'Alarm\{.*com.waleed.noor\}' > shots/93-alarm-count-before.txt || true
             echo "noor alarms before the change: $(cat shots/93-alarm-count-before.txt)"
