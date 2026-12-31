@@ -5,7 +5,7 @@ import { Card, PageHeader, Pill, RoundButton } from "../components/shared.slint"
 
 export component AdhkarSheet inherits Rectangle {
     in property <bool> open;
-    in property <SafeAreaInsets> insets;
+    in property <length> insets-bottom;
     in property <string> adhkar-title;
     in property <int> dhikr-active;
     in property <bool> dhikr-can-next;
@@ -105,12 +105,12 @@ export component AdhkarSheet inherits Rectangle {
         }
         // التنقل بين الأذكار
         Rectangle {
-            height: 62px + insets.bottom;
+            height: 62px + insets-bottom;
             background: T.card;
             HorizontalLayout {
                 alignment: space-between;
                 padding: 10px;
-                padding-bottom: 10px + insets.bottom;
+                padding-bottom: 10px + insets-bottom;
                 spacing: 10px;
                 Rectangle {
                     width: prev-txt.preferred-width + 34px;
@@ -254,12 +254,12 @@ export component AdhkarSheet inherits Rectangle {
         }
         // التنقل بين الأذكار
         Rectangle {
-            height: 62px + insets.bottom;
+            height: 62px + insets-bottom;
             background: T.card;
             HorizontalLayout {
                 alignment: space-between;
                 padding: 10px;
-                padding-bottom: 10px + insets.bottom;
+                padding-bottom: 10px + insets-bottom;
                 spacing: 10px;
                 Rectangle {
                     width: prev-txt.preferred-width + 34px;

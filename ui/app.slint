@@ -519,7 +519,7 @@ export component App inherits Window {
         reader-scroll: root.reader-scroll;
         reader-sub: root.reader-sub;
         reader-title: root.reader-title;
-        insets: root.safe-area-insets;
+        insets-bottom: root.safe-area-insets.bottom;
         close-reader() => { root.close-reader(); }
         load-earlier() => { root.load-earlier(); }
         mark-ayah(a0) => { root.mark-ayah(a0); }
@@ -545,7 +545,7 @@ export component App inherits Window {
         dhikr-repeat: root.dhikr-repeat;
         dhikr-step: root.dhikr-step;
         dhikr-text: root.dhikr-text;
-        insets: root.safe-area-insets;
+        insets-bottom: root.safe-area-insets.bottom;
         close-adhkar() => { root.close-adhkar(); }
         dhikr-next() => { root.dhikr-next(); }
         dhikr-prev() => { root.dhikr-prev(); }
