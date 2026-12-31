@@ -50,13 +50,9 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                     let mut c = core.borrow_mut();
                     let idx = (i.max(0) as usize).min(tasbih::DHIKR.len() - 1);
                     if idx != c.settings.tasbih_dhikr {
-                        c.settings.tasbih_dhikr = idx;
-                        c.settings.tasbih_count = 0;
-                        let day = c.settings.tasbih_day.clone();
-                        if !day.is_empty() {
-                            c.settings.tasbih_days.retain(|e| !e.starts_with(&format!("{day}:")));
-                            c.settings.tasbih_days.push(format!("{day}:0"));
-                        }
+                        // تبديل الذكر مابيمسحش عدّاد الذكر التاني: كل ذكر ليه عدده،
+                        // والعدّاد الظاهر بيرجع لعدد الذكر اللي اخترته.
+                        tasbih::pick(&mut c.settings, idx);
                         c.settings.save(&c.dir);
                     }
                 }
@@ -275,12 +271,8 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
             if let Some(ui) = weak.upgrade() {
                 {
                     let mut c = core.borrow_mut();
-                    c.settings.tasbih_count = 0;
-                    let day = c.settings.tasbih_day.clone();
-                    if !day.is_empty() {
-                        c.settings.tasbih_days.retain(|e| !e.starts_with(&format!("{day}:")));
-                        c.settings.tasbih_days.push(format!("{day}:0"));
-                    }
+                    // تصفير الذكر اللي قدامه بس؛ باقي الأذكار ومجموع اليوم بيفضلوا
+                    tasbih::reset(&mut c.settings);
                     c.settings.save(&c.dir);
                 }
                 push_tasbih(&ui, &core);

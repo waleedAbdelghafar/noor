@@ -49,6 +49,10 @@ jobs:
           ANDROID_NDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ env.NDK_VERSION }}
           RUSTFLAGS: "-C link-arg=-static-libstdc++"
         run: |
+          # نمسح أي APK قديم جاي من الكاش، عشان مايتنشرش ملف نسخة قديمة بالغلط
+          find target -name "*.apk" -type f -delete || true
+          VER=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          echo "building noor $VER"
           cargo apk2 build --lib --release --target aarch64-linux-android \
             || cargo apk2 build --lib --target aarch64-linux-android
           mkdir -p out
@@ -59,6 +63,9 @@ jobs:
           "$ANDROID_SDK_ROOT/build-tools/34.0.0/aapt2" dump badging out/noor-arm64.apk | head -3
           "$ANDROID_SDK_ROOT/build-tools/34.0.0/aapt2" dump badging out/noor-arm64.apk | grep -q "targetSdkVersion:'34'" || { echo "MISSING targetSdkVersion"; exit 1; }
           "$ANDROID_SDK_ROOT/build-tools/34.0.0/aapt2" dump badging out/noor-arm64.apk | grep -q "versionCode='[0-9]" || { echo "MISSING versionCode"; exit 1; }
+          # الملف المرفوع لازم يكون النسخة اللي في Cargo.toml، وإلا الران بيفشل
+          "$ANDROID_SDK_ROOT/build-tools/34.0.0/aapt2" dump badging out/noor-arm64.apk | grep -q "versionName='$VER'" || { echo "::error::APK versionName is not $VER - stale build"; exit 1; }
+          echo "apk version check: $VER ok"
           ls -la out/
 
       - name: Upload APK

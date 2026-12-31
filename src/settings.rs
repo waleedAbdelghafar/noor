@@ -31,6 +31,9 @@ pub struct Settings {
     pub tasbih_day: String,
     #[serde(default)]
     pub tasbih_days: Vec<String>,
+    /// عدّاد كل ذكر لوحده في اليوم الحالي، فتبديل الذكر مايمسحش اللي عدّه.
+    #[serde(default)]
+    pub tasbih_counts: Vec<u32>,
     #[serde(default = "yes")]
     pub tasbih_vibrate: bool,
     #[serde(default)]
@@ -114,6 +117,7 @@ impl Default for Settings {
             tasbih_total: 0,
             tasbih_day: String::new(),
             tasbih_days: Vec::new(),
+            tasbih_counts: Vec::new(),
             tasbih_vibrate: true,
             tasbih_remind: false,
             salawat_on: false,

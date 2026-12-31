@@ -50,6 +50,8 @@ pub fn roll(s: &mut Settings) {
     // وكان بيكتب العدّاد الظاهر (اللي بيرجع صفر عند الهدف) بدل المجموع الحقيقي.
     s.tasbih_day = t;
     s.tasbih_count = 0;
+    // عدّاد كل ذكر بيبدأ من صفر في اليوم الجديد
+    s.tasbih_counts = vec![0; DHIKR.len()];
 }
 
 fn set_count(s: &mut Settings, day: &str, count: u32) {
@@ -62,6 +64,40 @@ fn set_count(s: &mut Settings, day: &str, count: u32) {
     if s.tasbih_days.len() > 60 {
         s.tasbih_days.remove(0);
     }
+}
+
+/// عدّاد كل ذكر في اليوم الحالي، بطول DHIKR.len() مهما كان المحفوظ.
+pub fn counts(s: &Settings) -> Vec<u32> {
+    let mut v = s.tasbih_counts.clone();
+    v.resize(DHIKR.len(), 0);
+    v
+}
+
+/// مجموع اليوم = مجموع عدّادات كل الأذكار، مش الذكر اللي قدامه بس.
+pub fn day_sum(s: &Settings) -> u32 {
+    counts(s).into_iter().fold(0u32, |a, c| a.saturating_add(c))
+}
+
+/// يغيّر الذكر من غير ما يمسح عدّاد أي ذكر: العدّاد الظاهر بقى عدد الذكر الجديد.
+pub fn pick(s: &mut Settings, idx: usize) {
+    let idx = idx.min(DHIKR.len() - 1);
+    s.tasbih_dhikr = idx;
+    let cs = counts(s);
+    s.tasbih_count = cs[idx];
+    s.tasbih_counts = cs;
+}
+
+/// تصفير الذكر الحالي بس: مجموع اليوم بيقلّ بمقداره ويفضل فيه باقي الأذكار.
+pub fn reset(s: &mut Settings) {
+    roll(s);
+    let mut cs = counts(s);
+    let idx = s.tasbih_dhikr.min(DHIKR.len() - 1);
+    cs[idx] = 0;
+    s.tasbih_count = 0;
+    s.tasbih_counts = cs;
+    let day = s.tasbih_day.clone();
+    let total = day_sum(s);
+    set_count(s, &day, total);
 }
 
 /// What a tap produced, so the UI can react.
@@ -78,11 +114,15 @@ pub struct Tap {
 pub fn tap(s: &mut Settings) -> Tap {
     roll(s);
     let before = s.tasbih_count;
-    s.tasbih_count = s.tasbih_count.saturating_add(1);
+    let idx = s.tasbih_dhikr.min(DHIKR.len() - 1);
+    let mut cs = counts(s);
+    cs[idx] = cs[idx].saturating_add(1);
+    s.tasbih_counts = cs;
+    s.tasbih_count = s.tasbih_counts[idx];
     s.tasbih_total = s.tasbih_total.saturating_add(1);
     let day = s.tasbih_day.clone();
-    // مجموع اليوم الحقيقي: كل الضغطات
-    let day_total = count_on(s, &day).saturating_add(1);
+    // مجموع اليوم الحقيقي: كل الضغطات على كل الأذكار
+    let day_total = day_sum(s);
     set_count(s, &day, day_total);
     let hit_goal = day_total == s.tasbih_goal;
     // التنبيه عند كل مرة نوصل فيها للهدف، من غير ما نلمس العدّاد الظاهر
@@ -258,6 +298,30 @@ mod tests {
         assert_eq!(w.len(), 7);
         assert_eq!(w.last().unwrap().1, 10, "اخر يوم في الاسبوع فيه عدد النهارده");
         assert!(w[..6].iter().all(|(_, c)| *c == 0), "الأيام اللي فاتت فاضية");
+    }
+
+    #[test]
+    fn switching_the_dhikr_keeps_each_counter_and_the_day_total_is_the_sum() {
+        let mut s = settings();
+        s.tasbih_dhikr = 0;
+        for _ in 0..5 {
+            tap(&mut s);
+        }
+        pick(&mut s, 2);
+        assert_eq!(s.tasbih_count, 0, "الذكر الجديد بيبدأ من صفر");
+        for _ in 0..3 {
+            tap(&mut s);
+        }
+        assert_eq!(s.tasbih_count, 3);
+        assert_eq!(day_sum(&s), 8, "مجموع اليوم = مجموع الأذكار");
+        assert_eq!(count_on(&s, &s.tasbih_day), 8);
+        pick(&mut s, 0);
+        assert_eq!(s.tasbih_count, 5, "رجعت لسبحان الله فلقت عدده زي ما هو");
+        assert_eq!(day_sum(&s), 8, "تبديل الذكر مابيغيّرش مجموع اليوم");
+        reset(&mut s);
+        assert_eq!(s.tasbih_count, 0);
+        assert_eq!(day_sum(&s), 3, "التصفير بيمسح الذكر الحالي بس");
+        assert_eq!(count_on(&s, &s.tasbih_day), 3);
     }
 
     #[test]

@@ -163,10 +163,12 @@ pub fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
             SharedString::from(text)
         })
         .collect();
+    // مجموع اليوم = مجموع كل الأذكار (الهدف اليومي مش لذكر واحد)
+    let day_sum = tasbih::day_sum(s);
     let pct = if s.tasbih_goal == 0 {
         0.0
     } else {
-        (s.tasbih_count as f32 / s.tasbih_goal as f32).min(1.0)
+        (day_sum as f32 / s.tasbih_goal as f32).min(1.0)
     };
     ui.set_tasbih_dhikr_label(SharedString::from(
         tasbih::DHIKR
@@ -179,7 +181,7 @@ pub fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
     ui.set_tasbih_goal(s.tasbih_goal as i32);
     ui.set_tasbih_today_text(SharedString::from(format!(
         "النهارده: {} / {}",
-        tasbih::ar(s.tasbih_count),
+        tasbih::ar(day_sum),
         tasbih::ar(s.tasbih_goal)
     )));
     let st = tasbih::streak(s);
