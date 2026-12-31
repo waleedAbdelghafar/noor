@@ -12,8 +12,9 @@
 
 #![allow(unused_imports)]
 
-pub(crate) use crate::app::Core;
+pub(crate) use crate::app::{Core, VERSION_CODE};
 pub(crate) use crate::settings::Settings;
+pub(crate) use crate::ui::common::*;
 pub(crate) use crate::ui::fmt::*;
 // الشاشات بتنادي دوال بعضها (refresh_home, push_adhan, rebuild_favs ...)، فالمكان
 // الوحيد اللي بيتعرّف فيه على السطح المشترك بينها هو الملف ده.
