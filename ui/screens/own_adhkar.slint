@@ -5,7 +5,7 @@ import { Card, PageHeader, Pill, RoundButton } from "../components/shared.slint"
 
 export component OwnAdhkarOverlay inherits Rectangle {
     in property <bool> open;
-    in property <string> own-draft;
+    in-out property <string> own-draft;
     in property <[string]> own-rows;
     callback add-own(string);
     callback close-own();
