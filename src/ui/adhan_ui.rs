@@ -106,7 +106,7 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
         });
     }
     {
-        let core = core.clone();
+        let _core = core.clone();
         let weak = ui.as_weak();
         ui.on_voice_back(move || {
             if let Some(ui) = weak.upgrade() {

@@ -281,7 +281,7 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
     {
         // «بعدين»: مش هنسأله تاني عن النسخة دي
         let weak = ui.as_weak();
-        let core = core.clone();
+        let _core = core.clone();
         ui.on_skip_update(move || {
             if let Some(ui) = weak.upgrade() {
                 let code = ui.get_update_code();

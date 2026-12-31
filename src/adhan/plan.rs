@@ -6,7 +6,7 @@
 //! Adhan scheduling: builds the alarm plan and hands it to the Android side.
 
 use crate::adhan::platform::{sync, sync_salawat};
-use crate::{places, prayer, settings::Settings};
+use crate::{prayer, settings::Settings};
 use chrono::{Datelike, Offset, TimeZone, Timelike};
 
 pub const VOICES: [(&str, &str); 8] = [

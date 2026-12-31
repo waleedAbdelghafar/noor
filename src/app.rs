@@ -1,22 +1,15 @@
 //! UI state and the wiring between Slint and the Rust core.
 
 use crate::{
-    adhan, data, hijri, places, prayer, tasbih,
+    adhan, data, places, prayer, tasbih,
     settings::{self, Settings},
-    App, AyahRow, CatPair, CatRow, DhikrRow, FavRow, FeatRow, HadithRow, NameRow, PrayerRow,
-    SurahRow, TabRow, TickRow,
+    App, AyahRow, CatRow, DhikrRow, FeatRow, SurahRow, TabRow, TickRow,
 };
-use crate::ui::fmt::{
-    ar, clock, fav_key, fmt_clock, fmt_countdown, icon_for, make_pairs, needle_geo, parse_fix,
-    CAT_ICONS, MONTHS, MOODS, WEEKDAYS,
-};
-use crate::ui::{
-    adhkar_ui, adhan_ui, common::toast, favs, home, places_ui, qibla_ui, quran, settings_ui,
-    tasbih_ui,
-};
+use crate::ui::fmt::{ar, icon_for, make_pairs, parse_fix};
+use crate::ui::common::toast;
 use crate::ui::home::{push_adhan, push_tasbih, refresh_home};
-use chrono::{Datelike, Offset, TimeZone, Timelike};
-use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
+use chrono::{Datelike, Offset, Timelike};
+use slint::{ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
@@ -105,7 +98,7 @@ impl Core {
         ];
         let feat_rows: Vec<FeatRow> = want
             .iter()
-            .filter_map(|(title, icon)| {
+            .filter_map(|(title, _icon)| {
                 adhkar
                     .chapters
                     .iter()

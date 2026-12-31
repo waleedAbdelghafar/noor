@@ -2,7 +2,6 @@
 
 use crate::settings::Settings;
 use chrono::{Datelike, NaiveDate};
-use chrono_tz::Tz;
 
 pub const DHIKR: [&str; 8] = [
     "سبحان الله",
