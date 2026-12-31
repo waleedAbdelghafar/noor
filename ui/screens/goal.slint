@@ -1,0 +1,67 @@
+// GoalSheet — شاشة كاملة فوق التطبيق، منقولة من app.slint زي ما هي.
+import { ListView } from "std-widgets.slint";
+import { T } from "../globals.slint";
+import { Card, PageHeader, Pill, RoundButton } from "../components/shared.slint";
+
+export component GoalSheet inherits Rectangle {
+    in property <bool> open;
+    in property <int> goal-edit;
+    callback tasbih-close-goal();
+    callback tasbih-goal-save();
+    callback tasbih-goal-step(int);
+
+    background: T.bg;
+    visible: open;
+
+    background: #00000066;
+    TouchArea { clicked => { tasbih-close-goal(); } }
+    Rectangle {
+        y: (100% - 300px) / 2;
+        x: 24px;
+        width: 100% - 48px;
+        height: 300px;
+        border-radius: 24px;
+        background: T.card;
+        VerticalLayout {
+            padding: 18px;
+            spacing: 14px;
+            Text {
+                text: "هدفك اليومي";
+                font-family: T.ui;
+                font-size: 17px;
+                font-weight: 700;
+                color: T.text;
+                horizontal-alignment: right;
+            }
+            Text {
+                text: goal-edit;
+                font-family: T.ui;
+                font-size: 40px;
+                font-weight: 700;
+                color: T.green;
+                horizontal-alignment: center;
+            }
+            HorizontalLayout {
+                alignment: center;
+                spacing: 24px;
+                RoundButton { label: "+"; clicked => { tasbih-goal-step(100); } }
+                RoundButton { label: "−"; clicked => { tasbih-goal-step(-100); } }
+            }
+            Rectangle {
+                height: 46px;
+                border-radius: 23px;
+                background: T.green;
+                Text {
+                    text: "حفظ";
+                    font-family: T.ui;
+                    font-size: 15px;
+                    font-weight: 700;
+                    color: #FFFFFF;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                TouchArea { clicked => { tasbih-goal-save(); } }
+            }
+        }
+    }
+}

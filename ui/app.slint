@@ -13,6 +13,22 @@ import { AdhkarIcon } from "adhkar_icons.slint";
 import { QiblaOverlay } from "screens/qibla.slint";
 import { NamesOverlay } from "screens/names.slint";
 import { NawawiOverlay } from "screens/nawawi.slint";
+import { QiblaOverlay } from "screens/qibla.slint";
+import { NamesOverlay } from "screens/names.slint";
+import { NawawiOverlay } from "screens/nawawi.slint";
+import { UpdateSheet } from "screens/update_sheet.slint";
+import { MoodSheet } from "screens/mood.slint";
+import { OwnAdhkarOverlay } from "screens/own_adhkar.slint";
+import { FavsOverlay } from "screens/favs.slint";
+import { AdhkarSheet } from "screens/adhkar_sheet.slint";
+import { ReaderOverlay } from "screens/reader.slint";
+import { CityPicker } from "screens/city_picker.slint";
+import { AdhanSheet } from "screens/adhan_sheet.slint";
+import { LocateSheet } from "screens/locate.slint";
+import { GoalSheet } from "screens/goal.slint";
+import { MethodSheet } from "screens/method.slint";
+import { AdhkarSheet } from "screens/adhkar_sheet.slint";
+import { ReaderOverlay } from "screens/reader.slint";
 import { HomeView } from "screens/home.slint";
 import { QuranView } from "screens/quran.slint";
 import { AdhkarView } from "screens/adhkar.slint";
@@ -492,537 +508,104 @@ export component App inherits Window {
     }
 
     // ---------------- قراءة السورة ----------------
-    if root.reader-open: Rectangle {
+    ReaderOverlay {
         x: 0px;
         y: 0px;
         width: root.width;
         height: root.height;
-        background: T.bg;
-        VerticalLayout {
-            PageHeader {
-                h: 100px;
-                title: root.reader-title;
-                sub: root.reader-sub;
-                zoom: true;
-                back => { root.close-reader(); }
-                zoom-in => { root.zoom(1); }
-                zoom-out => { root.zoom(-1); }
-            }
-            ListView {
-                init => { self.viewport-y = 0px; }
-                viewport-y <=> root.reader-scroll;
-                for a[i] in root.ayahs: Rectangle {
-                    height: body.preferred-height + 26px;
-                    if a.num < 0: Rectangle {
-                        x: 18px;
-                        y: 6px;
-                        width: parent.width - 36px;
-                        height: parent.height - 12px;
-                        border-radius: 12px;
-                        background: T.green-soft;
-                    }
-                    body := Text {
-                        x: 18px;
-                        y: 13px;
-                        width: parent.width - 36px;
-                        text: a.text;
-                        font-family: a.num < 0 ? T.ui : T.quran;
-                        font-size: a.num < 0 ? 13px : root.q-font * 1px;
-                        color: a.num < 0 ? T.green : T.text;
-                        wrap: word-wrap;
-                        horizontal-alignment: a.centered ? center : right;
-                        vertical-alignment: a.num < 0 ? center : top;
-                    }
-                    if a.marked: Rectangle {
-                        x: parent.width - 8px;
-                        y: 13px;
-                        width: 4px;
-                        height: body.preferred-height;
-                        border-radius: 2px;
-                        background: T.gold;
-                    }
-                    TouchArea {
-                        clicked => {
-                            if a.num < 0 {
-                                root.load-earlier();
-                            } else if a.num > 0 {
-                                root.mark-ayah(a.num);
-                            }
-                        }
-                    }
-                }
-            }
-            Rectangle {
-                height: 62px + root.safe-area-insets.bottom;
-                background: T.card;
-                HorizontalLayout {
-                    padding: 10px;
-                    padding-bottom: 10px + root.safe-area-insets.bottom;
-                    spacing: 8px;
-                    Rectangle {
-                        horizontal-stretch: 1;
-                        border-radius: 14px;
-                        background: T.green-soft;
-                        Text {
-                            text: "السورة التالية";
-                            font-family: T.ui;
-                            font-size: 13px;
-                            color: T.green;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                        }
-                        TouchArea { clicked => { root.nav-surah(1); } }
-                    }
-                    Rectangle {
-                        horizontal-stretch: 1;
-                        border-radius: 14px;
-                        background: T.green-soft;
-                        Text {
-                            text: "السورة السابقة";
-                            font-family: T.ui;
-                            font-size: 13px;
-                            color: T.green;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                        }
-                        TouchArea { clicked => { root.nav-surah(-1); } }
-                    }
-                }
-            }
-        }
+        open: root.reader-open;
+        ayahs: root.ayahs;
+        q-font: root.q-font;
+        reader-scroll: root.reader-scroll;
+        reader-sub: root.reader-sub;
+        reader-title: root.reader-title;
+        safe-area-insets: root.safe-area-insets;
+        close-reader() => { root.close-reader(); }
+        load-earlier() => { root.load-earlier(); }
+        mark-ayah(a0) => { root.mark-ayah(a0); }
+        nav-surah(a0) => { root.nav-surah(a0); }
+        zoom(a0) => { root.zoom(a0); }
     }
 
     // ---------------- باب الأذكار ----------------
-    if root.adhkar-open: Rectangle {
+    AdhkarSheet {
         x: 0px;
         y: 0px;
         width: root.width;
         height: root.height;
-        background: T.bg;
-        VerticalLayout {
-            PageHeader {
-                title: root.adhkar-title;
-                action: "تصفير العدادات";
-                back() => { root.close-adhkar(); }
-                act() => { root.reset-dhikr(); }
-            }
-            // كارت الذكر الحالي في منتصف الشاشة
-            dhikr-page-box := Rectangle {
-                clip: true;
-                Flickable {
-                    content-width: self.width;
-                    content-height: max(dhikr-page-box.height, dhikr-card.height + 24px);
-                    dhikr-card := Rectangle {
-                        visible: root.dhikr-has;
-                        x: 14px;
-                        y: max(12px, (dhikr-page-box.height - self.height) / 2);
-                        width: dhikr-page-box.width - 28px;
-                        height: card-col.preferred-height;
-                        border-radius: 18px;
-                        // الكارت كله يبقى أخضر فاتح لما يوصل للعدد
-                        background: root.dhikr-complete ? T.green-soft : T.card;
-                        border-width: 1px;
-                        border-color: root.dhikr-complete ? T.green : T.line;
-                        card-col := VerticalLayout {
-                            padding: 14px;
-                            spacing: 8px;
-                            HorizontalLayout {
-                                alignment: space-between;
-                                Text {
-                                    text: root.dhikr-step;
-                                    font-family: T.ui;
-                                    font-size: 11px;
-                                    color: T.dim;
-                                    vertical-alignment: center;
-                                }
-                                Rectangle {
-                                    width: 20px;
-                                    AdhkarIcon {
-                                        n: root.dhikr-fav ? 146 : 138;
-                                        sz: 20px;
-                                        tint: root.dhikr-fav ? T.gold : T.dim;
-                                        y: (parent.height - 20px) / 2;
-                                    }
-                                    TouchArea { clicked => { root.toggle-fav(root.dhikr-active); } }
-                                }
-                            }
-                            Text {
-                                text: root.dhikr-text;
-                                font-family: T.naskh;
-                                font-size: 18px;
-                                color: T.text;
-                                wrap: word-wrap;
-                                horizontal-alignment: right;
-                            }
-                            HorizontalLayout {
-                                alignment: space-between;
-                                spacing: 8px;
-                                Text {
-                                    text: root.dhikr-progress;
-                                    font-family: T.ui;
-                                    font-size: 12px;
-                                    font-weight: 700;
-                                    color: root.dhikr-complete ? T.green : T.dim;
-                                    vertical-alignment: center;
-                                }
-                                Pill {
-                                    label: root.dhikr-repeat;
-                                    active: root.dhikr-complete;
-                                }
-                            }
-                        }
-                        TouchArea { clicked => { root.tap-dhikr(root.dhikr-active); } }
-                    }
-                }
-            }
-            // التنقل بين الأذكار
-            Rectangle {
-                height: 62px + root.safe-area-insets.bottom;
-                background: T.card;
-                HorizontalLayout {
-                    alignment: space-between;
-                    padding: 10px;
-                    padding-bottom: 10px + root.safe-area-insets.bottom;
-                    spacing: 10px;
-                    Rectangle {
-                        width: prev-txt.preferred-width + 34px;
-                        height: 42px;
-                        border-radius: 21px;
-                        background: T.bg;
-                        border-width: 1px;
-                        border-color: T.line;
-                        opacity: root.dhikr-can-prev ? 1.0 : 0.4;
-                        prev-txt := Text {
-                            text: "السابق";
-                            font-family: T.ui;
-                            font-size: 13px;
-                            color: T.text;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                        }
-                        TouchArea { clicked => { root.dhikr-prev(); } }
-                    }
-                    Rectangle {
-                        width: next-txt.preferred-width + 34px;
-                        height: 42px;
-                        border-radius: 21px;
-                        background: root.dhikr-complete ? T.green : T.green-soft;
-                        opacity: root.dhikr-can-next ? 1.0 : 0.4;
-                        next-txt := Text {
-                            text: "التالي";
-                            font-family: T.ui;
-                            font-size: 13px;
-                            font-weight: 700;
-                            color: root.dhikr-complete ? #ffffff : T.green;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                        }
-                        TouchArea { clicked => { root.dhikr-next(); } }
-                    }
-                }
-            }
-        }
+        open: root.adhkar-open;
+        adhkar-title: root.adhkar-title;
+        dhikr-active: root.dhikr-active;
+        dhikr-can-next: root.dhikr-can-next;
+        dhikr-can-prev: root.dhikr-can-prev;
+        dhikr-complete: root.dhikr-complete;
+        dhikr-fav: root.dhikr-fav;
+        dhikr-has: root.dhikr-has;
+        dhikr-progress: root.dhikr-progress;
+        dhikr-repeat: root.dhikr-repeat;
+        dhikr-step: root.dhikr-step;
+        dhikr-text: root.dhikr-text;
+        safe-area-insets: root.safe-area-insets;
+        close-adhkar() => { root.close-adhkar(); }
+        dhikr-next() => { root.dhikr-next(); }
+        dhikr-prev() => { root.dhikr-prev(); }
+        reset-dhikr() => { root.reset-dhikr(); }
+        tap-dhikr(a0) => { root.tap-dhikr(a0); }
+        toggle-fav(a0) => { root.toggle-fav(a0); }
     }
 
     // ---------------- اختيار المحافظة والمدينة ----------------
-    if root.city-picker: Rectangle {
+    CityPicker {
         x: 0px;
         y: 0px;
         width: root.width;
         height: root.height;
-        background: #00000066;
-        TouchArea { clicked => { root.close-city(); } }
-        Rectangle {
-            y: root.height - 470px;
-            width: root.width;
-            height: 470px;
-            border-radius: 26px;
-            background: T.card;
-            VerticalLayout {
-                padding-top: 14px;
-                padding-left: 16px;
-                padding-right: 16px;
-                padding-bottom: 12px;
-                spacing: 10px;
-                Rectangle {
-                    height: 4px;
-                    width: 44px;
-                    border-radius: 2px;
-                    background: T.line;
-                }
-                PageHeader {
-                    h: 44px;
-                    top-pad: 0px;
-                    side-pad: 0px;
-                    title: root.picker-title;
-                    sub: root.picker-level == 1 ? "اختر مدينة" : "اختر محافظة";
-                    show-back: root.picker-level == 1;
-                    back => { root.picker-back(); }
-                }
-                Rectangle {
-                    height: 42px;
-                    border-radius: 14px;
-                    background: T.bg;
-                    border-width: 1px;
-                    border-color: T.line;
-                    clip: true;
-                    LineEdit {
-                        x: 10px;
-                        width: parent.width - 20px;
-                        height: parent.height;
-                        text <=> root.picker-search;
-                        placeholder-text: "ابحث بالاسم";
-                        font-family: T.ui;
-                        font-size: 14px;
-                        edited(t) => { root.filter-places(t); }
-                    }
-                }
-                ListView {
-                    for c[i] in root.picker-list: Rectangle {
-                        height: 54px;
-                        HorizontalLayout {
-                            alignment: space-between;
-                            spacing: 8px;
-                            Text {
-                                text: root.picker-meta[i];
-                                font-family: T.ui;
-                                font-size: 11px;
-                                color: T.dim;
-                                vertical-alignment: center;
-                                horizontal-alignment: left;
-                            }
-                            Text {
-                                text: c;
-                                font-family: T.ui;
-                                font-size: 15px;
-                                color: T.text;
-                                vertical-alignment: center;
-                                horizontal-alignment: right;
-                            }
-                        }
-                        TouchArea { clicked => { root.pick-place(i); } }
-                    }
-                }
-            }
-        }
+        open: root.city-picker;
+        picker-level: root.picker-level;
+        picker-list: root.picker-list;
+        picker-meta: root.picker-meta;
+        picker-search: root.picker-search;
+        picker-title: root.picker-title;
+        close-city() => { root.close-city(); }
+        filter-places(a0) => { root.filter-places(a0); }
+        pick-place(a0) => { root.pick-place(a0); }
+        picker-back() => { root.picker-back(); }
     }
 
     // ---------------- الأذان ----------------
-    if root.adhan-open: Rectangle {
+    AdhanSheet {
         x: 0px;
         y: 0px;
         width: root.width;
         height: root.height;
-        background: #00000066;
-        TouchArea { clicked => { root.close-adhan(); } }
-        Rectangle {
-            y: root.height - 620px;
-            width: root.width;
-            height: 620px;
-            border-radius: 26px;
-            background: T.card;
-            VerticalLayout {
-                padding-top: 14px;
-                padding-left: 16px;
-                padding-right: 16px;
-                padding-bottom: 12px;
-                spacing: 10px;
-                Rectangle {
-                    height: 4px;
-                    width: 44px;
-                    border-radius: 2px;
-                    background: T.line;
-                }
-                PageHeader {
-                    h: 44px;
-                    top-pad: 0px;
-                    side-pad: 0px;
-                    title: root.voice-level == 1 ? root.voice-title : "الأذان";
-                    sub: root.voice-level == 1 ? "اختر الصوت" : "لكل صلاة صوتها";
-                    show-back: root.voice-level == 1;
-                    back => { root.voice-back(); }
-                }
-                if root.voice-level == 0: ListView {
-                    for p[i] in root.adhan-prayers: Rectangle {
-                        height: 62px;
-                        HorizontalLayout {
-                            alignment: space-between;
-                            spacing: 8px;
-                            Rectangle {
-                                width: 48px;
-                                height: 28px;
-                                border-radius: 14px;
-                                background: root.adhan-on[i] ? T.green : T.line;
-                                Rectangle {
-                                    x: root.adhan-on[i] ? 22px : 2px;
-                                    y: 2px;
-                                    width: 24px;
-                                    height: 24px;
-                                    border-radius: 12px;
-                                    background: #FFFFFF;
-                                    animate x { duration: 140ms; }
-                                }
-                                TouchArea { clicked => { root.toggle-adhan(i); } }
-                            }
-                            Text {
-                                text: root.adhan-labels[i] + " ‹";
-                                font-family: T.ui;
-                                font-size: 13px;
-                                color: T.green;
-                                vertical-alignment: center;
-                                horizontal-alignment: left;
-                            }
-                            Text {
-                                text: p;
-                                font-family: T.ui;
-                                font-size: 16px;
-                                font-weight: 700;
-                                color: T.text;
-                                vertical-alignment: center;
-                                horizontal-alignment: right;
-                            }
-                        }
-                        // اسم الشيخ بس هو اللي بيفتح اختيار المؤذن، مش الزرار
-                        TouchArea {
-                            x: 56px;
-                            width: parent.width - 56px;
-                            clicked => { root.open-voices(i); }
-                        }
-                    }
-                }
-                if root.voice-level == 1: ListView {
-                    for v[i] in root.voice-list: Rectangle {
-                        height: 56px;
-                        HorizontalLayout {
-                            alignment: space-between;
-                            padding-left: 4px;
-                            padding-right: 4px;
-                            spacing: 10px;
-                            Rectangle {
-                                width: 62px;
-                                height: 28px;
-                                border-radius: 14px;
-                                background: i == root.voice-playing ? #B3261E : T.green-soft;
-                                Text {
-                                    text: i == root.voice-playing ? "إيقاف" : "تجربة";
-                                    font-family: T.ui;
-                                    font-size: 12px;
-                                    color: i == root.voice-playing ? #FFFFFF : T.green;
-                                    horizontal-alignment: center;
-                                    vertical-alignment: center;
-                                }
-                                TouchArea { clicked => { root.preview-voice(i); } }
-                            }
-                            HorizontalLayout {
-                                alignment: end;
-                                spacing: 6px;
-                                Text {
-                                    text: v;
-                                    font-family: T.ui;
-                                    font-size: 15px;
-                                    font-weight: i == root.voice-selected ? 700 : 400;
-                                    color: T.text;
-                                    vertical-alignment: center;
-                                }
-                                if i == root.voice-selected: Rectangle {
-                                    width: 16px;
-                                    AdhkarIcon { n: 147; sz: 16px; tint: T.green; y: (parent.height - 16px) / 2; }
-                                }
-                            }
-                        }
-                        // اختيار الصوت: النص بس، مش زرار «تجربة» اللي على الشمال
-                        TouchArea {
-                            x: 76px;
-                            width: parent.width - 76px;
-                            clicked => { root.pick-voice(i); }
-                        }
-                    }
-                }
-                if root.voice-level == 1 && root.voice-playing >= 0: Rectangle {
-                    height: 46px;
-                    border-radius: 14px;
-                    background: #B3261E;
-                    Text {
-                        text: "إيقاف الصوت";
-                        font-family: T.ui;
-                        font-size: 14px;
-                        font-weight: 700;
-                        color: #FFFFFF;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
-                    TouchArea { clicked => { root.stop-voice(); } }
-                }
-            }
-        }
+        open: root.adhan-open;
+        adhan-labels: root.adhan-labels;
+        adhan-on: root.adhan-on;
+        adhan-prayers: root.adhan-prayers;
+        voice-level: root.voice-level;
+        voice-list: root.voice-list;
+        voice-playing: root.voice-playing;
+        voice-selected: root.voice-selected;
+        voice-title: root.voice-title;
+        close-adhan() => { root.close-adhan(); }
+        open-voices(a0) => { root.open-voices(a0); }
+        pick-voice(a0) => { root.pick-voice(a0); }
+        preview-voice(a0) => { root.preview-voice(a0); }
+        stop-voice() => { root.stop-voice(); }
+        toggle-adhan(a0) => { root.toggle-adhan(a0); }
+        voice-back() => { root.voice-back(); }
     }
 
     // ---------------- تحديد المدينة تلقائيًا ----------------
-    if root.locate-open: Rectangle {
+    LocateSheet {
         x: 0px;
         y: 0px;
         width: root.width;
         height: root.height;
-        background: #00000066;
-        TouchArea { clicked => { root.locate-close(); } }
-        Rectangle {
-            y: (root.height - 260px) / 2;
-            x: 24px;
-            width: root.width - 48px;
-            height: 260px;
-            border-radius: 24px;
-            background: T.card;
-            VerticalLayout {
-                padding: 18px;
-                spacing: 12px;
-                Text {
-                    text: "نحدد مدينتك تلقائيًا؟";
-                    font-family: T.ui;
-                    font-size: 17px;
-                    font-weight: 700;
-                    color: T.text;
-                    horizontal-alignment: right;
-                }
-                Text {
-                    text: "بناخد موقعك مرة واحدة بس عشان نختار أقرب مدينة، ومش بنتتبعه بعد كده.";
-                    font-family: T.ui;
-                    font-size: 12px;
-                    color: T.dim;
-                    horizontal-alignment: right;
-                    wrap: word-wrap;
-                }
-                Rectangle {
-                    height: 46px;
-                    border-radius: 23px;
-                    background: T.green;
-                    Text {
-                        text: "حدد مدينتي";
-                        font-family: T.ui;
-                        font-size: 15px;
-                        font-weight: 700;
-                        color: #FFFFFF;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
-                    TouchArea { clicked => { root.locate-ask(); } }
-                }
-                Rectangle {
-                    height: 46px;
-                    border-radius: 23px;
-                    background: T.green-soft;
-                    Text {
-                        text: "أختار من القايمة";
-                        font-family: T.ui;
-                        font-size: 15px;
-                        font-weight: 700;
-                        color: T.green;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
-                    TouchArea { clicked => { root.locate-no(); } }
-                }
-            }
-        }
+        open: root.locate-open;
+        locate-ask() => { root.locate-ask(); }
+        locate-close() => { root.locate-close(); }
+        locate-no() => { root.locate-no(); }
     }
 
     if root.locate-msg-on: Rectangle {
@@ -1046,235 +629,49 @@ export component App inherits Window {
     }
 
     // ---------------- هدف السبحة المخصص ----------------
-    if root.goal-open: Rectangle {
+    GoalSheet {
         x: 0px;
         y: 0px;
         width: root.width;
         height: root.height;
-        background: #00000066;
-        TouchArea { clicked => { root.tasbih-close-goal(); } }
-        Rectangle {
-            y: (root.height - 300px) / 2;
-            x: 24px;
-            width: root.width - 48px;
-            height: 300px;
-            border-radius: 24px;
-            background: T.card;
-            VerticalLayout {
-                padding: 18px;
-                spacing: 14px;
-                Text {
-                    text: "هدفك اليومي";
-                    font-family: T.ui;
-                    font-size: 17px;
-                    font-weight: 700;
-                    color: T.text;
-                    horizontal-alignment: right;
-                }
-                Text {
-                    text: root.goal-edit;
-                    font-family: T.ui;
-                    font-size: 40px;
-                    font-weight: 700;
-                    color: T.green;
-                    horizontal-alignment: center;
-                }
-                HorizontalLayout {
-                    alignment: center;
-                    spacing: 24px;
-                    RoundButton { label: "+"; clicked => { root.tasbih-goal-step(100); } }
-                    RoundButton { label: "−"; clicked => { root.tasbih-goal-step(-100); } }
-                }
-                Rectangle {
-                    height: 46px;
-                    border-radius: 23px;
-                    background: T.green;
-                    Text {
-                        text: "حفظ";
-                        font-family: T.ui;
-                        font-size: 15px;
-                        font-weight: 700;
-                        color: #FFFFFF;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
-                    TouchArea { clicked => { root.tasbih-goal-save(); } }
-                }
-            }
-        }
+        open: root.goal-open;
+        goal-edit: root.goal-edit;
+        tasbih-close-goal() => { root.tasbih-close-goal(); }
+        tasbih-goal-save() => { root.tasbih-goal-save(); }
+        tasbih-goal-step(a0) => { root.tasbih-goal-step(a0); }
     }
 
     // ---------------- اختيار طريقة الحساب ----------------
-    if root.method-picker: Rectangle {
+    MethodSheet {
         x: 0px;
         y: 0px;
         width: root.width;
         height: root.height;
-        background: #00000066;
-        TouchArea { clicked => { root.close-method(); } }
-        Rectangle {
-            y: root.height - 470px;
-            width: root.width;
-            height: 470px;
-            border-radius: 26px;
-            background: T.card;
-            VerticalLayout {
-                padding-top: 14px;
-                padding-left: 16px;
-                padding-right: 16px;
-                padding-bottom: 12px;
-                spacing: 8px;
-                Rectangle {
-                    height: 4px;
-                    width: 44px;
-                    border-radius: 2px;
-                    background: T.line;
-                }
-                Text {
-                    text: "طريقة الحساب";
-                    font-family: T.ui;
-                    font-size: 17px;
-                    font-weight: 700;
-                    color: T.text;
-                    horizontal-alignment: right;
-                    height: 24px;
-                }
-                ListView {
-                    for m[i] in root.methods: Rectangle {
-                        height: 52px;
-                        Text {
-                            text: m;
-                            font-family: T.ui;
-                            font-size: 14px;
-                            color: T.text;
-                            vertical-alignment: center;
-                            horizontal-alignment: right;
-                            wrap: word-wrap;
-                        }
-                        TouchArea { clicked => { root.pick-method(i); } }
-                    }
-                }
-            }
-        }
+        open: root.method-picker;
+        methods: root.methods;
+        close-method() => { root.close-method(); }
+        pick-method(a0) => { root.pick-method(a0); }
     }
 
     // ---------------- تحديث التطبيق ----------------
-    if root.update-open: Rectangle {
+    UpdateSheet {
         x: 0px;
         y: 0px;
         width: root.width;
         height: root.height;
-        background: #00000066;
-        TouchArea { clicked => { root.close-update(); } }
-        Rectangle {
-            y: root.height - 430px;
-            width: root.width;
-            height: 430px;
-            border-radius: 26px;
-            background: T.card;
-            VerticalLayout {
-                padding-top: 14px;
-                padding-left: 16px;
-                padding-right: 16px;
-                padding-bottom: 14px;
-                spacing: 10px;
-                Rectangle {
-                    height: 4px;
-                    width: 44px;
-                    border-radius: 2px;
-                    background: T.line;
-                }
-                Text {
-                    text: "تحديث التطبيق";
-                    font-family: T.ui;
-                    font-size: 17px;
-                    font-weight: 700;
-                    color: T.text;
-                    horizontal-alignment: right;
-                    height: 24px;
-                }
-                Text {
-                    text: root.update-msg;
-                    font-family: T.ui;
-                    font-size: 14px;
-                    color: T.text;
-                    horizontal-alignment: right;
-                    wrap: word-wrap;
-                }
-                if root.update-show-progress: Rectangle {
-                    height: 12px;
-                    border-radius: 6px;
-                    background: T.line;
-                    Rectangle {
-                        width: parent.width * root.update-progress;
-                        height: 12px;
-                        border-radius: 6px;
-                        background: T.green;
-                    }
-                }
-                if root.update-show-progress: Text {
-                    text: root.update-pct;
-                    font-family: T.ui;
-                    font-size: 12px;
-                    color: T.dim;
-                    horizontal-alignment: right;
-                    height: 16px;
-                }
-                if root.update-can-primary: Rectangle {
-                    height: 48px;
-                    border-radius: 14px;
-                    background: T.green-soft;
-                    Text {
-                        text: root.update-primary-text;
-                        font-family: T.ui;
-                        font-size: 14px;
-                        font-weight: 700;
-                        color: T.green;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
-                    TouchArea { clicked => { root.update-primary(); } }
-                }
-                if root.update-can-install: Rectangle {
-                    height: 48px;
-                    border-radius: 14px;
-                    background: T.green;
-                    Text {
-                        text: "تثبيت";
-                        font-family: T.ui;
-                        font-size: 15px;
-                        font-weight: 700;
-                        color: #FFFFFF;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
-                    TouchArea { clicked => { root.update-install(); } }
-                }
-                if root.update-can-permit: Rectangle {
-                    height: 48px;
-                    border-radius: 14px;
-                    background: T.green;
-                    Text {
-                        text: "اسمح للنور بالتثبيت";
-                        font-family: T.ui;
-                        font-size: 14px;
-                        font-weight: 700;
-                        color: #FFFFFF;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
-                    TouchArea { clicked => { root.update-permission(); } }
-                }
-                Text {
-                    text: "أندرويد بيسألك تأكيد أخير قبل التثبيت. بياناتك بتفضل زي ما هي.";
-                    font-family: T.ui;
-                    font-size: 11px;
-                    color: T.dim;
-                    horizontal-alignment: right;
-                    wrap: word-wrap;
-                }
-            }
-        }
+        open: root.update-open;
+        update-can-install: root.update-can-install;
+        update-can-permit: root.update-can-permit;
+        update-can-primary: root.update-can-primary;
+        update-msg: root.update-msg;
+        update-pct: root.update-pct;
+        update-primary-text: root.update-primary-text;
+        update-progress: root.update-progress;
+        update-show-progress: root.update-show-progress;
+        close-update() => { root.close-update(); }
+        update-install() => { root.update-install(); }
+        update-permission() => { root.update-permission(); }
+        update-primary() => { root.update-primary(); }
     }
 
     // ---------------- القبلة ----------------
@@ -1322,261 +719,41 @@ export component App inherits Window {
     }
 
     // ---------------- كيف تشعر الآن ----------------
-    if root.mood-open: Rectangle {
+    MoodSheet {
         x: 0px;
         y: 0px;
         width: root.width;
         height: root.height;
-        background: T.bg;
-        VerticalLayout {
-            PageHeader {
-                title: "كيف تشعر الآن؟";
-                back() => { root.close-mood(); }
-            }
-            Text {
-                text: "اختار اللي حاسس بيه، ونور هيوديك للدعاء المناسب";
-                font-family: T.ui;
-                font-size: 12px;
-                color: T.dim;
-                horizontal-alignment: center;
-                wrap: word-wrap;
-                padding-left: 24px;
-                padding-right: 24px;
-                padding-bottom: 6px;
-            }
-            ListView {
-                for m[i] in root.moods: Rectangle {
-                    height: 64px;
-                    HorizontalLayout {
-                        padding-left: 16px;
-                        padding-right: 16px;
-                        spacing: 10px;
-                        Card {
-                            height: 56px;
-                            horizontal-stretch: 1;
-                            HorizontalLayout {
-                                alignment: space-between;
-                                padding-left: 16px;
-                                padding-right: 16px;
-                                Text {
-                                    text: "‹";
-                                    font-family: T.ui;
-                                    font-size: 18px;
-                                    color: T.green;
-                                    vertical-alignment: center;
-                                }
-                                Text {
-                                    text: m;
-                                    font-family: T.ui;
-                                    font-size: 15px;
-                                    font-weight: 700;
-                                    color: T.text;
-                                    vertical-alignment: center;
-                                    horizontal-alignment: right;
-                                }
-                            }
-                            TouchArea { clicked => { root.pick-mood(i); } }
-                        }
-                    }
-                }
-            }
-        }
+        open: root.mood-open;
+        moods: root.moods;
+        close-mood() => { root.close-mood(); }
+        pick-mood(a0) => { root.pick-mood(a0); }
     }
 
     // ---------------- أذكاري الخاصة ----------------
-    if root.own-open: Rectangle {
+    OwnAdhkarOverlay {
         x: 0px;
         y: 0px;
         width: root.width;
         height: root.height;
-        background: T.bg;
-        VerticalLayout {
-            PageHeader {
-                title: "أذكاري الخاصة";
-                back() => { root.close-own(); }
-            }
-            HorizontalLayout {
-                padding-left: 16px;
-                padding-right: 16px;
-                padding-bottom: 8px;
-                spacing: 8px;
-                Rectangle {
-                    horizontal-stretch: 1;
-                    height: 46px;
-                    border-radius: 14px;
-                    background: T.card;
-                    border-width: 1px;
-                    border-color: T.line;
-                    clip: true;
-                    LineEdit {
-                        x: 12px;
-                        width: parent.width - 24px;
-                        height: parent.height;
-                        text <=> root.own-draft;
-                        placeholder-text: "اكتب الذكر أو الدعاء هنا";
-                        font-family: T.ui;
-                        font-size: 14px;
-                    }
-                }
-                Rectangle {
-                    width: 74px;
-                    height: 46px;
-                    border-radius: 14px;
-                    background: T.green;
-                    Text {
-                        text: "أضف";
-                        font-family: T.ui;
-                        font-size: 14px;
-                        font-weight: 700;
-                        color: #FFFFFF;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
-                    TouchArea { clicked => { root.add-own(root.own-draft); } }
-                }
-            }
-            if root.own-rows.length == 0: VerticalLayout {
-                alignment: center;
-                spacing: 8px;
-                Text {
-                    text: "لسه مفيش أذكار خاصة بيك";
-                    font-family: T.ui;
-                    font-size: 15px;
-                    font-weight: 700;
-                    color: T.text;
-                    horizontal-alignment: center;
-                }
-                Text {
-                    text: "اكتب أي ذكر أو دعاء فوق واضغط أضف، وهتلاقيه هنا";
-                    font-family: T.ui;
-                    font-size: 12px;
-                    color: T.dim;
-                    horizontal-alignment: center;
-                    wrap: word-wrap;
-                    padding-left: 30px;
-                    padding-right: 30px;
-                }
-            }
-            ListView {
-                for w[i] in root.own-rows: Rectangle {
-                    height: ow-col.preferred-height + 22px;
-                    Card {
-                        x: 14px;
-                        y: 11px;
-                        width: parent.width - 28px;
-                        height: ow-col.preferred-height;
-                        ow-col := VerticalLayout {
-                            padding: 14px;
-                            spacing: 6px;
-                            HorizontalLayout {
-                                alignment: space-between;
-                                Text {
-                                    text: "حذف";
-                                    font-family: T.ui;
-                                    font-size: 11px;
-                                    color: T.dim;
-                                    vertical-alignment: center;
-                                    TouchArea { clicked => { root.del-own(i); } }
-                                }
-                                Text {
-                                    text: "من أذكاري";
-                                    font-family: T.ui;
-                                    font-size: 10px;
-                                    color: T.dim;
-                                    vertical-alignment: center;
-                                }
-                            }
-                            Text {
-                                text: w;
-                                font-family: T.naskh;
-                                font-size: 15px;
-                                color: T.text;
-                                wrap: word-wrap;
-                                horizontal-alignment: right;
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        open: root.own-open;
+        own-draft: root.own-draft;
+        own-rows: root.own-rows;
+        add-own(a0) => { root.add-own(a0); }
+        close-own() => { root.close-own(); }
+        del-own(a0) => { root.del-own(a0); }
     }
 
     // ---------------- المفضلة ----------------
-    if root.favs-open: Rectangle {
+    FavsOverlay {
         x: 0px;
         y: 0px;
         width: root.width;
         height: root.height;
-        background: T.bg;
-        VerticalLayout {
-            PageHeader {
-                title: "المفضلة";
-                back() => { root.close-favs(); }
-            }
-            if root.fav-rows.length == 0: VerticalLayout {
-                alignment: center;
-                spacing: 8px;
-                Rectangle {
-                    height: 40px;
-                    AdhkarIcon { n: 138; sz: 40px; tint: T.dim; x: (parent.width - 40px) / 2; }
-                }
-                Text {
-                    text: "لسه مفيش أذكار في المفضلة";
-                    font-family: T.ui;
-                    font-size: 15px;
-                    font-weight: 700;
-                    color: T.text;
-                    horizontal-alignment: center;
-                }
-                Text {
-                    text: "دوس على النجمة جنب أي ذكر وهتلاقيه هنا";
-                    font-family: T.ui;
-                    font-size: 12px;
-                    color: T.dim;
-                    horizontal-alignment: center;
-                }
-            }
-            ListView {
-                for f[i] in root.fav-rows: Rectangle {
-                    height: fav-col.preferred-height + 26px;
-                    Card {
-                        x: 14px;
-                        y: 13px;
-                        width: parent.width - 28px;
-                        height: fav-col.preferred-height;
-                        fav-col := VerticalLayout {
-                            padding: 14px;
-                            spacing: 8px;
-                            HorizontalLayout {
-                                alignment: space-between;
-                                Text {
-                                    text: f.source;
-                                    font-family: T.ui;
-                                    font-size: 10px;
-                                    color: T.dim;
-                                    vertical-alignment: center;
-                                }
-                                Rectangle {
-                                    width: 20px;
-                                    AdhkarIcon { n: 146; sz: 20px; tint: T.gold; y: (parent.height - 20px) / 2; }
-                                    TouchArea { clicked => { root.unfav(i); } }
-                                }
-                            }
-                            Text {
-                                text: f.text;
-                                font-family: T.naskh;
-                                font-size: 15px;
-                                color: T.text;
-                                wrap: word-wrap;
-                                max-lines: 4;
-                                overflow: elide;
-                                horizontal-alignment: right;
-                            }
-                        }
-                        TouchArea { clicked => { root.open-fav(i); } }
-                    }
-                }
-            }
-        }
+        open: root.favs-open;
+        fav-rows: root.fav-rows;
+        close-favs() => { root.close-favs(); }
+        open-fav(a0) => { root.open-fav(a0); }
+        unfav(a0) => { root.unfav(a0); }
     }
 }

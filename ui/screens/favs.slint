@@ -1,0 +1,87 @@
+// FavsOverlay — شاشة كاملة فوق التطبيق، منقولة من app.slint زي ما هي.
+import { ListView } from "std-widgets.slint";
+import { T } from "../globals.slint";
+import { Card, PageHeader, Pill, RoundButton } from "../components/shared.slint";
+import { FavRow } from "../types.slint";
+
+export component FavsOverlay inherits Rectangle {
+    in property <bool> open;
+    in property <[FavRow]> fav-rows;
+    callback close-favs();
+    callback open-fav(int);
+    callback unfav(int);
+
+    background: T.bg;
+    visible: open;
+
+    VerticalLayout {
+        PageHeader {
+            title: "المفضلة";
+            back() => { close-favs(); }
+        }
+        if fav-rows.length == 0: VerticalLayout {
+            alignment: center;
+            spacing: 8px;
+            Rectangle {
+                height: 40px;
+                AdhkarIcon { n: 138; sz: 40px; tint: T.dim; x: (parent.width - 40px) / 2; }
+            }
+            Text {
+                text: "لسه مفيش أذكار في المفضلة";
+                font-family: T.ui;
+                font-size: 15px;
+                font-weight: 700;
+                color: T.text;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: "دوس على النجمة جنب أي ذكر وهتلاقيه هنا";
+                font-family: T.ui;
+                font-size: 12px;
+                color: T.dim;
+                horizontal-alignment: center;
+            }
+        }
+        ListView {
+            for f[i] in fav-rows: Rectangle {
+                height: fav-col.preferred-height + 26px;
+                Card {
+                    x: 14px;
+                    y: 13px;
+                    width: parent.width - 28px;
+                    height: fav-col.preferred-height;
+                    fav-col := VerticalLayout {
+                        padding: 14px;
+                        spacing: 8px;
+                        HorizontalLayout {
+                            alignment: space-between;
+                            Text {
+                                text: f.source;
+                                font-family: T.ui;
+                                font-size: 10px;
+                                color: T.dim;
+                                vertical-alignment: center;
+                            }
+                            Rectangle {
+                                width: 20px;
+                                AdhkarIcon { n: 146; sz: 20px; tint: T.gold; y: (parent.height - 20px) / 2; }
+                                TouchArea { clicked => { unfav(i); } }
+                            }
+                        }
+                        Text {
+                            text: f.text;
+                            font-family: T.naskh;
+                            font-size: 15px;
+                            color: T.text;
+                            wrap: word-wrap;
+                            max-lines: 4;
+                            overflow: elide;
+                            horizontal-alignment: right;
+                        }
+                    }
+                    TouchArea { clicked => { open-fav(i); } }
+                }
+            }
+        }
+    }
+}

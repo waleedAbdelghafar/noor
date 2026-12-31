@@ -1,0 +1,96 @@
+// CityPicker — شاشة كاملة فوق التطبيق، منقولة من app.slint زي ما هي.
+import { ListView } from "std-widgets.slint";
+import { T } from "../globals.slint";
+import { Card, PageHeader, Pill, RoundButton } from "../components/shared.slint";
+
+export component CityPicker inherits Rectangle {
+    in property <bool> open;
+    in property <int> picker-level;
+    in property <[string]> picker-list;
+    in property <[string]> picker-meta;
+    in property <string> picker-search;
+    in property <string> picker-title;
+    callback close-city();
+    callback filter-places(string);
+    callback pick-place(int);
+    callback picker-back();
+
+    background: T.bg;
+    visible: open;
+
+    background: #00000066;
+    TouchArea { clicked => { close-city(); } }
+    Rectangle {
+        y: 100% - 470px;
+        width: 100%;
+        height: 470px;
+        border-radius: 26px;
+        background: T.card;
+        VerticalLayout {
+            padding-top: 14px;
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-bottom: 12px;
+            spacing: 10px;
+            Rectangle {
+                height: 4px;
+                width: 44px;
+                border-radius: 2px;
+                background: T.line;
+            }
+            PageHeader {
+                h: 44px;
+                top-pad: 0px;
+                side-pad: 0px;
+                title: picker-title;
+                sub: picker-level == 1 ? "اختر مدينة" : "اختر محافظة";
+                show-back: picker-level == 1;
+                back => { picker-back(); }
+            }
+            Rectangle {
+                height: 42px;
+                border-radius: 14px;
+                background: T.bg;
+                border-width: 1px;
+                border-color: T.line;
+                clip: true;
+                LineEdit {
+                    x: 10px;
+                    width: parent.width - 20px;
+                    height: parent.height;
+                    text <=> picker-search;
+                    placeholder-text: "ابحث بالاسم";
+                    font-family: T.ui;
+                    font-size: 14px;
+                    edited(t) => { filter-places(t); }
+                }
+            }
+            ListView {
+                for c[i] in picker-list: Rectangle {
+                    height: 54px;
+                    HorizontalLayout {
+                        alignment: space-between;
+                        spacing: 8px;
+                        Text {
+                            text: picker-meta[i];
+                            font-family: T.ui;
+                            font-size: 11px;
+                            color: T.dim;
+                            vertical-alignment: center;
+                            horizontal-alignment: left;
+                        }
+                        Text {
+                            text: c;
+                            font-family: T.ui;
+                            font-size: 15px;
+                            color: T.text;
+                            vertical-alignment: center;
+                            horizontal-alignment: right;
+                        }
+                    }
+                    TouchArea { clicked => { pick-place(i); } }
+                }
+            }
+        }
+    }
+}

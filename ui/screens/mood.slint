@@ -1,0 +1,68 @@
+// MoodSheet — شاشة كاملة فوق التطبيق، منقولة من app.slint زي ما هي.
+import { ListView } from "std-widgets.slint";
+import { T } from "../globals.slint";
+import { Card, PageHeader, Pill, RoundButton } from "../components/shared.slint";
+
+export component MoodSheet inherits Rectangle {
+    in property <bool> open;
+    in property <[string]> moods;
+    callback close-mood();
+    callback pick-mood(int);
+
+    background: T.bg;
+    visible: open;
+
+    VerticalLayout {
+        PageHeader {
+            title: "كيف تشعر الآن؟";
+            back() => { close-mood(); }
+        }
+        Text {
+            text: "اختار اللي حاسس بيه، ونور هيوديك للدعاء المناسب";
+            font-family: T.ui;
+            font-size: 12px;
+            color: T.dim;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+            padding-left: 24px;
+            padding-right: 24px;
+            padding-bottom: 6px;
+        }
+        ListView {
+            for m[i] in moods: Rectangle {
+                height: 64px;
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 10px;
+                    Card {
+                        height: 56px;
+                        horizontal-stretch: 1;
+                        HorizontalLayout {
+                            alignment: space-between;
+                            padding-left: 16px;
+                            padding-right: 16px;
+                            Text {
+                                text: "‹";
+                                font-family: T.ui;
+                                font-size: 18px;
+                                color: T.green;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                text: m;
+                                font-family: T.ui;
+                                font-size: 15px;
+                                font-weight: 700;
+                                color: T.text;
+                                vertical-alignment: center;
+                                horizontal-alignment: right;
+                            }
+                        }
+                        TouchArea { clicked => { pick-mood(i); } }
+                    }
+                }
+            }
+        }
+    }
+}

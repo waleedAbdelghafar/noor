@@ -1,0 +1,116 @@
+// ReaderOverlay — شاشة كاملة فوق التطبيق، منقولة من app.slint زي ما هي.
+import { ListView } from "std-widgets.slint";
+import { T } from "../globals.slint";
+import { Card, PageHeader, Pill, RoundButton } from "../components/shared.slint";
+import { AyahRow, SafeAreaInsets } from "../types.slint";
+
+export component ReaderOverlay inherits Rectangle {
+    in property <bool> open;
+    in property <[AyahRow]> ayahs;
+    in property <int> q-font;
+    in property <length> reader-scroll;
+    in property <string> reader-sub;
+    in property <string> reader-title;
+    in property <SafeAreaInsets> safe-area-insets;
+    callback close-reader();
+    callback load-earlier();
+    callback mark-ayah(int);
+    callback nav-surah(int);
+    callback zoom(int);
+
+    background: T.bg;
+    visible: open;
+
+    VerticalLayout {
+        PageHeader {
+            h: 100px;
+            title: reader-title;
+            sub: reader-sub;
+            zoom: true;
+            back => { close-reader(); }
+            zoom-in => { zoom(1); }
+            zoom-out => { zoom(-1); }
+        }
+        ListView {
+            init => { self.viewport-y = 0px; }
+            viewport-y <=> reader-scroll;
+            for a[i] in ayahs: Rectangle {
+                height: body.preferred-height + 26px;
+                if a.num < 0: Rectangle {
+                    x: 18px;
+                    y: 6px;
+                    width: parent.width - 36px;
+                    height: parent.height - 12px;
+                    border-radius: 12px;
+                    background: T.green-soft;
+                }
+                body := Text {
+                    x: 18px;
+                    y: 13px;
+                    width: parent.width - 36px;
+                    text: a.text;
+                    font-family: a.num < 0 ? T.ui : T.quran;
+                    font-size: a.num < 0 ? 13px : q-font * 1px;
+                    color: a.num < 0 ? T.green : T.text;
+                    wrap: word-wrap;
+                    horizontal-alignment: a.centered ? center : right;
+                    vertical-alignment: a.num < 0 ? center : top;
+                }
+                if a.marked: Rectangle {
+                    x: parent.width - 8px;
+                    y: 13px;
+                    width: 4px;
+                    height: body.preferred-height;
+                    border-radius: 2px;
+                    background: T.gold;
+                }
+                TouchArea {
+                    clicked => {
+                        if a.num < 0 {
+                            load-earlier();
+                        } else if a.num > 0 {
+                            mark-ayah(a.num);
+                        }
+                    }
+                }
+            }
+        }
+        Rectangle {
+            height: 62px + safe-area-insets.bottom;
+            background: T.card;
+            HorizontalLayout {
+                padding: 10px;
+                padding-bottom: 10px + safe-area-insets.bottom;
+                spacing: 8px;
+                Rectangle {
+                    horizontal-stretch: 1;
+                    border-radius: 14px;
+                    background: T.green-soft;
+                    Text {
+                        text: "السورة التالية";
+                        font-family: T.ui;
+                        font-size: 13px;
+                        color: T.green;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    TouchArea { clicked => { nav-surah(1); } }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                    border-radius: 14px;
+                    background: T.green-soft;
+                    Text {
+                        text: "السورة السابقة";
+                        font-family: T.ui;
+                        font-size: 13px;
+                        color: T.green;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    TouchArea { clicked => { nav-surah(-1); } }
+                }
+            }
+        }
+    }
+}

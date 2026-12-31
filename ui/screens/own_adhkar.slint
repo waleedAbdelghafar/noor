@@ -1,0 +1,126 @@
+// OwnAdhkarOverlay — شاشة كاملة فوق التطبيق، منقولة من app.slint زي ما هي.
+import { ListView } from "std-widgets.slint";
+import { T } from "../globals.slint";
+import { Card, PageHeader, Pill, RoundButton } from "../components/shared.slint";
+
+export component OwnAdhkarOverlay inherits Rectangle {
+    in property <bool> open;
+    in property <string> own-draft;
+    in property <[string]> own-rows;
+    callback add-own(string);
+    callback close-own();
+    callback del-own(int);
+
+    background: T.bg;
+    visible: open;
+
+    VerticalLayout {
+        PageHeader {
+            title: "أذكاري الخاصة";
+            back() => { close-own(); }
+        }
+        HorizontalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-bottom: 8px;
+            spacing: 8px;
+            Rectangle {
+                horizontal-stretch: 1;
+                height: 46px;
+                border-radius: 14px;
+                background: T.card;
+                border-width: 1px;
+                border-color: T.line;
+                clip: true;
+                LineEdit {
+                    x: 12px;
+                    width: parent.width - 24px;
+                    height: parent.height;
+                    text <=> own-draft;
+                    placeholder-text: "اكتب الذكر أو الدعاء هنا";
+                    font-family: T.ui;
+                    font-size: 14px;
+                }
+            }
+            Rectangle {
+                width: 74px;
+                height: 46px;
+                border-radius: 14px;
+                background: T.green;
+                Text {
+                    text: "أضف";
+                    font-family: T.ui;
+                    font-size: 14px;
+                    font-weight: 700;
+                    color: #FFFFFF;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                TouchArea { clicked => { add-own(own-draft); } }
+            }
+        }
+        if own-rows.length == 0: VerticalLayout {
+            alignment: center;
+            spacing: 8px;
+            Text {
+                text: "لسه مفيش أذكار خاصة بيك";
+                font-family: T.ui;
+                font-size: 15px;
+                font-weight: 700;
+                color: T.text;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: "اكتب أي ذكر أو دعاء فوق واضغط أضف، وهتلاقيه هنا";
+                font-family: T.ui;
+                font-size: 12px;
+                color: T.dim;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+                padding-left: 30px;
+                padding-right: 30px;
+            }
+        }
+        ListView {
+            for w[i] in own-rows: Rectangle {
+                height: ow-col.preferred-height + 22px;
+                Card {
+                    x: 14px;
+                    y: 11px;
+                    width: parent.width - 28px;
+                    height: ow-col.preferred-height;
+                    ow-col := VerticalLayout {
+                        padding: 14px;
+                        spacing: 6px;
+                        HorizontalLayout {
+                            alignment: space-between;
+                            Text {
+                                text: "حذف";
+                                font-family: T.ui;
+                                font-size: 11px;
+                                color: T.dim;
+                                vertical-alignment: center;
+                                TouchArea { clicked => { del-own(i); } }
+                            }
+                            Text {
+                                text: "من أذكاري";
+                                font-family: T.ui;
+                                font-size: 10px;
+                                color: T.dim;
+                                vertical-alignment: center;
+                            }
+                        }
+                        Text {
+                            text: w;
+                            font-family: T.naskh;
+                            font-size: 15px;
+                            color: T.text;
+                            wrap: word-wrap;
+                            horizontal-alignment: right;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,61 @@
+// MethodSheet — شاشة كاملة فوق التطبيق، منقولة من app.slint زي ما هي.
+import { ListView } from "std-widgets.slint";
+import { T } from "../globals.slint";
+import { Card, PageHeader, Pill, RoundButton } from "../components/shared.slint";
+
+export component MethodSheet inherits Rectangle {
+    in property <bool> open;
+    in property <[string]> methods;
+    callback close-method();
+    callback pick-method(int);
+
+    background: T.bg;
+    visible: open;
+
+    background: #00000066;
+    TouchArea { clicked => { close-method(); } }
+    Rectangle {
+        y: 100% - 470px;
+        width: 100%;
+        height: 470px;
+        border-radius: 26px;
+        background: T.card;
+        VerticalLayout {
+            padding-top: 14px;
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-bottom: 12px;
+            spacing: 8px;
+            Rectangle {
+                height: 4px;
+                width: 44px;
+                border-radius: 2px;
+                background: T.line;
+            }
+            Text {
+                text: "طريقة الحساب";
+                font-family: T.ui;
+                font-size: 17px;
+                font-weight: 700;
+                color: T.text;
+                horizontal-alignment: right;
+                height: 24px;
+            }
+            ListView {
+                for m[i] in methods: Rectangle {
+                    height: 52px;
+                    Text {
+                        text: m;
+                        font-family: T.ui;
+                        font-size: 14px;
+                        color: T.text;
+                        vertical-alignment: center;
+                        horizontal-alignment: right;
+                        wrap: word-wrap;
+                    }
+                    TouchArea { clicked => { pick-method(i); } }
+                }
+            }
+        }
+    }
+}
