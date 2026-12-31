@@ -104,8 +104,9 @@ pub fn streak(s: &Settings) -> u32 {
     let mut day = today_d;
     for _ in 0..400 {
         let key = day.format("%Y-%m-%d").to_string();
+        // السلسلة = أيام ورا بعض فيها تسبيح فعلاً (مش لازم الهدف كامل)
         let c = count_on(s, &key);
-        if c >= s.tasbih_goal {
+        if c > 0 {
             n += 1;
         } else if !first {
             break;
@@ -118,7 +119,9 @@ pub fn streak(s: &Settings) -> u32 {
 }
 
 /// The last seven days, oldest first, with whether the goal was met.
-pub fn week(s: &Settings) -> Vec<(String, bool)> {
+/// آخر سبعة أيام (الأقدم أولاً) ومعاها **عدد التسبيحات** في كل يوم، مش بس
+/// هل الهدف اتحقق. الشريط في الشاشة بيعرض الرقم ده لكل يوم.
+pub fn week(s: &Settings) -> Vec<(String, u32)> {
     let today_d = chrono::Utc::now().with_timezone(&s.tz()).date_naive();
     let mut out = Vec::new();
     for back in (0..7).rev() {
@@ -126,8 +129,8 @@ pub fn week(s: &Settings) -> Vec<(String, bool)> {
             continue;
         };
         let key = d.format("%Y-%m-%d").to_string();
-        let met = count_on(s, &key) >= s.tasbih_goal;
-        out.push((key, met));
+        let count = count_on(s, &key);
+        out.push((key, count));
     }
     out
 }
@@ -253,7 +256,8 @@ mod tests {
         assert_eq!(streak(&s), 1);
         let w = week(&s);
         assert_eq!(w.len(), 7);
-        assert!(w.last().unwrap().1, "اخر يوم في الاسبوع هو النهارده");
+        assert_eq!(w.last().unwrap().1, 10, "اخر يوم في الاسبوع فيه عدد النهارده");
+        assert!(w[..6].iter().all(|(_, c)| *c == 0), "الأيام اللي فاتت فاضية");
     }
 
     #[test]

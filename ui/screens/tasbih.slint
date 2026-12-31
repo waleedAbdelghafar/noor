@@ -21,6 +21,7 @@ export component TasbihView inherits Rectangle {
     in property <int> goal-sel;
     in property <[string]> week-letters;
     in property <[bool]> week-done;
+    in property <[string]> week-counts;
     in property <bool> vibrate-on;
     in property <bool> remind-on;
     in property <bool> toast-on;
@@ -118,25 +119,19 @@ export component TasbihView inherits Rectangle {
                             for d[i] in root.week-done: VerticalLayout {
                                 alignment: center;
                                 spacing: 2px;
-                                Rectangle {
-                                    height: 16px;
-                                    if root.week-done[i]: AdhkarIcon { n: 147; sz: 14px; tint: T.green; x: (parent.width - 14px) / 2; y: (parent.height - 14px) / 2; }
-                                    Text {
-                                        text: "·";
-                                        visible: root.week-done[i] == false;
-                                        font-family: T.ui;
-                                        font-size: 13px;
-                                        font-weight: 700;
-                                        color: T.line;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
-                                    }
-                                }
                                 Text {
                                     text: root.week-letters[i];
                                     font-family: T.ui;
                                     font-size: 10px;
                                     color: T.dim;
+                                    horizontal-alignment: center;
+                                }
+                                Text {
+                                    text: root.week-counts[i];
+                                    font-family: T.ui;
+                                    font-size: 12px;
+                                    font-weight: 700;
+                                    color: root.week-done[i] ? T.green : T.text;
                                     horizontal-alignment: center;
                                 }
                             }

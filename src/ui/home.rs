@@ -140,7 +140,11 @@ pub fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
             )
         })
         .collect();
-    let done: Vec<bool> = week.iter().map(|(_, ok)| *ok).collect();
+    let done: Vec<bool> = week.iter().map(|(_, c)| *c >= s.tasbih_goal).collect();
+    let counts: Vec<SharedString> = week
+        .iter()
+        .map(|(_, c)| SharedString::from(tasbih::ar(c.to_string())))
+        .collect();
     let pct = if s.tasbih_goal == 0 {
         0.0
     } else {
@@ -177,6 +181,7 @@ pub fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
     ui.set_tasbih_dhikr_idx(s.tasbih_dhikr as i32);
     ui.set_tasbih_week_letters(ModelRc::from(Rc::new(VecModel::from(letters))));
     ui.set_tasbih_week_done(ModelRc::from(Rc::new(VecModel::from(done))));
+    ui.set_tasbih_week_counts(ModelRc::from(Rc::new(VecModel::from(counts))));
     ui.set_tasbih_vibrate(s.tasbih_vibrate);
     ui.set_tasbih_remind(s.tasbih_remind);
     ui.set_salawat_on(s.salawat_on);
