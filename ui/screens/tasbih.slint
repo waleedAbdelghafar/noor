@@ -116,11 +116,12 @@ export component TasbihView inherits Rectangle {
                                 animate width { duration: 160ms; }
                             }
                         }
-                        HorizontalLayout {
-                            alignment: space-between;
+                        days := Rectangle {
+                            height: 34px;
+                            HorizontalLayout {
                             for d[i] in root.week-done: Rectangle {
-                                width: 44px;
-                                height: 30px;
+                                width: days.width / 7;
+                                height: 34px;
                                 background: transparent;
                                 Rectangle {
                                     x: (parent.width - 32px) / 2;
@@ -150,20 +151,21 @@ export component TasbihView inherits Rectangle {
                                 }
                                 TouchArea { clicked => { root.day-sel = i; } }
                             }
+                            }
                         }
                         HorizontalLayout {
                             alignment: space-between;
                             Rectangle {
-                                width: 74px;
-                                height: 30px;
-                                border-radius: 15px;
+                                width: 92px;
+                                height: 38px;
+                                border-radius: 19px;
                                 background: T.card;
                                 border-width: 1px;
                                 border-color: T.line;
                                 Text {
                                     text: "تصفير";
                                     font-family: T.ui;
-                                    font-size: 12px;
+                                    font-size: 14px;
                                     color: T.text;
                                     horizontal-alignment: center;
                                     vertical-alignment: center;
@@ -278,6 +280,8 @@ export component TasbihView inherits Rectangle {
                     VerticalLayout {
                         alignment: center;
                         spacing: 6px;
+                        padding-left: 20px;
+                        padding-right: 20px;
                         Text {
                             text: root.dhikr-label;
                             font-family: T.ui;
@@ -285,6 +289,7 @@ export component TasbihView inherits Rectangle {
                             font-weight: 700;
                             color: #FFFFFF;
                             horizontal-alignment: center;
+                            wrap: word-wrap;
                             width: parent.width;
                         }
                         Text {

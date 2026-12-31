@@ -273,6 +273,13 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                     let mut c = core.borrow_mut();
                     // تصفير الذكر اللي قدامه بس؛ باقي الأذكار ومجموع اليوم بيفضلوا
                     tasbih::reset(&mut c.settings);
+                    // سطر تشخيص: لو الزرار ماشتغلش، اللوج بيقول إن الضغطة وصلت ولا لأ
+                    #[cfg(not(target_arch = "wasm32"))]
+                    crate::adhan::log_tag(&format!(
+                        "tasbih reset -> {} (day {})",
+                        c.settings.tasbih_count,
+                        tasbih::day_sum(&c.settings)
+                    ));
                     c.settings.save(&c.dir);
                 }
                 push_tasbih(&ui, &core);
