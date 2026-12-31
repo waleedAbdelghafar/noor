@@ -7,6 +7,7 @@ pub mod favs;
 pub mod fmt;
 pub mod home;
 pub mod places_ui;
+pub mod prelude;
 pub mod qibla_ui;
 pub mod quran;
 pub mod settings_ui;
