@@ -1,8 +1,8 @@
 {
-  "version_code": 53,
-  "version_name": "0.5.23",
-  "apk_url": "https://github.com/waleedAbdelghafar/noor/releases/download/v0.5.23/noor-0.5.23-arm64.apk",
+  "version_code": 54,
+  "version_name": "0.5.24",
+  "apk_url": "https://github.com/waleedAbdelghafar/noor/releases/download/v0.5.24/noor-0.5.24-arm64.apk",
   "size": 16620939,
-  "sha256": "9c6aa81ae59be471c3d2213d6f721482f7f4756c9fe04d99e00a3d26e1d070c7",
-  "notes": "شريط أيام السبحة بقى بيوريك عدد كل يوم تحت حرفه، ودوس على أي يوم يظهرلك عده هو، وزر «تصفير» بقى في نفس الصف، والسلسلة بقت بتعد الأيام اللي فيها تسبيح فعلاً."
+  "sha256": "ef95cbdcd2b7080ae39b28d5b72b2dd609ca3d68cda4f48ad1510e20de1db710",
+  "notes": "النسخة بقت بتتسطب فعلًا وبتقول رقمها الصح، وكل ذكر في السبحة بقى ليه عدّاده لوحده لما تبدّل بينهم، ومجموع اليوم بقى مجموع كل الأذكار، والتصفير بيمسح الذكر اللي قدامك بس."
 }
