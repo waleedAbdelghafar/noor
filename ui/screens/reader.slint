@@ -6,7 +6,7 @@ import { AyahRow } from "../types.slint";
 
 export component ReaderOverlay inherits Rectangle {
     in property <bool> open;
-    in property <SafeAreaInsets> safe-area-insets;
+    in property <SafeAreaInsets> insets;
     in property <[AyahRow]> ayahs;
     in property <int> q-font;
     in property <length> reader-scroll;
@@ -76,11 +76,11 @@ export component ReaderOverlay inherits Rectangle {
             }
         }
         Rectangle {
-            height: 62px + safe-area-insets.bottom;
+            height: 62px + insets.bottom;
             background: T.card;
             HorizontalLayout {
                 padding: 10px;
-                padding-bottom: 10px + safe-area-insets.bottom;
+                padding-bottom: 10px + insets.bottom;
                 spacing: 8px;
                 Rectangle {
                     horizontal-stretch: 1;
@@ -187,11 +187,11 @@ export component ReaderOverlay inherits Rectangle {
             }
         }
         Rectangle {
-            height: 62px + safe-area-insets.bottom;
+            height: 62px + insets.bottom;
             background: T.card;
             HorizontalLayout {
                 padding: 10px;
-                padding-bottom: 10px + safe-area-insets.bottom;
+                padding-bottom: 10px + insets.bottom;
                 spacing: 8px;
                 Rectangle {
                     horizontal-stretch: 1;
