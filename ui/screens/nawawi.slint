@@ -1,0 +1,55 @@
+// Nawawi — شاشة كاملة فوق التطبيق، منقولة من app.slint زي ما هي.
+import { ListView } from "std-widgets.slint";
+import { T } from "../globals.slint";
+import { Card, PageHeader } from "../components/shared.slint";
+import { HadithRow } from "../types.slint";
+
+export component NawawiOverlay inherits Rectangle {
+    in property <bool> open;
+    in property <[HadithRow]> rows;
+    callback close();
+
+    background: T.bg;
+    visible: open;
+
+
+
+    VerticalLayout {
+        PageHeader {
+            title: "الأربعون النووية";
+            back() => { close(); }
+        }
+        ListView {
+            for h[i] in rows: Rectangle {
+                height: hd-col.preferred-height + 22px;
+                Card {
+                    x: 14px;
+                    y: 11px;
+                    width: parent.width - 28px;
+                    height: hd-col.preferred-height;
+                    hd-col := VerticalLayout {
+                        padding: 14px;
+                        spacing: 6px;
+                        Text {
+                            text: h.n;
+                            font-family: T.ui;
+                            font-size: 11px;
+                            color: T.dim;
+                            horizontal-alignment: right;
+                        }
+                        Text {
+                            text: h.text;
+                            font-family: T.naskh;
+                            font-size: 15px;
+                            color: T.text;
+                            wrap: word-wrap;
+                            horizontal-alignment: right;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+
+}

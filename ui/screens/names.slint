@@ -1,0 +1,66 @@
+// Names — شاشة كاملة فوق التطبيق، منقولة من app.slint زي ما هي.
+import { ListView } from "std-widgets.slint";
+import { T } from "../globals.slint";
+import { Card, PageHeader } from "../components/shared.slint";
+import { NameRow } from "../types.slint";
+
+export component NamesOverlay inherits Rectangle {
+    in property <bool> open;
+    in property <[NameRow]> rows;
+    callback close();
+
+    background: T.bg;
+    visible: open;
+
+
+
+    VerticalLayout {
+        PageHeader {
+            title: "أسماء الله الحسنى";
+            back() => { close(); }
+        }
+        ListView {
+            for m[i] in rows: Rectangle {
+                height: nm-col.preferred-height + 22px;
+                Card {
+                    x: 14px;
+                    y: 11px;
+                    width: parent.width - 28px;
+                    height: nm-col.preferred-height;
+                    nm-col := VerticalLayout {
+                        padding: 14px;
+                        spacing: 6px;
+                        HorizontalLayout {
+                            alignment: space-between;
+                            Text {
+                                text: m.n;
+                                font-family: T.ui;
+                                font-size: 11px;
+                                color: T.dim;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                text: m.name;
+                                font-family: T.naskh;
+                                font-size: 20px;
+                                font-weight: 700;
+                                color: T.green;
+                                horizontal-alignment: right;
+                            }
+                        }
+                        Text {
+                            text: m.meaning;
+                            font-family: T.ui;
+                            font-size: 12px;
+                            color: T.text;
+                            wrap: word-wrap;
+                            horizontal-alignment: right;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+
+}

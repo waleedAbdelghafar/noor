@@ -10,6 +10,8 @@ import { LineEdit, ListView } from "std-widgets.slint";
 import { T } from "globals.slint";
 import { Card, Kaaba, Pill, RoundButton, PageHeader } from "components/shared.slint";
 import { AdhkarIcon } from "adhkar_icons.slint";
+import { NamesOverlay } from "screens/names.slint";
+import { NawawiOverlay } from "screens/nawawi.slint";
 import { HomeView } from "screens/home.slint";
 import { QuranView } from "screens/quran.slint";
 import { AdhkarView } from "screens/adhkar.slint";
@@ -1552,104 +1554,25 @@ export component App inherits Window {
 
 
     // ---------------- أسماء الله الحسنى ----------------
-    if root.names-open: Rectangle {
+    NamesOverlay {
         x: 0px;
         y: 0px;
         width: root.width;
         height: root.height;
-        background: T.bg;
-        VerticalLayout {
-            PageHeader {
-                title: "أسماء الله الحسنى";
-                back() => { root.close-names(); }
-            }
-            ListView {
-                for m[i] in root.name-rows: Rectangle {
-                    height: nm-col.preferred-height + 22px;
-                    Card {
-                        x: 14px;
-                        y: 11px;
-                        width: parent.width - 28px;
-                        height: nm-col.preferred-height;
-                        nm-col := VerticalLayout {
-                            padding: 14px;
-                            spacing: 6px;
-                            HorizontalLayout {
-                                alignment: space-between;
-                                Text {
-                                    text: m.n;
-                                    font-family: T.ui;
-                                    font-size: 11px;
-                                    color: T.dim;
-                                    vertical-alignment: center;
-                                }
-                                Text {
-                                    text: m.name;
-                                    font-family: T.naskh;
-                                    font-size: 20px;
-                                    font-weight: 700;
-                                    color: T.green;
-                                    horizontal-alignment: right;
-                                }
-                            }
-                            Text {
-                                text: m.meaning;
-                                font-family: T.ui;
-                                font-size: 12px;
-                                color: T.text;
-                                wrap: word-wrap;
-                                horizontal-alignment: right;
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        open: root.names-open;
+        rows: root.name-rows;
+        close() => { root.close-names(); }
     }
 
     // ---------------- الأربعون النووية ----------------
-    if root.nawawi-open: Rectangle {
+    NawawiOverlay {
         x: 0px;
         y: 0px;
         width: root.width;
         height: root.height;
-        background: T.bg;
-        VerticalLayout {
-            PageHeader {
-                title: "الأربعون النووية";
-                back() => { root.close-nawawi(); }
-            }
-            ListView {
-                for h[i] in root.hadith-rows: Rectangle {
-                    height: hd-col.preferred-height + 22px;
-                    Card {
-                        x: 14px;
-                        y: 11px;
-                        width: parent.width - 28px;
-                        height: hd-col.preferred-height;
-                        hd-col := VerticalLayout {
-                            padding: 14px;
-                            spacing: 6px;
-                            Text {
-                                text: h.n;
-                                font-family: T.ui;
-                                font-size: 11px;
-                                color: T.dim;
-                                horizontal-alignment: right;
-                            }
-                            Text {
-                                text: h.text;
-                                font-family: T.naskh;
-                                font-size: 15px;
-                                color: T.text;
-                                wrap: word-wrap;
-                                horizontal-alignment: right;
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        open: root.nawawi-open;
+        rows: root.hadith-rows;
+        close() => { root.close-nawawi(); }
     }
 
     // ---------------- كيف تشعر الآن ----------------
