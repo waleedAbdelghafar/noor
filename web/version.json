@@ -1,8 +1,8 @@
 {
-  "version_code": 52,
-  "version_name": "0.5.22",
-  "apk_url": "https://github.com/waleedAbdelghafar/noor/releases/download/v0.5.22/noor-0.5.22-arm64.apk",
-  "size": 16670091,
-  "sha256": "eeb8b1cb1b21dbc0536c98a988d85e014638348227e4344b094ade7b99a732f0",
-  "notes": "العداد في السبحة بقى بيزيد مع كل ضغطة ومابيرجعش صفر؛ التصفير بقى بزرّه بس والوصول للهدف بيطلع تنبيه."
+  "version_code": 53,
+  "version_name": "0.5.23",
+  "apk_url": "https://github.com/waleedAbdelghafar/noor/releases/download/v0.5.23/noor-0.5.23-arm64.apk",
+  "size": 16620939,
+  "sha256": "9c6aa81ae59be471c3d2213d6f721482f7f4756c9fe04d99e00a3d26e1d070c7",
+  "notes": "شريط أيام السبحة بقى بيوريك عدد كل يوم تحت حرفه، ودوس على أي يوم يظهرلك عده هو، وزر «تصفير» بقى في نفس الصف، والسلسلة بقت بتعد الأيام اللي فيها تسبيح فعلاً."
 }
