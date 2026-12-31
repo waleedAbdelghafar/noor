@@ -10,6 +10,7 @@ import { LineEdit, ListView } from "std-widgets.slint";
 import { T } from "globals.slint";
 import { Card, Kaaba, Pill, RoundButton, PageHeader } from "components/shared.slint";
 import { AdhkarIcon } from "adhkar_icons.slint";
+import { QiblaOverlay } from "screens/qibla.slint";
 import { NamesOverlay } from "screens/names.slint";
 import { NawawiOverlay } from "screens/nawawi.slint";
 import { HomeView } from "screens/home.slint";
@@ -1277,279 +1278,24 @@ export component App inherits Window {
     }
 
     // ---------------- القبلة ----------------
-    if root.qibla-open: Rectangle {
+    QiblaOverlay {
         x: 0px;
         y: 0px;
         width: root.width;
         height: root.height;
-        background: T.bg;
-        VerticalLayout {
-            // شريط علوي
-            HorizontalLayout {
-                padding-top: 44px;
-                padding-left: 16px;
-                padding-right: 16px;
-                padding-bottom: 8px;
-                spacing: 10px;
-                alignment: space-between;
-                Text {
-                    text: "→";
-                    font-family: T.ui;
-                    font-size: 20px;
-                    color: T.green;
-                    vertical-alignment: center;
-                    TouchArea { clicked => { root.close-qibla(); } }
-                }
-                Text {
-                    text: "القبلة";
-                    font-family: T.ui;
-                    font-size: 18px;
-                    font-weight: 700;
-                    color: T.green;
-                    vertical-alignment: center;
-                }
-            }
-            // آية
-            Card {
-                radius: 18px;
-                height: verse-col.preferred-height + 26px;
-                verse-col := VerticalLayout {
-                    padding: 14px;
-                    spacing: 6px;
-                    Text {
-                        text: root.qibla-verse;
-                        font-family: T.quran;
-                        font-size: 17px;
-                        color: T.text;
-                        wrap: word-wrap;
-                        horizontal-alignment: center;
-                    }
-                    Text {
-                        text: "المصدر: البقرة ١٤٩";
-                        font-family: T.ui;
-                        font-size: 10px;
-                        color: T.dim;
-                        horizontal-alignment: left;
-                    }
-                }
-            }
-            // البوصلة
-            VerticalLayout {
-                alignment: center;
-                spacing: 6px;
-                HorizontalLayout {
-                    alignment: center;
-                    Rectangle {
-                        width: 300px;
-                        height: 300px;
-                        border-radius: 150px;
-                        background: T.card;
-                        border-width: 2px;
-                        border-color: T.gold;
-                        // نقاط التدريج بس هي اللي بتلف مع العالم
-                        Rectangle {
-                            x: 0px;
-                            y: 0px;
-                            width: parent.width;
-                            height: parent.height;
-                            background: transparent;
-                            transform-rotation: (-root.qibla-heading) * 1deg;
-                            transform-origin: { x: parent.width / 2, y: parent.height / 2 };
-                            for t in root.qibla-ticks: Rectangle {
-                                x: (t.x - 1.5) * 1px;
-                                y: (t.y - 1.5) * 1px;
-                                width: t.big ? 4px : 2px;
-                                height: t.big ? 4px : 2px;
-                                border-radius: 2px;
-                                background: t.big ? T.green : T.dim;
-                            }
-                        }
-                        // الجهات: مكانها بيلف مع العالم، والحرف نفسه بيفضل مستقيم
-                        Text {
-                            text: "ش";
-                            x: (150 + 132 * Math.sin((0 - root.qibla-heading) * 1deg) - 13) * 1px;
-                            y: (150 - 132 * Math.cos((0 - root.qibla-heading) * 1deg) - 10) * 1px;
-                            width: 26px;
-                            height: 20px;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                            font-family: T.ui;
-                            font-size: 13px;
-                            font-weight: 700;
-                            color: T.green;
-                        }
-                        Text {
-                            text: "شـ";
-                            x: (150 + 132 * Math.sin((90 - root.qibla-heading) * 1deg) - 13) * 1px;
-                            y: (150 - 132 * Math.cos((90 - root.qibla-heading) * 1deg) - 10) * 1px;
-                            width: 26px;
-                            height: 20px;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                            font-family: T.ui;
-                            font-size: 13px;
-                            font-weight: 700;
-                            color: T.green;
-                        }
-                        Text {
-                            text: "ج";
-                            x: (150 + 132 * Math.sin((180 - root.qibla-heading) * 1deg) - 13) * 1px;
-                            y: (150 - 132 * Math.cos((180 - root.qibla-heading) * 1deg) - 10) * 1px;
-                            width: 26px;
-                            height: 20px;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                            font-family: T.ui;
-                            font-size: 13px;
-                            font-weight: 700;
-                            color: T.green;
-                        }
-                        Text {
-                            text: "ق";
-                            x: (150 + 132 * Math.sin((270 - root.qibla-heading) * 1deg) - 13) * 1px;
-                            y: (150 - 132 * Math.cos((270 - root.qibla-heading) * 1deg) - 10) * 1px;
-                            width: 26px;
-                            height: 20px;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                            font-family: T.ui;
-                            font-size: 13px;
-                            font-weight: 700;
-                            color: T.green;
-                        }
-                        // الكعبة: مكانها من العالم، وصورتها مستقيمة مش مقلوبة
-                        Kaaba {
-                            x: (150 + 122 * Math.sin((root.qibla-bearing - root.qibla-heading) * 1deg) - 12) * 1px;
-                            y: (150 - 122 * Math.cos((root.qibla-bearing - root.qibla-heading) * 1deg) - 12) * 1px;
-                            sz: 24px;
-                        }
-                        // السهم: اتجاه الموبايل نفسه، ثابت لفوق في نص الشاشة
-                        Path {
-                            x: 0px;
-                            y: 0px;
-                            width: parent.width;
-                            height: parent.height;
-                            viewbox-width: 240;
-                            viewbox-height: 240;
-                            commands: root.qibla-needle;
-                            fill: T.green;
-                        }
-                        Rectangle {
-                            x: parent.width / 2 - 9px;
-                            y: parent.height / 2 - 9px;
-                            width: 18px;
-                            height: 18px;
-                            border-radius: 9px;
-                            background: T.gold;
-                        }
-                    }
-                }
-                // الدرجة
-                Text {
-                    text: root.qibla-deg;
-                    font-family: T.ui;
-                    font-size: 46px;
-                    font-weight: 700;
-                    color: T.green;
-                    horizontal-alignment: center;
-                }
-                Text {
-                    text: "درجة من الشمال";
-                    font-family: T.ui;
-                    font-size: 12px;
-                    color: T.dim;
-                    horizontal-alignment: center;
-                }
-                // الكارت الأخضر: يظهر بس لما يكون في اتجاه القبلة، وفي نص الشاشة
-                HorizontalLayout {
-                    height: root.qibla-facing ? 44px : 0px;
-                    alignment: center;
-                    Rectangle {
-                        width: 210px;
-                        height: root.qibla-facing ? 44px : 0px;
-                        border-radius: 22px;
-                        background: T.green;
-                        if root.qibla-facing: Text {
-                            text: "انت في اتجاه الكعبة";
-                            width: 100%;
-                            height: 100%;
-                            font-family: T.ui;
-                            font-size: 14px;
-                            font-weight: 700;
-                            color: #FFFFFF;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                        }
-                    }
-                }
-                Text {
-                    text: root.qibla-line1;
-                    font-family: T.ui;
-                    font-size: 15px;
-                    font-weight: 700;
-                    color: T.text;
-                    horizontal-alignment: center;
-                    visible: !root.qibla-facing;
-                }
-            }
-            // المكان والمسافة
-            HorizontalLayout {
-                padding-left: 16px;
-                padding-right: 16px;
-                padding-bottom: 10px;
-                spacing: 10px;
-                Rectangle {
-                    horizontal-stretch: 1;
-                    height: 62px;
-                    border-radius: 16px;
-                    background: T.card;
-                    border-width: 1px;
-                    border-color: T.line;
-                    VerticalLayout {
-                        padding: 10px;
-                        spacing: 2px;
-                        alignment: center;
-                        Text { text: "المكان"; font-family: T.ui; font-size: 10px; color: T.dim; horizontal-alignment: center; }
-                        Text { text: root.qibla-place; font-family: T.ui; font-size: 13px; font-weight: 700; color: T.text; horizontal-alignment: center; }
-                    }
-                }
-                Rectangle {
-                    horizontal-stretch: 1;
-                    height: 62px;
-                    border-radius: 16px;
-                    background: T.card;
-                    border-width: 1px;
-                    border-color: T.line;
-                    VerticalLayout {
-                        padding: 10px;
-                        spacing: 2px;
-                        alignment: center;
-                        Text { text: "المسافة للكعبة"; font-family: T.ui; font-size: 10px; color: T.dim; horizontal-alignment: center; }
-                        Text { text: root.qibla-dist; font-family: T.ui; font-size: 13px; font-weight: 700; color: T.text; horizontal-alignment: center; }
-                    }
-                }
-            }
-            // الملاحظة في مساحة محفوظة عشان ما تتقطعش
-            Rectangle {
-                height: 46px;
-                VerticalLayout {
-                    alignment: center;
-                    padding-left: 20px;
-                    padding-right: 20px;
-                    Text {
-                        text: root.qibla-note;
-                        font-family: T.ui;
-                        font-size: 10px;
-                        color: T.dim;
-                        horizontal-alignment: center;
-                        wrap: word-wrap;
-                        max-lines: 2;
-                        overflow: elide;
-                    }
-                }
-            }
-            Rectangle { height: 14px; background: transparent; }
-        }
+        open: root.qibla-open;
+        qibla-bearing: root.qibla-bearing;
+        qibla-deg: root.qibla-deg;
+        qibla-dist: root.qibla-dist;
+        qibla-facing: root.qibla-facing;
+        qibla-heading: root.qibla-heading;
+        qibla-line1: root.qibla-line1;
+        qibla-needle: root.qibla-needle;
+        qibla-note: root.qibla-note;
+        qibla-place: root.qibla-place;
+        qibla-ticks: root.qibla-ticks;
+        qibla-verse: root.qibla-verse;
+        close-qibla() => { root.close-qibla(); }
     }
 
 
