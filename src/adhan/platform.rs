@@ -1,10 +1,10 @@
-#[cfg(target_os = "android")]
-use crate::adhan::android;
-
 //! واجهة المنصات: دوال بنفس الاسم لكل منصة.
 //!
 //! على أندرويد بتنادي `android.rs`؛ على الويب واللينكس بيرجعوا نسخة فاضية
 //! بنفس التوقيع، عشان باقي الكود يكتب `adhan::log_tag(..)` من غير أي `cfg`.
+
+#[cfg(target_os = "android")]
+use crate::adhan::android;
 
 /// سطر في logcat — بنستخدمه لقياس زمن استجابة التابات على الجهاز.
 #[cfg(target_os = "android")]
