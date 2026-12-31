@@ -15,6 +15,12 @@
 pub(crate) use crate::app::Core;
 pub(crate) use crate::settings::Settings;
 pub(crate) use crate::ui::fmt::*;
+// الشاشات بتنادي دوال بعضها (refresh_home, push_adhan, rebuild_favs ...)، فالمكان
+// الوحيد اللي بيتعرّف فيه على السطح المشترك بينها هو الملف ده.
+pub(crate) use crate::ui::{
+    adhkar_ui::*, adhan_ui::*, favs::*, home::*, places_ui::*, qibla_ui::*, quran::*,
+    settings_ui::*, tasbih_ui::*, update_ui::*,
+};
 pub(crate) use crate::{
     adhan, data, hijri, places, prayer, settings, tasbih, App, AyahRow, CatPair, CatRow, DhikrRow,
     FavRow, FeatRow, HadithRow, NameRow, PrayerRow, SurahRow, TabRow, TickRow,
