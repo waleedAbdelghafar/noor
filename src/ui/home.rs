@@ -1,6 +1,7 @@
 //! الشاشة الرئيسية: المواقيت والكارت العلوي.
 
 use crate::ui::prelude::*;
+use chrono::Datelike;
 
 pub fn refresh_home(ui: &App, core: &Rc<RefCell<Core>>) {
     // Instant مش موجود على wasm (بيعمل panic)، فالقياس على الأندرويد بس
@@ -145,6 +146,23 @@ pub fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
         .iter()
         .map(|(_, c)| SharedString::from(tasbih::ar(c.to_string())))
         .collect();
+    // اسم اليوم وتاريخه، عشان اختيار يوم من الشريط يبان اسمه
+    let labels: Vec<SharedString> = week
+        .iter()
+        .map(|(key, _)| {
+            let text = key
+                .parse::<chrono::NaiveDate>()
+                .map(|d| {
+                    format!(
+                        "{} {}",
+                        tasbih::weekday_letter(&d),
+                        tasbih::ar(d.day().to_string())
+                    )
+                })
+                .unwrap_or_default();
+            SharedString::from(text)
+        })
+        .collect();
     let pct = if s.tasbih_goal == 0 {
         0.0
     } else {
@@ -182,6 +200,7 @@ pub fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
     ui.set_tasbih_week_letters(ModelRc::from(Rc::new(VecModel::from(letters))));
     ui.set_tasbih_week_done(ModelRc::from(Rc::new(VecModel::from(done))));
     ui.set_tasbih_week_counts(ModelRc::from(Rc::new(VecModel::from(counts))));
+    ui.set_tasbih_week_labels(ModelRc::from(Rc::new(VecModel::from(labels))));
     ui.set_tasbih_vibrate(s.tasbih_vibrate);
     ui.set_tasbih_remind(s.tasbih_remind);
     ui.set_salawat_on(s.salawat_on);

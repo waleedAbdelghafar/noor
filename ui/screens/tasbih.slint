@@ -22,6 +22,8 @@ export component TasbihView inherits Rectangle {
     in property <[string]> week-letters;
     in property <[bool]> week-done;
     in property <[string]> week-counts;
+    in property <[string]> week-labels;
+    in-out property <int> day-sel: 6;
     in property <bool> vibrate-on;
     in property <bool> remind-on;
     in property <bool> toast-on;
@@ -116,24 +118,56 @@ export component TasbihView inherits Rectangle {
                         }
                         HorizontalLayout {
                             alignment: space-between;
-                            for d[i] in root.week-done: VerticalLayout {
-                                alignment: center;
-                                spacing: 2px;
-                                Text {
-                                    text: root.week-letters[i];
-                                    font-family: T.ui;
-                                    font-size: 10px;
-                                    color: T.dim;
-                                    horizontal-alignment: center;
+                            for d[i] in root.week-done: Rectangle {
+                                border-radius: 10px;
+                                background: root.day-sel == i ? T.green-soft : transparent;
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 2px;
+                                    Text {
+                                        text: root.week-letters[i];
+                                        font-family: T.ui;
+                                        font-size: 10px;
+                                        color: T.dim;
+                                        horizontal-alignment: center;
+                                    }
+                                    Text {
+                                        text: root.week-counts[i];
+                                        font-family: T.ui;
+                                        font-size: 12px;
+                                        font-weight: 700;
+                                        color: root.week-done[i] ? T.green : T.text;
+                                        horizontal-alignment: center;
+                                    }
                                 }
+                                TouchArea { clicked => { root.day-sel = i; } }
+                            }
+                        }
+                        HorizontalLayout {
+                            alignment: space-between;
+                            Rectangle {
+                                width: 74px;
+                                height: 30px;
+                                border-radius: 15px;
+                                background: T.card;
+                                border-width: 1px;
+                                border-color: T.line;
                                 Text {
-                                    text: root.week-counts[i];
+                                    text: "تصفير";
                                     font-family: T.ui;
                                     font-size: 12px;
-                                    font-weight: 700;
-                                    color: root.week-done[i] ? T.green : T.text;
+                                    color: T.text;
                                     horizontal-alignment: center;
+                                    vertical-alignment: center;
                                 }
+                                TouchArea { clicked => { root.reset(); } }
+                            }
+                            Text {
+                                text: "\{root.week-labels[root.day-sel]} · \{root.week-counts[root.day-sel]} تسبيحة";
+                                font-family: T.ui;
+                                font-size: 12px;
+                                color: T.dim;
+                                vertical-alignment: center;
                             }
                         }
                         GridLayout {
