@@ -21,7 +21,7 @@ export component CityPicker inherits Rectangle {
     background: #00000066;
     TouchArea { clicked => { close-city(); } }
     Rectangle {
-        y: 100% - 470px;
+        y: parent.height - 470px;
         width: 100%;
         height: 470px;
         border-radius: 26px;

@@ -17,7 +17,6 @@ export component AdhkarSheet inherits Rectangle {
     in property <string> dhikr-repeat;
     in property <string> dhikr-step;
     in property <string> dhikr-text;
-    in property <SafeAreaInsets> safe-area-insets;
     callback close-adhkar();
     callback dhikr-next();
     callback dhikr-prev();
@@ -156,7 +155,6 @@ export component AdhkarSheet inherits Rectangle {
 
 export component AdhkarSheet inherits Rectangle {
     in property <bool> open;
-    in property <SafeAreaInsets> safe-area-insets;
     in property <string> adhkar-title;
     in property <int> dhikr-active;
     in property <bool> dhikr-can-next;
@@ -168,7 +166,6 @@ export component AdhkarSheet inherits Rectangle {
     in property <string> dhikr-repeat;
     in property <string> dhikr-step;
     in property <string> dhikr-text;
-    in property <SafeAreaInsets> safe-area-insets;
     callback close-adhkar();
     callback dhikr-next();
     callback dhikr-prev();

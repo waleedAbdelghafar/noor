@@ -23,7 +23,7 @@ export component UpdateSheet inherits Rectangle {
     background: #00000066;
     TouchArea { clicked => { close-update(); } }
     Rectangle {
-        y: 100% - 430px;
+        y: parent.height - 430px;
         width: 100%;
         height: 430px;
         border-radius: 26px;

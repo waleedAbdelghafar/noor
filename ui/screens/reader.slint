@@ -12,7 +12,6 @@ export component ReaderOverlay inherits Rectangle {
     in property <length> reader-scroll;
     in property <string> reader-sub;
     in property <string> reader-title;
-    in property <SafeAreaInsets> safe-area-insets;
     callback close-reader();
     callback load-earlier();
     callback mark-ayah(int);
@@ -119,13 +118,11 @@ export component ReaderOverlay inherits Rectangle {
 
 export component ReaderOverlay inherits Rectangle {
     in property <bool> open;
-    in property <SafeAreaInsets> safe-area-insets;
     in property <[AyahRow]> ayahs;
     in property <int> q-font;
     in property <length> reader-scroll;
     in property <string> reader-sub;
     in property <string> reader-title;
-    in property <SafeAreaInsets> safe-area-insets;
     callback close-reader();
     callback load-earlier();
     callback mark-ayah(int);

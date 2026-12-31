@@ -27,7 +27,7 @@ export component AdhanSheet inherits Rectangle {
     background: #00000066;
     TouchArea { clicked => { close-adhan(); } }
     Rectangle {
-        y: 100% - 620px;
+        y: parent.height - 620px;
         width: 100%;
         height: 620px;
         border-radius: 26px;
