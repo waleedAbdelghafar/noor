@@ -119,22 +119,24 @@ export component TasbihView inherits Rectangle {
                         HorizontalLayout {
                             alignment: space-between;
                             for d[i] in root.week-done: Rectangle {
-                                border-radius: 10px;
+                                width: 32px;
+                                height: 50px;
+                                border-radius: 12px;
                                 background: root.day-sel == i ? T.green-soft : transparent;
                                 VerticalLayout {
                                     alignment: center;
-                                    spacing: 2px;
+                                    spacing: 3px;
                                     Text {
                                         text: root.week-letters[i];
                                         font-family: T.ui;
-                                        font-size: 10px;
+                                        font-size: 11px;
                                         color: T.dim;
                                         horizontal-alignment: center;
                                     }
                                     Text {
                                         text: root.week-counts[i];
                                         font-family: T.ui;
-                                        font-size: 12px;
+                                        font-size: 13px;
                                         font-weight: 700;
                                         color: root.week-done[i] ? T.green : T.text;
                                         horizontal-alignment: center;
