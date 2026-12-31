@@ -1,11 +1,6 @@
 //! تحديث التطبيق: فحص النسخة الجديدة، تنزيلها بنسبة، والتثبيت.
 
-use crate::app::{Core, VERSION_CODE};
-use crate::{adhan, tasbih, App};
-use slint::{ComponentHandle, SharedString};
-use std::cell::RefCell;
-use std::rc::Rc;
-use std::time::Duration;
+use crate::ui::prelude::*;
 
 /// لما نلاقي نسخة جديدة عند الفتح: ننزّلها لوحدنا ونوديه لشاشة التثبيت.
 static AUTO_INSTALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);

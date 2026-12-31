@@ -1,22 +1,6 @@
 //! الشاشة الرئيسية: المواقيت والكارت العلوي.
 
-use crate::app::Core;
-use crate::settings::Settings;
-use crate::ui::adhkar_ui::*;
-use crate::ui::common::*;
-use crate::ui::fmt::*;
-use crate::ui::places_ui::*;
-use crate::ui::quran::*;
-use crate::{
-    adhan, data, hijri, places, prayer, settings, tasbih,
-    App, AyahRow, CatPair, CatRow, DhikrRow, FavRow, FeatRow, HadithRow, NameRow, PrayerRow,
-    SurahRow, TabRow, TickRow,
-};
-use chrono::{Datelike, Offset, TimeZone, Timelike};
-use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
-use std::cell::RefCell;
-use std::rc::Rc;
-use std::time::Duration;
+use crate::ui::prelude::*;
 
 pub fn refresh_home(ui: &App, core: &Rc<RefCell<Core>>) {
     // Instant مش موجود على wasm (بيعمل panic)، فالقياس على الأندرويد بس

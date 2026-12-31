@@ -1,8 +1,7 @@
 //! أدوات تنسيق مشتركة بين كل الشاشات: الأرقام العربية، الساعة، العدّاد، وأيقونات أبواب الأذكار.
 //! Pure helpers only — no UI state, no I/O.
 
-use crate::tasbih;
-use crate::{CatPair, CatRow};
+use crate::ui::prelude::*;
 
 pub const WEEKDAYS: [&str; 7] = [
     "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد",
