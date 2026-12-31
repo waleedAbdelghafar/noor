@@ -7,8 +7,6 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
     {
         let core = core.clone();
         let weak = ui.as_weak();
-        let core = core.clone();
-        let weak = ui.as_weak();
         ui.on_tasbih_tap(move || {
             if let Some(ui) = weak.upgrade() {
                 let (res, vibrate_ms) = {
