@@ -1,8 +1,8 @@
 {
-  "version_code": 51,
-  "version_name": "0.5.21",
-  "apk_url": "https://github.com/waleedAbdelghafar/noor/releases/download/v0.5.21/noor-0.5.21-arm64.apk",
-  "size": 16665995,
-  "sha256": "f3d80ce1ec04421b3f4b9d7a270728e28a3c721059118300a3f8a9dcc2f192d4",
-  "notes": "تختار بنفسك تنبيه «اقتربت صلاة» قبل الأذان بـ٥ أو ١٠ أو ١٥ دقيقة، والإشعار بيقول باقي كام. وكمان إصلاحات: المواقيت في يوم تغيير التوقيت، والسبحة بتحفظ مجموع اليوم، والإعدادات ليها نسخة احتياطية، والتحديث بيتحقق من بصمة الملف."
+  "version_code": 52,
+  "version_name": "0.5.22",
+  "apk_url": "https://github.com/waleedAbdelghafar/noor/releases/download/v0.5.22/noor-0.5.22-arm64.apk",
+  "size": 16670091,
+  "sha256": "eeb8b1cb1b21dbc0536c98a988d85e014638348227e4344b094ade7b99a732f0",
+  "notes": "العداد في السبحة بقى بيزيد مع كل ضغطة ومابيرجعش صفر؛ التصفير بقى بزرّه بس والوصول للهدف بيطلع تنبيه."
 }

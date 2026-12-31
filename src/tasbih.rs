@@ -72,19 +72,28 @@ pub struct Tap {
 }
 
 /// One tap on the counter.
+///
+/// الضغطة بتزوّد العدّاد دايماً ومابتخفّضهوش أبداً. قبل كده كان العدّاد الظاهر
+/// بيرجع صفر لما يوصل للهدف، وده اللي اشتكى منه وليد على موبايله (الضغطة كانت
+/// بتصفّر العداد). دلوقتي الوصول للهدف بيطلع تنبيه بس، والتصفير ليه زرّه.
 pub fn tap(s: &mut Settings) -> Tap {
     roll(s);
+    let before = s.tasbih_count;
     s.tasbih_count = s.tasbih_count.saturating_add(1);
     s.tasbih_total = s.tasbih_total.saturating_add(1);
     let day = s.tasbih_day.clone();
-    // مجموع اليوم الحقيقي: كل الضغطات، مش العدّاد الظاهر اللي بيرجع صفر عند الهدف
+    // مجموع اليوم الحقيقي: كل الضغطات
     let day_total = count_on(s, &day).saturating_add(1);
     set_count(s, &day, day_total);
     let hit_goal = day_total == s.tasbih_goal;
-    let at_target = s.tasbih_target > 0 && s.tasbih_count % s.tasbih_target == 0;
-    if at_target {
-        s.tasbih_count = 0;
-    }
+    // التنبيه عند كل مرة نوصل فيها للهدف، من غير ما نلمس العدّاد الظاهر
+    let at_target = s.tasbih_target > 0 && day_total % s.tasbih_target == 0;
+    // سطر تشخيص: لو رجع يقول العدّاد بيصفّر، اللوج بيوريّ القيمة قبل وبعد كل ضغطة
+    #[cfg(not(target_arch = "wasm32"))]
+    crate::adhan::log_tag(&format!(
+        "tasbih tap {} -> {} (day {})",
+        before, s.tasbih_count, day_total
+    ));
     Tap { at_target, hit_goal }
 }
 
@@ -185,18 +194,25 @@ mod tests {
     }
 
     #[test]
-    fn the_target_does_not_erase_the_days_total() {
+    fn every_tap_raises_the_counter_and_the_target_never_zeroes_it() {
         let mut s = settings();
         let mut at_target = 0;
-        for _ in 0..33 {
+        for i in 1..=100 {
+            let before = s.tasbih_count;
             if tap(&mut s).at_target {
                 at_target += 1;
             }
+            assert!(
+                s.tasbih_count > before,
+                "الضغطة رقم {i} مازادتش العدّاد: {} -> {}",
+                before,
+                s.tasbih_count
+            );
+            assert_eq!(s.tasbih_count, i, "العدّاد لازم يساوي عدد الضغطات");
         }
-        assert_eq!(at_target, 1);
-        assert_eq!(s.tasbih_count, 0, "العداد الظاهر يرجع صفر عند الهدف");
-        assert_eq!(count_on(&s, &s.tasbih_day), 33, "مجموع اليوم لازم يفضل 33");
-        assert_eq!(s.tasbih_total, 33);
+        assert_eq!(at_target, 3, "تنبيه الهدف 33 بيتطلع عند 33 و66 و99");
+        assert_eq!(count_on(&s, &s.tasbih_day), 100);
+        assert_eq!(s.tasbih_total, 100);
     }
 
     #[test]
