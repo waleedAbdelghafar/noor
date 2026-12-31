@@ -8,7 +8,7 @@ export component CityPicker inherits Rectangle {
     in property <int> picker-level;
     in property <[string]> picker-list;
     in property <[string]> picker-meta;
-    in property <string> picker-search;
+    in-out property <string> picker-search;
     in property <string> picker-title;
     callback close-city();
     callback filter-places(string);

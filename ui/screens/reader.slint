@@ -9,7 +9,7 @@ export component ReaderOverlay inherits Rectangle {
     in property <length> insets-bottom;
     in property <[AyahRow]> ayahs;
     in property <int> q-font;
-    in property <length> reader-scroll;
+    in-out property <length> reader-scroll;
     in property <string> reader-sub;
     in property <string> reader-title;
     callback close-reader();
