@@ -3,6 +3,8 @@
 name: cleanup tests
 
 on:
+  push:
+    branches: [cleanup]
   workflow_dispatch:
 
 jobs:
