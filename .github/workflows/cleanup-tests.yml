@@ -1,0 +1,20 @@
+# شغل مؤقت لفرع التنظيم: اختبارات المكتبة بس، عشان كل خطوة تنظيم تتحقق في دقايق
+# بدل ما الووركفلو الكامل (APK + إميوليتر) يشتغل كل مرة. يتشال قبل الدمج في main.
+name: cleanup tests
+
+on:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    name: cargo test --lib
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fontconfig for Slint
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libfontconfig1-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: host
+      - name: Run the library tests
+        run: cargo test --lib
