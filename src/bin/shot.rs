@@ -1,7 +1,7 @@
 //! Renders the app UI off-screen to a PPM image (for previews on a machine
 //! without a phone). Usage: shot <out.ppm> [home|quran|reader|adhkar|chapter|settings]
 
-use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType, Rgb8Pixel};
+use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType, Rgb565Pixel};
 use slint::platform::{Platform, PlatformError, WindowAdapter};
 use std::rc::Rc;
 
@@ -53,7 +53,7 @@ fn main() {
         _ => ui.set_tab(0),
     }
 
-    let mut buffer = vec![Rgb8Pixel { r: 255, g: 255, b: 255 }; (width * height) as usize];
+    let mut buffer = vec![Rgb565Pixel::from_rgb(255, 255, 255); (width * height) as usize];
     for _ in 0..4 {
         slint::platform::update_timers_and_animations();
         window.request_redraw();
@@ -65,9 +65,9 @@ fn main() {
 
     let mut ppm = format!("P6\n{} {}\n255\n", width, height).into_bytes();
     for px in &buffer {
-        ppm.push(px.r);
-        ppm.push(px.g);
-        ppm.push(px.b);
+        ppm.push(px.red());
+        ppm.push(px.green());
+        ppm.push(px.blue());
     }
     std::fs::write(&out, ppm).expect("failed to write image");
     println!("wrote {}", out);
