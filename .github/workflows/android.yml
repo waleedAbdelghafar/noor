@@ -739,6 +739,17 @@ jobs:
           python3 scripts/ppm2png.py /tmp/resume.ppm /tmp/resume.png
           ls -l /tmp/voices.png /tmp/adhan.png /tmp/resume.png
 
+      - name: Upload renders
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: noor-renders
+          path: |
+            /tmp/voices.png
+            /tmp/adhan.png
+            /tmp/resume.png
+          if-no-files-found: warn
+
   cpu_before:
     name: CPU before (0.5.7)
     runs-on: ubuntu-latest
