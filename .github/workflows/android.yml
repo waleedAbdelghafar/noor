@@ -681,7 +681,7 @@ jobs:
       - name: Render the muezzin picker
         run: |
           cargo run --bin shot -- /tmp/voices.ppm voices
-          ffmpeg -hide_banner -loglevel error -y -i /tmp/voices.ppm /tmp/voices.png
+          python3 scripts/ppm2png.py /tmp/voices.ppm /tmp/voices.png
           ls -l /tmp/voices.png
 
   cpu_before:
