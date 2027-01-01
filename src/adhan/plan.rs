@@ -48,6 +48,7 @@ pub fn known_voice(id: &str) -> String {
 }
 
 pub fn voice_label(id: &str) -> &'static str {
+    let id = known_voice(id);
     VOICES
         .iter()
         .find(|(v, _)| *v == id)

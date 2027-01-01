@@ -181,34 +181,24 @@ jobs:
             # uid بدري قبل أي adb root، عشان قياس الـCPU بعد كده
             adb shell ps -A | grep com.waleed.noor > shots/51-ps.txt || true
             # ================= أصوات الأذان الثمانية: صورة الاختيار + إثبات التشغيل =================
+            # صلاحيات من الأول، عشان نافذة «Allow نور to send you notifications» ما تطلعش فوق الدوسات
+            adb shell pm grant com.waleed.noor android.permission.POST_NOTIFICATIONS || true
+            adb shell pm grant com.waleed.noor android.permission.ACCESS_FINE_LOCATION || true
+            adb shell pm grant com.waleed.noor android.permission.ACCESS_COARSE_LOCATION || true
             adb shell am force-stop com.waleed.noor; sleep 2
             adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
-            sleep 18
+            sleep 16
+            adb exec-out screencap -p > shots/50a-home-voices.png
             adb shell input tap 108 2230; sleep 4
-            adb exec-out screencap -p > shots/50a-settings-for-voices.png
+            adb exec-out screencap -p > shots/50b-settings-voices.png
             adb shell input tap 540 903; sleep 4
-            adb exec-out screencap -p > shots/50b-adhan-sheet.png
-            # اسم الشيخ بيفتح اختيار المؤذن (أول صلاة: الفجر)
+            adb exec-out screencap -p > shots/50c-adhan-sheet.png
             adb shell input tap 540 1068; sleep 4
-            adb exec-out screencap -p > shots/50c-voices-all.png
+            adb exec-out screencap -p > shots/50d-voices-all.png
             adb shell input swipe 540 1600 540 900 400; sleep 3
-            adb exec-out screencap -p > shots/50d-voices-scrolled.png
-            # كل صوت بيتشغّل من نفس مسار الأذان الحقيقي (AdhanService) وبناخد اللوج
-            for v in adhan_minshawi adhan_sobhi adhan_sohagy adhan_abdulbasit adhan_makkah adhan_madinah adhan_alafasy adhan_naqshabandi; do
-              adb logcat -c || true
-              adb shell am start-foreground-service -n com.waleed.noor/.AdhanService --es voice "$v" --es label "اختبار الصوت" \
-                || adb shell am startservice -n com.waleed.noor/.AdhanService --es voice "$v" --es label "اختبار الصوت" || true
-              sleep 4
-              adb logcat -d -s NoorAdhan > "shots/50e-voice-$v.txt" || true
-              if grep -q "playing voice=$v" "shots/50e-voice-$v.txt"; then
-                echo "PLAY OK  $v  $(grep -o 'duration=[0-9]*' "shots/50e-voice-$v.txt" | head -1)"
-              else
-                echo "PLAY FAIL $v"; cat "shots/50e-voice-$v.txt"
-              fi
-              adb shell am start-foreground-service -a com.waleed.noor.STOP -n com.waleed.noor/.AdhanService || true
-              sleep 2
-            done
-            # الإشعار البديل لكل صوت كمان: قناة باسم الصوت ومصدرها الملف بتاعه
+            adb exec-out screencap -p > shots/50e-voices-scrolled.png
+            # كل صوت بيتشغّل من نفس مسار الأذان الحقيقي (AdhanService)
+            sh scripts/check-adhan-voices.sh || echo "::error::an adhan voice did not play through AdhanService"
             adb shell am force-stop com.waleed.noor; sleep 2
             adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
             sleep 12
