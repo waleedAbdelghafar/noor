@@ -6,11 +6,14 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
 
-/** Short haptic feedback for the tasbih counter. */
+/** Short haptic feedback for the tasbih counter and the adhkar cards. */
 public final class Haptics {
     private Haptics() {}
 
     public static void vibrate(Context ctx, long ms) {
+        // اللوج قبل أي فحص: المحاكي ساعات ماعندهوش هزاز، وبرضه عايزين نعرف
+        // إن التطبيق ندّه بالفعل
+        android.util.Log.i("NoorHaptics", "vibrate " + ms);
         try {
             Vibrator v;
             if (Build.VERSION.SDK_INT >= 31) {

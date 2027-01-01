@@ -524,7 +524,10 @@ export component App inherits Window {
         open: root.reader-open;
         ayahs: root.ayahs;
         q-font: root.q-font;
-        reader-scroll: root.reader-scroll;
+        // لازم اتجاهين: الـListView بيكتب مكان الزحلقة هنا، ولو الربط اتجاه واحد
+        // بيتقطع أول ما المستخدم يزوّح، وبعدها set_reader_scroll من Rust مابيوصلش
+        // للقارئ — وده اللي كان بيخلي «أكمل القراءة» تفتح على آخر السورة.
+        reader-scroll <=> root.reader-scroll;
         reader-sub: root.reader-sub;
         reader-title: root.reader-title;
         insets-bottom: root.safe-area-insets.bottom;

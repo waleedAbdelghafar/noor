@@ -190,7 +190,7 @@ pub fn push_tasbih(ui: &App, core: &Rc<RefCell<Core>>) {
             .copied()
             .unwrap_or(tasbih::DHIKR[0]),
     ));
-    ui.set_tasbih_count(s.tasbih_count as i32);
+    ui.set_tasbih_count(tasbih::shown(s) as i32);
     ui.set_tasbih_target(s.tasbih_target as i32);
     ui.set_tasbih_goal(s.tasbih_goal as i32);
     ui.set_tasbih_today_text(SharedString::from(format!(

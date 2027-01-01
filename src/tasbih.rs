@@ -73,6 +73,23 @@ pub fn counts(s: &Settings) -> Vec<u32> {
     v
 }
 
+/// رقم المربع الأخضر: عدّاد الجولة الحالية للذكر. بيرجع من الأول لما يوصل
+/// للرقم المحدد، والمجموع اللي فوق هو اللي بيفضل يزيد.
+pub fn round_of(count: u32, target: u32) -> u32 {
+    if target == 0 || count == 0 {
+        return count;
+    }
+    (count - 1) % target + 1
+}
+
+/// العدّاد الظاهر للذكر الحالي، محسوب من العدّاد الحقيقي المحفوظ — عشان لو
+/// الإعدادات القديمة فيها عدّاد أكبر من الهدف، الشاشة تفتح صح من أول مرة.
+pub fn shown(s: &Settings) -> u32 {
+    let idx = s.tasbih_dhikr.min(DHIKR.len() - 1);
+    let count = counts(s).get(idx).copied().unwrap_or(0);
+    round_of(count, s.tasbih_target)
+}
+
 /// مجموع اليوم = مجموع عدّادات كل الأذكار، مش الذكر اللي قدامه بس.
 pub fn day_sum(s: &Settings) -> u32 {
     counts(s).into_iter().fold(0u32, |a, c| a.saturating_add(c))
@@ -83,7 +100,7 @@ pub fn pick(s: &mut Settings, idx: usize) {
     let idx = idx.min(DHIKR.len() - 1);
     s.tasbih_dhikr = idx;
     let cs = counts(s);
-    s.tasbih_count = cs[idx];
+    s.tasbih_count = round_of(cs[idx], s.tasbih_target);
     s.tasbih_counts = cs;
 }
 
@@ -117,25 +134,27 @@ pub struct Tap {
 
 /// One tap on the counter.
 ///
-/// الضغطة بتزوّد العدّاد دايماً ومابتخفّضهوش أبداً. قبل كده كان العدّاد الظاهر
-/// بيرجع صفر لما يوصل للهدف، وده اللي اشتكى منه وليد على موبايله (الضغطة كانت
-/// بتصفّر العداد). دلوقتي الوصول للهدف بيطلع تنبيه بس، والتصفير ليه زرّه.
+/// الضغطة بتزوّد عدّاد الذكر الحقيقي، والمربع الأخضر بيعدّ الجولة الحالية بس:
+/// بيوصل للرقم المحدد وبعد كده يرجع من الأول، والمجموع اللي فوق بيفضل يزيد.
+/// التصفير الكامل ليه زرّه.
 pub fn tap(s: &mut Settings) -> Tap {
     roll(s);
     let before = s.tasbih_count;
     let idx = s.tasbih_dhikr.min(DHIKR.len() - 1);
     let mut cs = counts(s);
     cs[idx] = cs[idx].saturating_add(1);
+    let dhikr_count = cs[idx];
     s.tasbih_counts = cs;
-    s.tasbih_count = s.tasbih_counts[idx];
+    // المربع الأخضر بيعدّ الجولة الحالية بس، فبيرجع من الأول عند الهدف
+    s.tasbih_count = round_of(dhikr_count, s.tasbih_target);
     s.tasbih_total = s.tasbih_total.saturating_add(1);
     let day = s.tasbih_day.clone();
     // مجموع اليوم الحقيقي: كل الضغطات على كل الأذكار
     let day_total = day_sum(s);
     set_count(s, &day, day_total);
     let hit_goal = day_total == s.tasbih_goal;
-    // التنبيه عند كل مرة نوصل فيها للهدف، من غير ما نلمس العدّاد الظاهر
-    let at_target = s.tasbih_target > 0 && day_total % s.tasbih_target == 0;
+    // التنبيه عند كل مرة تخلص فيها جولة الذكر الحالي
+    let at_target = s.tasbih_target > 0 && dhikr_count % s.tasbih_target == 0;
     // سطر تشخيص: لو رجع يقول العدّاد بيصفّر، اللوج بيوريّ القيمة قبل وبعد كل ضغطة
     #[cfg(not(target_arch = "wasm32"))]
     crate::adhan::log_tag(&format!(
@@ -245,25 +264,44 @@ mod tests {
     }
 
     #[test]
-    fn every_tap_raises_the_counter_and_the_target_never_zeroes_it() {
+    fn the_green_box_counts_a_round_and_the_total_keeps_rising() {
         let mut s = settings();
         let mut at_target = 0;
-        for i in 1..=100 {
-            let before = s.tasbih_count;
+        let mut boxes = Vec::new();
+        for _ in 0..100 {
             if tap(&mut s).at_target {
                 at_target += 1;
             }
-            assert!(
-                s.tasbih_count > before,
-                "الضغطة رقم {i} مازادتش العدّاد: {} -> {}",
-                before,
-                s.tasbih_count
-            );
-            assert_eq!(s.tasbih_count, i, "العدّاد لازم يساوي عدد الضغطات");
+            boxes.push(s.tasbih_count);
         }
-        assert_eq!(at_target, 3, "تنبيه الهدف 33 بيتطلع عند 33 و66 و99");
+        // المربع بيلف كل ٣٣: ١..٣٣ ثم ١..٣٣ ...
+        assert_eq!(boxes[0], 1);
+        assert_eq!(boxes[32], 33, "المربع بيوصل للرقم المحدد");
+        assert_eq!(boxes[33], 1, "وبعد كده يرجع من الأول");
+        assert_eq!(boxes[65], 33);
+        assert_eq!(boxes[66], 1);
+        assert_eq!(boxes[99], 1, "١٠٠ ضغطة = ٣ جولات كاملة وواحدة");
+        assert_eq!(at_target, 3, "تنبيه الجولة بيتطلع عند ٣٣ و٦٦ و٩٩");
+        // والمجموع اللي فوق بيفضل يزيد
+        assert_eq!(day_sum(&s), 100, "مجموع اليوم = كل الضغطات");
         assert_eq!(count_on(&s, &s.tasbih_day), 100);
         assert_eq!(s.tasbih_total, 100);
+    }
+
+    #[test]
+    fn the_box_shows_the_saved_count_correctly_after_a_reload() {
+        let mut s = settings();
+        for _ in 0..40 {
+            tap(&mut s);
+        }
+        // الإعدادات القديمة كانت بتحفظ العدّاد الكامل، والشاشة لازم تحسب الجولة
+        s.tasbih_count = 40;
+        assert_eq!(shown(&s), 7, "٤٠ ضغطة وهدف ٣٣ = الجولة التالتة، الضغطة ٧");
+        s.tasbih_target = 1000;
+        assert_eq!(shown(&s), 40, "لو الهدف أكبر من العدد، المربع بيوري العدد زي ما هو");
+        s.tasbih_target = 33;
+        s.tasbih_dhikr = 1;
+        assert_eq!(shown(&s), 0, "ذكر لسه ماتسبحش = صفر");
     }
 
     #[test]
@@ -326,6 +364,7 @@ mod tests {
         assert_eq!(count_on(&s, &s.tasbih_day), 8);
         pick(&mut s, 0);
         assert_eq!(s.tasbih_count, 5, "رجعت لسبحان الله فلقت عدده زي ما هو");
+        assert_eq!(shown(&s), 5);
         assert_eq!(day_sum(&s), 8, "تبديل الذكر مابيغيّرش مجموع اليوم");
         reset_dhikr(&mut s);
         assert_eq!(s.tasbih_count, 0);

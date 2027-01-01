@@ -164,11 +164,13 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
         let weak = ui.as_weak();
         ui.on_tap_dhikr(move |i| {
             if let Some(ui) = weak.upgrade() {
-                {
+                // اهتزاز قصير مع كل دوسة، وواحد أطول لما الذكر يخلص عدده
+                let ms = {
                     let mut c = core.borrow_mut();
                     let idx = i.max(0) as usize;
                     let chapter = c.adhkar.chapters.get(c.chapter).cloned();
                     let mut advance = false;
+                    let mut completed = false;
                     if let Some(ch) = chapter {
                         let max = ch.items.get(idx).map(|x| x.count.max(1)).unwrap_or(1);
                         let done = *c.counts.get(idx).unwrap_or(&0);
@@ -177,12 +179,19 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                             advance = idx + 1 < ch.items.len();
                         } else if let Some(slot) = c.counts.get_mut(idx) {
                             *slot += 1;
+                            completed = *slot >= max;
                         }
                     }
                     if advance {
                         c.active = idx + 1;
                     }
-                }
+                    if completed {
+                        120
+                    } else {
+                        25
+                    }
+                };
+                adhan::vibrate(ms);
                 rebuild_dhikr(&ui, &core);
             }
         });

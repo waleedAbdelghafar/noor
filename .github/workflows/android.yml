@@ -649,6 +649,33 @@ jobs:
             adb exec-out screencap -p > shots/92b-appdrawer.png
             adb shell input keyevent KEYCODE_HOME; sleep 2
             adb exec-out screencap -p > shots/92c-launcher2.png
+            # ================= السبحة: المربع بيرجع من الأول والمجموع بيكمل =================
+            adb shell am force-stop com.waleed.noor; sleep 2
+            adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
+            sleep 12
+            adb shell input tap 540 2230; sleep 4
+            # تصفير اليوم كله عشان نبدأ من صفر
+            adb shell input tap 221 743; sleep 3
+            adb exec-out screencap -p > shots/47-tasbih-zero.png
+            sh scripts/check-tasbih.sh 33
+            adb exec-out screencap -p > shots/47a-tasbih-at-target.png
+            sh scripts/check-tasbih.sh 3
+            adb exec-out screencap -p > shots/47b-tasbih-after-wrap.png
+            # ================= اهتزاز الأذكار والسبحة =================
+            adb shell am force-stop com.waleed.noor; sleep 2
+            adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
+            sleep 12
+            adb logcat -c || true
+            adb shell input tap 324 2230; sleep 4
+            adb shell input tap 540 750; sleep 4
+            adb shell input tap 540 1200; sleep 2
+            adb logcat -d -s NoorHaptics > shots/48a-adhkar-haptics.txt || true
+            echo "--- haptics after a dhikr tap ---"; cat shots/48a-adhkar-haptics.txt
+            adb logcat -c || true
+            adb shell input tap 540 2230; sleep 4
+            adb shell input tap 540 1950; sleep 2
+            adb logcat -d -s NoorHaptics > shots/48b-tasbih-haptics.txt || true
+            echo "--- haptics after a tasbih tap ---"; cat shots/48b-tasbih-haptics.txt
             # ================= «أكمل القراءة»: علّم آية وارجع لها =================
             adb shell am force-stop com.waleed.noor; sleep 2
             adb shell am start -W -n com.waleed.noor/android.app.NativeActivity

@@ -78,6 +78,23 @@ fn main() {
             ui.invoke_resume();
             pump(&window, &mut buffer, width, 8);
             println!("after resume: scroll={}", ui.get_reader_scroll());
+            // العلامة الذهبية للآية المحفوظة لازم تكون في الشاشة اللي فتحت.
+            // لو القارئ فتح على آخر السورة، العلامة تكون بعيدة فوق ومش موجودة.
+            let mut gold = 0;
+            for y in 110..(height - 80) {
+                for x in (width - 20)..width {
+                    let px = &buffer[(y * width + x) as usize];
+                    let (r, g, b) = (px.red() as i32, px.green() as i32, px.blue() as i32);
+                    if (r - 0xBC).abs() < 26 && (g - 0x9A).abs() < 26 && (b - 0x4F).abs() < 26 {
+                        gold += 1;
+                    }
+                }
+            }
+            println!("gold pixels of the saved verse on screen: {gold}");
+            if gold < 40 {
+                eprintln!("RESUME WRONG: the saved verse is not on screen after أكمل القراءة");
+                std::process::exit(1);
+            }
         }
         // شاشة الأذان: الصلوات الخمس وتصحيح الأذان تحتهم
         "adhan" => {
