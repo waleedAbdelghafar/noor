@@ -276,40 +276,47 @@ mod tests {
         base.adhan_shift = 1.5;
         let shifted = plan(&base, 30.04, 31.24);
 
-        let read = |json: &str| -> Vec<(String, String, i64)> {
+        type Key = (String, String);
+        let group = |json: &str| -> std::collections::BTreeMap<Key, Vec<i64>> {
             let v: serde_json::Value = serde_json::from_str(json).expect("plan is JSON");
-            v.as_array()
-                .expect("array")
-                .iter()
-                .map(|e| {
-                    (
-                        e["label"].as_str().unwrap_or_default().to_string(),
-                        e.get("kind").and_then(|k| k.as_str()).unwrap_or("adhan").to_string(),
-                        e["at"].as_i64().unwrap_or_default(),
-                    )
-                })
-                .collect()
+            let mut m: std::collections::BTreeMap<Key, Vec<i64>> = Default::default();
+            for e in v.as_array().expect("array") {
+                let key: Key = (
+                    e["label"].as_str().unwrap_or_default().to_string(),
+                    e.get("kind").and_then(|k| k.as_str()).unwrap_or("adhan").to_string(),
+                );
+                m.entry(key).or_default().push(e["at"].as_i64().unwrap_or_default());
+            }
+            // الأحدث الأول، عشان لو حد قريب من دلوقتي اتشال من خطة واحدة،
+            // المقارنة تفضل مظبوطة
+            for ats in m.values_mut() {
+                ats.sort_unstable_by(|a, b| b.cmp(a));
+            }
+            m
         };
-        let a = read(&plain);
-        let b = read(&shifted);
+
+        let a = group(&plain);
+        let b = group(&shifted);
         assert!(!a.is_empty(), "the plan should not be empty");
-        // بنقارن اللي بعيد عن دلوقتي بس، عشان حد الـ٥ ثواني ما يبقاش هو اللي بيفرق
-        let far = chrono::Utc::now().timestamp_millis() + 60 * 60 * 1000;
         let mut compared = 0;
-        for (label, kind, at) in b.iter().filter(|(_, _, at)| *at > far) {
-            let found = a
-                .iter()
-                .find(|(l, k, _)| l == label && k == kind)
-                .unwrap_or_else(|| panic!("{label}/{kind} is missing from the unshifted plan"));
-            assert_eq!(
-                at - found.2,
-                90_000,
-                "{label}/{kind} moved by {} ms, not by a minute and a half",
-                at - found.2
-            );
-            compared += 1;
+        for (key, ats) in &b {
+            let before = a
+                .get(key)
+                .unwrap_or_else(|| panic!("{key:?} is missing from the unshifted plan"));
+            for (now_at, before_at) in ats.iter().zip(before.iter()) {
+                assert_eq!(
+                    now_at - before_at,
+                    90_000,
+                    "{key:?} moved by {} ms, not by a minute and a half",
+                    now_at - before_at
+                );
+                compared += 1;
+            }
         }
-        assert!(compared > 20, "only {compared} entries were compared");
+        assert!(compared > 100, "only {compared} entries were compared");
+        // والتنبيه والأذان الاتنين اتحركوا، مش واحد بس
+        assert!(b.contains_key(&("العصر".to_string(), "adhan".to_string())));
+        assert!(b.contains_key(&("العصر".to_string(), "approach".to_string())));
     }
 
     /// الإعدادات المحفوظة بأسماء قديمة لازم تتترجم للجديد
