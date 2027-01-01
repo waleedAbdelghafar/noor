@@ -17,7 +17,7 @@ use std::time::Duration;
 /// Western digits -> Arabic-Indic digits.
 
 /// رقم النسخة اللي بنقارن بيه ملف version.json — لازم يطابق اللي في المانيفست.
-pub const VERSION_CODE: i32 = 55;
+pub const VERSION_CODE: i32 = 56;
 
 pub struct Core {
     pub dir: std::path::PathBuf,
@@ -490,9 +490,85 @@ fn start_minute_tick(weak: slint::Weak<App>, core: Rc<RefCell<Core>>) {
     MINUTE_TIMER.with(|t| *t.borrow_mut() = Some(timer));
 }
 
+/// زرار الرجوع في الموبايل: بيرجع خطوة لورا بدل ما يقفل التطبيق.
+///
+/// النداء بييجي من ثريد جافا، فبنرميه على حلقة أحداث الواجهة عن طريق
+/// `invoke_from_event_loop`، وبعدين بننفّذ اللي في الهوك (اللي بيتظبط في `run`).
+thread_local! {
+    static BACK_HOOK: std::cell::RefCell<Option<Box<dyn Fn()>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// تطلب رجوع خطوة (بتتنادى من `NoorActivity.onBackPressed` على أندرويد).
+pub fn request_back() {
+    let _ = slint::invoke_from_event_loop(|| {
+        BACK_HOOK.with(|h| {
+            if let Some(f) = h.borrow().as_ref() {
+                f();
+            }
+        });
+    });
+}
+
+/// خطوة لورا: تقفل الأوفرلاي المفتوح، وبعده ترجع للرئيسية، وبعده تقفل التطبيق.
+fn go_back(ui: &App, core: &Rc<RefCell<Core>>) {
+    // الأوفرلايات بالترتيب اللي بتترسم بيه، من اللي فوق لتحت
+    if ui.get_favs_open() {
+        ui.invoke_close_favs();
+    } else if ui.get_own_open() {
+        ui.invoke_close_own();
+    } else if ui.get_mood_open() {
+        ui.invoke_close_mood();
+    } else if ui.get_nawawi_open() {
+        ui.invoke_close_nawawi();
+    } else if ui.get_names_open() {
+        ui.invoke_close_names();
+    } else if ui.get_qibla_open() {
+        ui.invoke_close_qibla();
+    } else if ui.get_update_open() {
+        ui.invoke_close_update();
+    } else if ui.get_method_picker() {
+        ui.invoke_close_method();
+    } else if ui.get_goal_open() {
+        ui.invoke_tasbih_close_goal();
+    } else if ui.get_locate_open() {
+        ui.invoke_locate_close();
+    } else if ui.get_adhan_open() {
+        ui.invoke_close_adhan();
+    } else if ui.get_city_picker() {
+        // جوه المنتقي: خطوة لورا للمحافظات، ومن أول مستوى نقفل المنتقي
+        if core.borrow().picker_level > 0 {
+            ui.invoke_picker_back();
+        } else {
+            ui.invoke_close_city();
+        }
+    } else if ui.get_adhkar_open() {
+        ui.invoke_close_adhkar();
+    } else if ui.get_reader_open() {
+        ui.invoke_close_reader();
+    } else if ui.get_tab() != 0 {
+        ui.set_tab(0);
+    } else {
+        // إحنا في الرئيسية ومفيش حاجة مفتوحة: الرجوع يقفل التطبيق
+        let _ = slint::quit_event_loop();
+    }
+}
+
 pub fn run() -> Result<(), slint::PlatformError> {
     let ui = App::new()?;
     let core = setup(&ui);
+
+    {
+        let weak = ui.as_weak();
+        let core = core.clone();
+        BACK_HOOK.with(|h| {
+            *h.borrow_mut() = Some(Box::new(move || {
+                if let Some(ui) = weak.upgrade() {
+                    go_back(&ui, &core);
+                }
+            }))
+        });
+    }
 
     // مفيش بولينج: الشاشة بتتحدّث عند ميعاد الصلاة، وعند نص الليل، ومرة في
     // الدقيقة وهي مفتوحة (العدّاد بس)، وعند أي تغيير في الإعدادات أو المدينة.

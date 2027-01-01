@@ -271,12 +271,33 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
             if let Some(ui) = weak.upgrade() {
                 {
                     let mut c = core.borrow_mut();
-                    // تصفير الذكر اللي قدامه بس؛ باقي الأذكار ومجموع اليوم بيفضلوا
-                    tasbih::reset(&mut c.settings);
+                    // الزرار اللي فوق: تصفير مجموع اليوم كله (كل الأذكار)
+                    tasbih::reset_day(&mut c.settings);
                     // سطر تشخيص: لو الزرار ماشتغلش، اللوج بيقول إن الضغطة وصلت ولا لأ
                     #[cfg(not(target_arch = "wasm32"))]
                     crate::adhan::log_tag(&format!(
                         "tasbih reset -> {} (day {})",
+                        c.settings.tasbih_count,
+                        tasbih::day_sum(&c.settings)
+                    ));
+                    c.settings.save(&c.dir);
+                }
+                push_tasbih(&ui, &core);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_tasbih_reset_dhikr(move || {
+            if let Some(ui) = weak.upgrade() {
+                {
+                    let mut c = core.borrow_mut();
+                    // الزرار اللي تحت في الكارت: تصفير الذكر اللي قدامه بس
+                    tasbih::reset_dhikr(&mut c.settings);
+                    #[cfg(not(target_arch = "wasm32"))]
+                    crate::adhan::log_tag(&format!(
+                        "tasbih reset-dhikr -> {} (day {})",
                         c.settings.tasbih_count,
                         tasbih::day_sum(&c.settings)
                     ));

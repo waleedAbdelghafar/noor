@@ -24,6 +24,16 @@ thread_local! {
         const { std::cell::RefCell::new(None) };
 }
 
+/// زرار الرجوع من `NoorActivity` في جافا (JNI بالاسم، من غير تسجيل).
+#[cfg(target_os = "android")]
+#[no_mangle]
+pub extern "system" fn Java_com_waleed_noor_NoorActivity_nativeBack(
+    _env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+) {
+    app::request_back();
+}
+
 #[cfg(target_os = "android")]
 #[no_mangle]
 pub fn android_main(android_app: slint::android::AndroidApp) {

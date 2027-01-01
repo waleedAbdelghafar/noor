@@ -179,6 +179,11 @@ jobs:
             adb shell input tap 540 675; sleep 5; adb exec-out screencap -p > shots/03-reader.png
             # in-app back button
             adb shell input tap 1000 294; sleep 3
+            # زرار الرجوع بتاع الموبايل: من القراءة يرجع لتاب القرآن، مش يقفل التطبيق
+            adb shell input tap 540 675; sleep 5
+            adb exec-out screencap -p > shots/03b-reader-before-back.png
+            adb shell input keyevent 4; sleep 4
+            adb exec-out screencap -p > shots/03c-after-back.png
             # tab: الأذكار
             adb shell input tap 324 2230; sleep 4; adb exec-out screencap -p > shots/04-adhkar.png
             # scroll the adhkar list to check every section icon
@@ -300,10 +305,25 @@ jobs:
             adb shell input tap 540 1950; sleep 2; adb exec-out screencap -p > shots/16d-tasbih-other-counted.png
             adb shell input tap 886 1621; sleep 3; adb exec-out screencap -p > shots/16e-tasbih-back.png
             # تصفير: العدّاد بيرجع صفر ومجموع اليوم بيقلّ بمقداره، وباقي الأذكار بتفضل
-            adb shell input tap 199 743; sleep 3; adb exec-out screencap -p > shots/16f-tasbih-reset.png
-            adb shell input tap 886 1285; sleep 3; adb exec-out screencap -p > shots/16g-tasbih-other-kept.png
+            # الزرار اللي فوق: تصفير اليوم كله (كل الأذكار)
+            adb shell input tap 221 743; sleep 3; adb exec-out screencap -p > shots/16f-tasbih-reset-day.png
+            adb shell input tap 886 1285; sleep 3; adb exec-out screencap -p > shots/16g-tasbih-after-day-reset.png
+            # نعدّ على سبحان الله ٣ وعلى أستغفر الله ١، والمجموع يبقى ٤
+            adb shell input tap 886 1621; sleep 2
+            adb shell input tap 540 1950; sleep 1
+            adb shell input tap 540 1950; sleep 1
+            adb shell input tap 540 1950; sleep 1
+            adb shell input tap 886 1285; sleep 2
+            adb shell input tap 540 1950; sleep 2
+            adb exec-out screencap -p > shots/16h-tasbih-two-dhikr.png
             # الذكر الطويل: الاسم كامل جوه الكارت الأخضر ومش بيتقطع من الناحيتين
-            adb shell input tap 250 1317; sleep 3; adb exec-out screencap -p > shots/16h-tasbih-long-name.png
+            adb shell input tap 250 1317; sleep 3; adb exec-out screencap -p > shots/16i-tasbih-long-name.png
+            # الزرار اللي تحت: تصفير الذكر الحالي بس (سبحان الله كان ٣)
+            adb shell input tap 886 1621; sleep 2
+            adb shell input swipe 540 1900 540 800 400; sleep 3
+            adb shell input tap 181 1622; sleep 3; adb exec-out screencap -p > shots/16j-tasbih-reset-dhikr.png
+            adb shell input swipe 540 800 540 1900 400; sleep 3
+            adb shell input tap 886 1285; sleep 3; adb exec-out screencap -p > shots/16k-tasbih-after-dhikr-reset.png
             adb shell input swipe 540 1900 540 800 400; sleep 3
             adb exec-out screencap -p > shots/17-tasbih-salawat.png
             # --- فاصل التذكير: نختار «نص ساعة» ونتأكد إن الشيبس بتتحرك ---

@@ -87,8 +87,17 @@ pub fn pick(s: &mut Settings, idx: usize) {
     s.tasbih_counts = cs;
 }
 
+/// تصفير اليوم كله: عدّاد كل ذكر ومجموع اليوم بيرجعوا صفر.
+pub fn reset_day(s: &mut Settings) {
+    roll(s);
+    s.tasbih_counts = vec![0; DHIKR.len()];
+    s.tasbih_count = 0;
+    let day = s.tasbih_day.clone();
+    set_count(s, &day, 0);
+}
+
 /// تصفير الذكر الحالي بس: مجموع اليوم بيقلّ بمقداره ويفضل فيه باقي الأذكار.
-pub fn reset(s: &mut Settings) {
+pub fn reset_dhikr(s: &mut Settings) {
     roll(s);
     let mut cs = counts(s);
     let idx = s.tasbih_dhikr.min(DHIKR.len() - 1);
@@ -318,10 +327,30 @@ mod tests {
         pick(&mut s, 0);
         assert_eq!(s.tasbih_count, 5, "رجعت لسبحان الله فلقت عدده زي ما هو");
         assert_eq!(day_sum(&s), 8, "تبديل الذكر مابيغيّرش مجموع اليوم");
-        reset(&mut s);
+        reset_dhikr(&mut s);
         assert_eq!(s.tasbih_count, 0);
         assert_eq!(day_sum(&s), 3, "التصفير بيمسح الذكر الحالي بس");
         assert_eq!(count_on(&s, &s.tasbih_day), 3);
+    }
+
+    #[test]
+    fn the_day_reset_clears_every_dhikr_and_the_day_total() {
+        let mut s = settings();
+        s.tasbih_dhikr = 0;
+        for _ in 0..4 {
+            tap(&mut s);
+        }
+        pick(&mut s, 3);
+        for _ in 0..6 {
+            tap(&mut s);
+        }
+        assert_eq!(day_sum(&s), 10);
+        reset_day(&mut s);
+        assert_eq!(day_sum(&s), 0, "تصفير اليوم بيمسح كل الأذكار");
+        assert_eq!(s.tasbih_count, 0);
+        assert_eq!(count_on(&s, &s.tasbih_day), 0);
+        pick(&mut s, 0);
+        assert_eq!(s.tasbih_count, 0, "مفيش ذكر محتفظ بعد تصفير اليوم");
     }
 
     #[test]

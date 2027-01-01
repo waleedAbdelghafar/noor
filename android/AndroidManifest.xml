@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.waleed.noor"
-    android:versionCode="55"
-    android:versionName="0.5.25">
+    android:versionCode="56"
+    android:versionName="0.5.26">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
 
@@ -27,7 +27,7 @@
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
 
         <activity
-            android:name="android.app.NativeActivity"
+            android:name="com.waleed.noor.NoorActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode">
             <meta-data android:name="android.app.lib_name" android:value="noor" />

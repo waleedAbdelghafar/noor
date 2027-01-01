@@ -269,6 +269,7 @@ export component App inherits Window {
     callback tasbih-vibrate-toggle();
     callback tasbih-remind-toggle();
     callback tasbih-reset();
+    callback tasbih-reset-dhikr();
     callback salawat-toggle();
     callback salawat-pick(int);
     callback salawat-sound-toggle();
@@ -403,6 +404,7 @@ export component App inherits Window {
                 toggle-vibrate() => { root.tasbih-vibrate-toggle(); }
                 toggle-remind() => { root.tasbih-remind-toggle(); }
                 reset() => { root.tasbih-reset(); }
+                reset-dhikr() => { root.tasbih-reset-dhikr(); }
                 salawat-on: root.salawat-on;
                 salawat-interval: root.salawat-interval;
                 salawat-intervals: root.salawat-intervals;
