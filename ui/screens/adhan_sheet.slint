@@ -17,6 +17,8 @@ export component AdhanSheet inherits Rectangle {
     in property <string> voice-title;
     in property <string> shift-value;
     in property <string> shift-word;
+    /// مساحة شريط التنقل السفلي في النظام، عشان الصف الأخير ما يقعدش تحته
+    in property <length> insets-bottom;
     callback close-adhan();
     callback open-voices(int);
     callback pick-voice(int);
@@ -41,7 +43,7 @@ export component AdhanSheet inherits Rectangle {
             padding-top: 14px;
             padding-left: 16px;
             padding-right: 16px;
-            padding-bottom: 12px;
+            padding-bottom: 12px + insets-bottom;
             spacing: 10px;
             Rectangle {
                 height: 4px;
