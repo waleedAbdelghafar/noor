@@ -1,8 +1,8 @@
 {
-  "version_code": 56,
-  "version_name": "0.5.26",
-  "apk_url": "https://github.com/waleedAbdelghafar/noor/releases/download/v0.5.26/noor-0.5.26-arm64.apk",
-  "size": 16625035,
-  "sha256": "0251808bec844abfcfd970335576b8eb0963eeca3237b1c6469ab3ef5fe2fd50",
-  "notes": "تصفيرين منفصلين: اللي فوق بيصفّر اليوم كله واللي تحت بيصفّر الذكر الحالي بس، وزرار الرجوع في الموبايل بقى يرجع خطوة جوه التطبيق بدل ما يقفله."
+  "version_code": 57,
+  "version_name": "0.5.27",
+  "apk_url": "https://github.com/waleedabdelghafar/noor/releases/download/v0.5.27/noor-0.5.27-arm64.apk",
+  "size": 16510377,
+  "sha256": "9dc25702abfbc8a9afa2e07cbf4f83fbe16429eba7f77069b7c9a9abf5d73a15",
+  "notes": "المؤذنون بقوا ثمانية: المنشاوي، إسلام صبحي، السوهاجي، عبدالباسط، الحرم المكي، الحرم النبوي، العفاسي، النقشبندي — وشلت صباح فخري والحسن الثاني وعاقب عزيز. وكمان تصحيح الأذان لكل صلاة لوحدها بالـ− والـ+."
 }
