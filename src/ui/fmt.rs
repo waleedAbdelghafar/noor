@@ -21,23 +21,23 @@ pub fn ar(s: impl AsRef<str>) -> String {
         .collect()
 }
 
-/// الرقم اللي في نص «تصحيح الأذان»: "١٫٥ دقيقة" أو "٠"
+/// السطر اللي في نص «تصحيح الأذان»: "١٫٥ دقيقة"، وعند الصفر «زي الوقت»
+/// (الزيرو العربي نقطة صغيرة، فبيبان كأنه نقطة غريبة جنب الكلمة)
 pub fn shift_value(shift: f64) -> String {
     let v = crate::settings::clamp_shift(shift);
+    if v == 0.0 {
+        return "زي الوقت".to_string();
+    }
     let abs = v.abs();
     let num = if (abs - abs.round()).abs() < 0.01 {
         format!("{}", abs.round() as i64)
     } else {
         format!("{:.1}", abs).replace('.', "٫")
     };
-    if v == 0.0 {
-        ar(num)
-    } else {
-        format!("{} دقيقة", ar(num))
-    }
+    format!("{} دقيقة", ar(num))
 }
 
-/// الكلمة اللي تحت الرقم: "تأخير" أو "تقديم"، وصفر معناها زي الوقت
+/// الكلمة اللي تحت الرقم: "تأخير" أو "تقديم"، وفاضية عند الصفر
 pub fn shift_word(shift: f64) -> String {
     let v = crate::settings::clamp_shift(shift);
     if v > 0.0 {
@@ -45,7 +45,7 @@ pub fn shift_word(shift: f64) -> String {
     } else if v < 0.0 {
         "تقديم".to_string()
     } else {
-        "زي الوقت".to_string()
+        String::new()
     }
 }
 
@@ -187,8 +187,8 @@ mod tests {
     /// الرقم والكلمة اللي بيتعرضوا في «تصحيح الأذان»
     #[test]
     fn the_correction_reads_in_arabic() {
-        assert_eq!(shift_value(0.0), "٠");
-        assert_eq!(shift_word(0.0), "زي الوقت");
+        assert_eq!(shift_value(0.0), "زي الوقت");
+        assert_eq!(shift_word(0.0), "");
         assert_eq!(shift_value(1.5), "١٫٥ دقيقة");
         assert_eq!(shift_word(1.5), "تأخير");
         assert_eq!(shift_value(-0.5), "٠٫٥ دقيقة");

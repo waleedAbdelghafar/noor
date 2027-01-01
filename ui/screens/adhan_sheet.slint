@@ -137,23 +137,26 @@ export component AdhanSheet inherits Rectangle {
                             TouchArea { clicked => { shift-down(); } }
                         }
                         // الرقم في النص، والكلمة اللي تحته: تأخير / تقديم
-                        VerticalLayout {
-                            alignment: center;
-                            spacing: 0px;
-                            Text {
-                                text: shift-value;
-                                font-family: T.ui;
-                                font-size: 14px;
-                                font-weight: 700;
-                                color: T.text;
-                                horizontal-alignment: center;
-                            }
-                            Text {
-                                text: shift-word;
-                                font-family: T.ui;
-                                font-size: 11px;
-                                color: T.green;
-                                horizontal-alignment: center;
+                        Rectangle {
+                            width: 96px;
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 0px;
+                                Text {
+                                    text: shift-value;
+                                    font-family: T.ui;
+                                    font-size: 14px;
+                                    font-weight: 700;
+                                    color: T.text;
+                                    horizontal-alignment: center;
+                                }
+                                Text {
+                                    text: shift-word;
+                                    font-family: T.ui;
+                                    font-size: 11px;
+                                    color: T.green;
+                                    horizontal-alignment: center;
+                                }
                             }
                         }
                         Rectangle {
