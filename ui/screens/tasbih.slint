@@ -290,7 +290,6 @@ export component TasbihView inherits Rectangle {
                             color: #FFFFFF;
                             horizontal-alignment: center;
                             wrap: word-wrap;
-                            width: parent.width;
                         }
                         Text {
                             text: "\{root.count} من \{root.target}";
@@ -299,7 +298,6 @@ export component TasbihView inherits Rectangle {
                             font-weight: 700;
                             color: T.gold;
                             horizontal-alignment: center;
-                            width: parent.width;
                         }
                         Text {
                             text: "اضغط للتسبيح";
@@ -307,7 +305,6 @@ export component TasbihView inherits Rectangle {
                             font-size: 11px;
                             color: #FFFFFFB0;
                             horizontal-alignment: center;
-                            width: parent.width;
                         }
                     }
                     TouchArea { clicked => { root.tap-counter(); } }
