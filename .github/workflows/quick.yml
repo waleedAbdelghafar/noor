@@ -66,6 +66,9 @@ jobs:
             mkdir -p shots
             adb shell settings put global hide_error_dialogs 1 || true
             adb install -r out/noor-x86_64.apk
+            adb root || true
+            sleep 3
+            adb wait-for-device
             adb shell dumpsys deviceidle whitelist +com.waleed.noor || true
             adb shell pm grant com.waleed.noor android.permission.POST_NOTIFICATIONS || true
             adb shell pm grant com.waleed.noor android.permission.ACCESS_FINE_LOCATION || true
@@ -75,9 +78,12 @@ jobs:
             sleep 16
             adb exec-out screencap -p > shots/q0-home.png
 
+            # سؤال «نحدد مدينتك تلقائيًا؟» بيطلع أول مرة وبياكل أول دوسة، فبندوس مرتين
+            adb shell input tap 324 2230; sleep 3
+            adb shell input tap 324 2230; sleep 4          # تبويب الأذكار
+
             # ============ ١) اهتزاز الأذكار ============
             adb logcat -c || true
-            adb shell input tap 324 2230; sleep 4          # تبويب الأذكار
             adb exec-out screencap -p > shots/q1-adhkar.png
             adb shell input tap 280 1335; sleep 5          # كارت «أذكار الصباح» (فيه كروت أذكار)
             adb exec-out screencap -p > shots/q2-chapter.png
@@ -98,6 +104,7 @@ jobs:
             adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
             sleep 12
             adb logcat -c || true
+            adb shell input tap 540 2230; sleep 2
             adb shell input tap 540 2230; sleep 4          # تبويب السبحة
             adb exec-out screencap -p > shots/q4-tasbih-zero.png
             sh scripts/check-tasbih.sh 33
@@ -115,6 +122,7 @@ jobs:
             adb shell am force-stop com.waleed.noor; sleep 2
             adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
             sleep 14
+            adb shell input tap 756 2230; sleep 2
             adb shell input tap 756 2230; sleep 4          # تبويب القرآن
             adb shell input tap 540 675; sleep 6           # سورة البقرة
             adb shell input swipe 540 1800 540 500 300; sleep 2
