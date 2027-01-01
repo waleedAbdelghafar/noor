@@ -1,8 +1,8 @@
 {
-  "version_code": 54,
-  "version_name": "0.5.24",
-  "apk_url": "https://github.com/waleedAbdelghafar/noor/releases/download/v0.5.24/noor-0.5.24-arm64.apk",
+  "version_code": 55,
+  "version_name": "0.5.25",
+  "apk_url": "https://github.com/waleedAbdelghafar/noor/releases/download/v0.5.25/noor-0.5.25-arm64.apk",
   "size": 16620939,
-  "sha256": "ef95cbdcd2b7080ae39b28d5b72b2dd609ca3d68cda4f48ad1510e20de1db710",
-  "notes": "النسخة بقت بتتسطب فعلًا وبتقول رقمها الصح، وكل ذكر في السبحة بقى ليه عدّاده لوحده لما تبدّل بينهم، ومجموع اليوم بقى مجموع كل الأذكار، والتصفير بيمسح الذكر اللي قدامك بس."
+  "sha256": "6d046c3354321218788d926e8adb8dc71ce826d229429c76394374d310f5854d",
+  "notes": "زرار التصفير بقى أكبر وشغال وبيمسح الذكر اللي قدامك بس، والاسم الطويل بيلفّ جوه الكارت ومش بيتقطع، وشريط الأيام بقى على قد عرض الشاشة."
 }
