@@ -1,8 +1,8 @@
 {
-  "version_code": 55,
-  "version_name": "0.5.25",
-  "apk_url": "https://github.com/waleedAbdelghafar/noor/releases/download/v0.5.25/noor-0.5.25-arm64.apk",
-  "size": 16620939,
-  "sha256": "6d046c3354321218788d926e8adb8dc71ce826d229429c76394374d310f5854d",
-  "notes": "زرار التصفير بقى أكبر وشغال وبيمسح الذكر اللي قدامك بس، والاسم الطويل بيلفّ جوه الكارت ومش بيتقطع، وشريط الأيام بقى على قد عرض الشاشة."
+  "version_code": 56,
+  "version_name": "0.5.26",
+  "apk_url": "https://github.com/waleedAbdelghafar/noor/releases/download/v0.5.26/noor-0.5.26-arm64.apk",
+  "size": 16625035,
+  "sha256": "0251808bec844abfcfd970335576b8eb0963eeca3237b1c6469ab3ef5fe2fd50",
+  "notes": "تصفيرين منفصلين: اللي فوق بيصفّر اليوم كله واللي تحت بيصفّر الذكر الحالي بس، وزرار الرجوع في الموبايل بقى يرجع خطوة جوه التطبيق بدل ما يقفله."
 }
