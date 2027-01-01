@@ -1,8 +1,8 @@
 {
-  "version_code": 57,
-  "version_name": "0.5.27",
-  "apk_url": "https://github.com/waleedabdelghafar/noor/releases/download/v0.5.27/noor-0.5.27-arm64.apk",
+  "version_code": 58,
+  "version_name": "0.5.28",
+  "apk_url": "https://github.com/waleedabdelghafar/noor/releases/download/v0.5.28/noor-0.5.28-arm64.apk",
   "size": 16510377,
-  "sha256": "9dc25702abfbc8a9afa2e07cbf4f83fbe16429eba7f77069b7c9a9abf5d73a15",
-  "notes": "المؤذنون بقوا ثمانية: المنشاوي، إسلام صبحي، السوهاجي، عبدالباسط، الحرم المكي، الحرم النبوي، العفاسي، النقشبندي — وشلت صباح فخري والحسن الثاني وعاقب عزيز. وكمان تصحيح الأذان لكل صلاة لوحدها بالـ− والـ+."
+  "sha256": "da01d03b4a1414af95c1bdf4a5b7ce7253805888a2fd6ee4952f0b0fd36439fd",
+  "notes": "«أكمل القراءة» بقت تفتح على الآية اللي وقفت عندها. والسبحة: المربع الأخضر بيعدّ الجولة الحالية وبيرجع من الأول عند الرقم، والعدّاد اللي فوق بيكمل. واهتزاز الأذكار رجع، ومعاه اهتزاز أقوى لما الذكر يخلص عدده."
 }
