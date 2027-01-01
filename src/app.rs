@@ -501,6 +501,8 @@ thread_local! {
 
 /// تطلب رجوع خطوة (بتتنادى من `NoorActivity.onBackPressed` على أندرويد).
 pub fn request_back() {
+    #[cfg(not(target_arch = "wasm32"))]
+    crate::adhan::log_tag("back requested");
     let _ = slint::invoke_from_event_loop(|| {
         BACK_HOOK.with(|h| {
             if let Some(f) = h.borrow().as_ref() {
