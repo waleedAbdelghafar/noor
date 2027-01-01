@@ -130,7 +130,10 @@ export component TasbihView inherits Rectangle {
                                     width: 32px;
                                     height: parent.height;
                                     border-radius: 10px;
-                                    background: root.day-sel == i ? T.green-soft : transparent;
+                                    background: root.day-sel == i
+                                        ? T.green-soft
+                                        : (touch.pressed ? T.line : transparent);
+                                    animate background { duration: 160ms; }
                                 }
                                 VerticalLayout {
                                     alignment: center;
@@ -151,7 +154,7 @@ export component TasbihView inherits Rectangle {
                                         horizontal-alignment: center;
                                     }
                                 }
-                                TouchArea { clicked => { root.day-sel = i; } }
+                                touch := TouchArea { clicked => { root.day-sel = i; } }
                             }
                             }
                         }
@@ -161,7 +164,8 @@ export component TasbihView inherits Rectangle {
                                 width: 108px;
                                 height: 38px;
                                 border-radius: 19px;
-                                background: T.card;
+                                background: day-touch.pressed ? T.line : T.card;
+                                animate background { duration: 150ms; }
                                 border-width: 1px;
                                 border-color: T.line;
                                 Text {
@@ -172,7 +176,7 @@ export component TasbihView inherits Rectangle {
                                     horizontal-alignment: center;
                                     vertical-alignment: center;
                                 }
-                                TouchArea { clicked => { root.reset(); } }
+                                day-touch := TouchArea { clicked => { root.reset(); } }
                             }
                             Text {
                                 text: "\{root.week-labels[root.day-sel]} · \{root.week-counts[root.day-sel]} تسبيحة";
@@ -319,7 +323,8 @@ export component TasbihView inherits Rectangle {
                         width: 104px;
                         height: 34px;
                         border-radius: 17px;
-                        background: T.card;
+                        background: dhikr-touch.pressed ? T.line : T.card;
+                        animate background { duration: 150ms; }
                         border-width: 1px;
                         border-color: T.line;
                         Text {
@@ -330,7 +335,7 @@ export component TasbihView inherits Rectangle {
                             horizontal-alignment: center;
                             vertical-alignment: center;
                         }
-                        TouchArea { clicked => { root.reset-dhikr(); } }
+                        dhikr-touch := TouchArea { clicked => { root.reset-dhikr(); } }
                     }
                     HorizontalLayout {
                         alignment: end;
