@@ -183,8 +183,9 @@ export component App inherits Window {
     in-out property <int> voice-level: 0;
     in-out property <[string]> voice-list: [];
     in-out property <string> voice-title: "";
-    /// تصحيح الأذان: «تأخير ١٫٥ دقيقة» أو «زي الوقت»
-    in-out property <string> adhan-shift-label: "زي الوقت";
+    /// تصحيح الأذان: الرقم اللي في النص، والكلمة اللي تحته
+    in-out property <string> adhan-shift-value: "٠";
+    in-out property <string> adhan-shift-word: "زي الوقت";
     in-out property <int> voice-selected: 0;
     /// الصوت اللي بيتجرب دلوقتي (-1 = مفيش صوت شغال)
     in-out property <int> voice-playing: -1;
@@ -594,7 +595,8 @@ export component App inherits Window {
         voice-playing: root.voice-playing;
         voice-selected: root.voice-selected;
         voice-title: root.voice-title;
-        shift-label: root.adhan-shift-label;
+        shift-value: root.adhan-shift-value;
+        shift-word: root.adhan-shift-word;
         close-adhan() => { root.close-adhan(); }
         open-voices(a0) => { root.open-voices(a0); }
         pick-voice(a0) => { root.pick-voice(a0); }

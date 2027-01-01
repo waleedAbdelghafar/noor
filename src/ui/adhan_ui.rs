@@ -18,8 +18,15 @@ fn nudge_shift(ui: &App, core: &Rc<RefCell<Core>>, delta: f64) {
         c.settings.adhan_shift = settings::clamp_shift(c.settings.adhan_shift + delta);
         c.settings.save(&c.dir);
     }
-    let label = shift_label(core.borrow().settings.adhan_shift);
-    ui.set_adhan_shift_label(SharedString::from(label));
+    let (value, word) = {
+        let c = core.borrow();
+        (
+            shift_value(c.settings.adhan_shift),
+            shift_word(c.settings.adhan_shift),
+        )
+    };
+    ui.set_adhan_shift_value(SharedString::from(value));
+    ui.set_adhan_shift_word(SharedString::from(word));
     refresh_home(ui, core);
     adhan::ensure_alarms_ok();
 }

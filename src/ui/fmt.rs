@@ -21,20 +21,32 @@ pub fn ar(s: impl AsRef<str>) -> String {
         .collect()
 }
 
-/// تصحيح الأذان -> "تأخير ١٫٥ دقيقة" / "تقديم ٠٫٥ دقيقة" / "زي الوقت"
-pub fn shift_label(shift: f64) -> String {
+/// الرقم اللي في نص «تصحيح الأذان»: "١٫٥ دقيقة" أو "٠"
+pub fn shift_value(shift: f64) -> String {
     let v = crate::settings::clamp_shift(shift);
-    if v == 0.0 {
-        return "زي الوقت".to_string();
-    }
     let abs = v.abs();
     let num = if (abs - abs.round()).abs() < 0.01 {
         format!("{}", abs.round() as i64)
     } else {
         format!("{:.1}", abs).replace('.', "٫")
     };
-    let word = if v > 0.0 { "تأخير" } else { "تقديم" };
-    format!("{word} {} دقيقة", ar(num))
+    if v == 0.0 {
+        ar(num)
+    } else {
+        format!("{} دقيقة", ar(num))
+    }
+}
+
+/// الكلمة اللي تحت الرقم: "تأخير" أو "تقديم"، وصفر معناها زي الوقت
+pub fn shift_word(shift: f64) -> String {
+    let v = crate::settings::clamp_shift(shift);
+    if v > 0.0 {
+        "تأخير".to_string()
+    } else if v < 0.0 {
+        "تقديم".to_string()
+    } else {
+        "زي الوقت".to_string()
+    }
 }
 
 /// 14.25 -> "٢:١٥ م"
@@ -166,4 +178,26 @@ pub fn clock(mins: u32) -> String {
     let h = m / 60;
     let mm = m % 60;
     format!("{:02}:{:02}", tasbih::ar(h), tasbih::ar(mm))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// الرقم والكلمة اللي بيتعرضوا في «تصحيح الأذان»
+    #[test]
+    fn the_correction_reads_in_arabic() {
+        assert_eq!(shift_value(0.0), "٠");
+        assert_eq!(shift_word(0.0), "زي الوقت");
+        assert_eq!(shift_value(1.5), "١٫٥ دقيقة");
+        assert_eq!(shift_word(1.5), "تأخير");
+        assert_eq!(shift_value(-0.5), "٠٫٥ دقيقة");
+        assert_eq!(shift_word(-0.5), "تقديم");
+        assert_eq!(shift_value(2.0), "٢ دقيقة");
+        assert_eq!(shift_word(2.0), "تأخير");
+        // بره المدى بيتحشر، والكسور بتتقرب لنص دقيقة
+        assert_eq!(shift_value(31.0), "٣٠ دقيقة");
+        assert_eq!(shift_value(-2.3), "٢٫٥ دقيقة");
+        assert_eq!(shift_word(-2.3), "تقديم");
+    }
 }

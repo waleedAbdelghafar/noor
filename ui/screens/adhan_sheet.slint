@@ -15,7 +15,8 @@ export component AdhanSheet inherits Rectangle {
     in property <int> voice-playing;
     in property <int> voice-selected;
     in property <string> voice-title;
-    in property <string> shift-label;
+    in property <string> shift-value;
+    in property <string> shift-word;
     callback close-adhan();
     callback open-voices(int);
     callback pick-voice(int);
@@ -133,13 +134,25 @@ export component AdhanSheet inherits Rectangle {
                             }
                             TouchArea { clicked => { shift-down(); } }
                         }
-                        Text {
-                            text: shift-label;
-                            font-family: T.ui;
-                            font-size: 13px;
-                            color: T.text;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
+                        // الرقم في النص، والكلمة اللي تحته: تأخير / تقديم
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 0px;
+                            Text {
+                                text: shift-value;
+                                font-family: T.ui;
+                                font-size: 14px;
+                                font-weight: 700;
+                                color: T.text;
+                                horizontal-alignment: center;
+                            }
+                            Text {
+                                text: shift-word;
+                                font-family: T.ui;
+                                font-size: 11px;
+                                color: T.green;
+                                horizontal-alignment: center;
+                            }
                         }
                         Rectangle {
                             width: 38px;
