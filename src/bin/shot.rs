@@ -15,6 +15,24 @@ impl Platform for TestPlatform {
     }
 }
 
+
+/// يرسم إطار واحد ويخلّي التخطيط يتحدّث — الشاشات اللي بتعمل أكتر من خطوة
+/// (زي «أكمل القراءة») بتحتاج كذا إطار بين الخطوات.
+fn frame(window: &MinimalSoftwareWindow, buffer: &mut [Rgb565Pixel], width: u32) {
+    slint::platform::update_timers_and_animations();
+    window.request_redraw();
+    window.draw_if_needed(|renderer| {
+        renderer.render(buffer, width as usize);
+    });
+    std::thread::sleep(std::time::Duration::from_millis(30));
+}
+
+fn pump(window: &MinimalSoftwareWindow, buffer: &mut [Rgb565Pixel], width: u32, n: usize) {
+    for _ in 0..n {
+        frame(window, buffer, width);
+    }
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let out = args.next().unwrap_or_else(|| "shot.ppm".to_string());
@@ -30,6 +48,7 @@ fn main() {
     let ui = noor::App::new().expect("failed to build UI");
     noor::app::setup(&ui);
 
+    let mut buffer = vec![Rgb565Pixel::from_rgb(255, 255, 255); (width * height) as usize];
     match screen.as_str() {
         "quran" => ui.set_tab(1),
         "adhkar" => ui.set_tab(2),
@@ -43,6 +62,22 @@ fn main() {
         "cities" => {
             ui.set_tab(3);
             ui.invoke_open_city();
+        }
+        // «أكمل القراءة»: علّم آية في نص سورة البقرة، اقفل، وارجع من الرئيسية
+        "resume" => {
+            ui.invoke_open_surah(2);
+            pump(&window, &mut buffer, width, 6);
+            println!("open surah 2: scroll={}", ui.get_reader_scroll());
+            ui.set_reader_scroll(20000.0);
+            pump(&window, &mut buffer, width, 6);
+            println!("after scrolling down: scroll={}", ui.get_reader_scroll());
+            ui.invoke_mark_ayah(7);
+            pump(&window, &mut buffer, width, 3);
+            ui.invoke_close_reader();
+            pump(&window, &mut buffer, width, 3);
+            ui.invoke_resume();
+            pump(&window, &mut buffer, width, 8);
+            println!("after resume: scroll={}", ui.get_reader_scroll());
         }
         // شاشة الأذان: الصلوات الخمس وتصحيح الأذان تحتهم
         "adhan" => {
@@ -58,14 +93,8 @@ fn main() {
         _ => ui.set_tab(0),
     }
 
-    let mut buffer = vec![Rgb565Pixel::from_rgb(255, 255, 255); (width * height) as usize];
     for _ in 0..4 {
-        slint::platform::update_timers_and_animations();
-        window.request_redraw();
-        window.draw_if_needed(|renderer| {
-            renderer.render(&mut buffer, width as usize);
-        });
-        std::thread::sleep(std::time::Duration::from_millis(30));
+        frame(&window, &mut buffer, width);
     }
 
     let mut ppm = format!("P6\n{} {}\n255\n", width, height).into_bytes();

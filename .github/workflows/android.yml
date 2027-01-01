@@ -649,6 +649,28 @@ jobs:
             adb exec-out screencap -p > shots/92b-appdrawer.png
             adb shell input keyevent KEYCODE_HOME; sleep 2
             adb exec-out screencap -p > shots/92c-launcher2.png
+            # ================= «أكمل القراءة»: علّم آية وارجع لها =================
+            adb shell am force-stop com.waleed.noor; sleep 2
+            adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
+            sleep 14
+            adb shell input tap 756 2230; sleep 4
+            adb shell input tap 540 675; sleep 6
+            adb exec-out screencap -p > shots/46a-reader-top.png
+            adb shell input swipe 540 1800 540 500 300; sleep 2
+            adb shell input swipe 540 1800 540 500 300; sleep 2
+            adb shell input swipe 540 1800 540 500 300; sleep 3
+            adb exec-out screencap -p > shots/46b-reader-scrolled.png
+            # التعليم على الآية اللي في نص الشاشة
+            adb shell input tap 540 1000; sleep 3
+            adb exec-out screencap -p > shots/46c-verse-marked.png
+            adb shell "cat /data/data/com.waleed.noor/files/settings.json" > shots/46c2-saved.json || true
+            echo "saved position: $(jq -c '{last_surah,last_ayah}' shots/46c2-saved.json 2>/dev/null)"
+            adb shell input tap 1000 294; sleep 3
+            adb shell input tap 880 2230; sleep 4
+            adb exec-out screencap -p > shots/46d-home-resume.png
+            adb shell input tap 540 1082; sleep 7
+            adb exec-out screencap -p > shots/46e-reader-after-resume.png
+            echo "--- the reader after أكمل القراءة (لازم يبقى على الآية المحفوظة) ---"
             adb logcat -d > logcat.txt
             grep -i -E "FATAL|AndroidRuntime|dlopen|libnoor|slint" logcat.txt | tail -60 || true
 
@@ -663,6 +685,7 @@ jobs:
             start.txt
             /tmp/voices.png
             /tmp/adhan.png
+            /tmp/resume.png
           if-no-files-found: warn
 
   tests:
@@ -683,9 +706,11 @@ jobs:
         run: |
           cargo run --bin shot -- /tmp/voices.ppm voices
           cargo run --bin shot -- /tmp/adhan.ppm adhan
+          cargo run --bin shot -- /tmp/resume.ppm resume
           python3 scripts/ppm2png.py /tmp/voices.ppm /tmp/voices.png
           python3 scripts/ppm2png.py /tmp/adhan.ppm /tmp/adhan.png
-          ls -l /tmp/voices.png /tmp/adhan.png
+          python3 scripts/ppm2png.py /tmp/resume.ppm /tmp/resume.png
+          ls -l /tmp/voices.png /tmp/adhan.png /tmp/resume.png
 
   cpu_before:
     name: CPU before (0.5.7)
