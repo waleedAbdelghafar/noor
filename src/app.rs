@@ -5,9 +5,9 @@ use crate::{
     settings::{self, Settings},
     App, AyahRow, CatRow, DhikrRow, FeatRow, SurahRow, TabRow, TickRow,
 };
-use crate::ui::fmt::{ar, icon_for, make_pairs, parse_fix, shift_value, shift_word};
+use crate::ui::fmt::{ar, icon_for, make_pairs, parse_fix};
 use crate::ui::common::toast;
-use crate::ui::home::{push_adhan, push_tasbih, refresh_home};
+use crate::ui::home::{push_adhan, push_shift, push_tasbih, refresh_home};
 use chrono::{Datelike, Offset, Timelike};
 use slint::{ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::cell::RefCell;
@@ -247,8 +247,7 @@ pub fn setup(ui: &App) -> Rc<RefCell<Core>> {
         ui.set_font_label(SharedString::from(ar(c.settings.quran_font_size.to_string())));
         ui.set_hijri_adj_label(SharedString::from(ar(c.settings.hijri_adjust.to_string())));
         ui.set_version(SharedString::from(env!("CARGO_PKG_VERSION")));
-        ui.set_adhan_shift_value(SharedString::from(shift_value(c.settings.adhan_shift)));
-        ui.set_adhan_shift_word(SharedString::from(shift_word(c.settings.adhan_shift)));
+        push_shift(ui, &c.settings);
         ui.set_adhan_prayers(ModelRc::from(Rc::new(VecModel::from(
             ["الفجر", "الظهر", "العصر", "المغرب", "العشاء"]
                 .iter()

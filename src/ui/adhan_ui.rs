@@ -10,23 +10,20 @@ fn stop_preview(ui: &App) {
     }
 }
 
-/// يزوّد أو ينقص تصحيح الأذان بنص دقيقة، ويحفظه، ويعيد جدولة الأذان
-/// وتنبيه «اقتربت صلاة» على الوقت الجديد.
-fn nudge_shift(ui: &App, core: &Rc<RefCell<Core>>, delta: f64) {
+/// يزوّد أو ينقص تصحيح صلاة واحدة بنص دقيقة، ويحفظه، ويعيد جدولة الأذان
+/// وتنبيه «اقتربت صلاة» بتاعها على الوقت الجديد.
+fn nudge_shift(ui: &App, core: &Rc<RefCell<Core>>, prayer: usize, delta: f64) {
+    if prayer >= 5 {
+        return;
+    }
     {
         let mut c = core.borrow_mut();
-        c.settings.adhan_shift = settings::clamp_shift(c.settings.adhan_shift + delta);
+        c.settings.adhan_shift.resize(5, 0.0);
+        let cur = c.settings.adhan_shift[prayer];
+        c.settings.adhan_shift[prayer] = settings::clamp_shift(cur + delta);
         c.settings.save(&c.dir);
     }
-    let (value, word) = {
-        let c = core.borrow();
-        (
-            shift_value(c.settings.adhan_shift),
-            shift_word(c.settings.adhan_shift),
-        )
-    };
-    ui.set_adhan_shift_value(SharedString::from(value));
-    ui.set_adhan_shift_word(SharedString::from(word));
+    push_shift(ui, &core.borrow().settings);
     refresh_home(ui, core);
     adhan::ensure_alarms_ok();
 }
@@ -141,18 +138,18 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
     {
         let core = core.clone();
         let weak = ui.as_weak();
-        ui.on_shift_down(move || {
+        ui.on_shift_down(move |i| {
             if let Some(ui) = weak.upgrade() {
-                nudge_shift(&ui, &core, -0.5);
+                nudge_shift(&ui, &core, i.max(0) as usize, -0.5);
             }
         });
     }
     {
         let core = core.clone();
         let weak = ui.as_weak();
-        ui.on_shift_up(move || {
+        ui.on_shift_up(move |i| {
             if let Some(ui) = weak.upgrade() {
-                nudge_shift(&ui, &core, 0.5);
+                nudge_shift(&ui, &core, i.max(0) as usize, 0.5);
             }
         });
     }

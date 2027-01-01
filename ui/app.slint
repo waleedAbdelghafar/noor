@@ -183,9 +183,9 @@ export component App inherits Window {
     in-out property <int> voice-level: 0;
     in-out property <[string]> voice-list: [];
     in-out property <string> voice-title: "";
-    /// تصحيح الأذان: الرقم اللي في النص، والكلمة اللي تحته
-    in-out property <string> adhan-shift-value: "٠";
-    in-out property <string> adhan-shift-word: "زي الوقت";
+    /// تصحيح الأذان لكل صلاة: الرقم اللي في النص، والكلمة اللي تحته
+    in-out property <[string]> adhan-shift-values: [];
+    in-out property <[string]> adhan-shift-words: [];
     in-out property <int> voice-selected: 0;
     /// الصوت اللي بيتجرب دلوقتي (-1 = مفيش صوت شغال)
     in-out property <int> voice-playing: -1;
@@ -251,8 +251,8 @@ export component App inherits Window {
     callback preview-voice(int);
     callback stop-voice();
     callback voice-back();
-    callback shift-down();
-    callback shift-up();
+    callback shift-down(int);
+    callback shift-up(int);
     callback mark-ayah(int);
     callback load-earlier();
     callback open-method();
@@ -596,8 +596,8 @@ export component App inherits Window {
         insets-bottom: root.safe-area-insets.bottom;
         voice-selected: root.voice-selected;
         voice-title: root.voice-title;
-        shift-value: root.adhan-shift-value;
-        shift-word: root.adhan-shift-word;
+        shift-values: root.adhan-shift-values;
+        shift-words: root.adhan-shift-words;
         close-adhan() => { root.close-adhan(); }
         open-voices(a0) => { root.open-voices(a0); }
         pick-voice(a0) => { root.pick-voice(a0); }
@@ -605,8 +605,8 @@ export component App inherits Window {
         stop-voice() => { root.stop-voice(); }
         toggle-adhan(a0) => { root.toggle-adhan(a0); }
         voice-back() => { root.voice-back(); }
-        shift-down() => { root.shift-down(); }
-        shift-up() => { root.shift-up(); }
+        shift-down(a0) => { root.shift-down(a0); }
+        shift-up(a0) => { root.shift-up(a0); }
     }
 
     // ---------------- تحديد المدينة تلقائيًا ----------------

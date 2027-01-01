@@ -97,9 +97,6 @@ pub fn plan(settings: &Settings, lat: f64, lon: f64) -> String {
     let tz: chrono_tz::Tz = settings.tz();
     let now = chrono::Utc::now().with_timezone(&tz);
     let method = prayer::method(&settings.method);
-    // تصحيح الأذان: بيتزاد على وقت الصلاة نفسه، فالأذان وتنبيه «اقتربت صلاة»
-    // الاتنين بيتحركوا بنفس المقدار
-    let shift = settings.shift_ms();
     let mut out: Vec<String> = Vec::new();
 
     for day in 0..30i64 {
@@ -122,6 +119,9 @@ pub fn plan(settings: &Settings, lat: f64, lon: f64) -> String {
                     .cloned()
                     .unwrap_or_else(|| VOICES[0].0.to_string()),
             );
+            // تصحيح الأذان بتاع الصلاة دي: بيتزاد على وقتها هي بس، فالأذان
+            // وتنبيه «اقتربت صلاة» بتاعها بيتحركوا مع بعض
+            let shift = settings.shift_ms(i);
             let total = (*h * 60.0).round() as i64;
             let hh = ((total / 60).clamp(0, 23)) as u32;
             let mm = ((total % 60).clamp(0, 59)) as u32;
@@ -271,9 +271,10 @@ mod tests {
         base.adhan_on = vec![true; 5];
         base.approach_on = true;
         base.approach_lead = 5;
-        base.adhan_shift = 0.0;
+        base.adhan_shift = vec![0.0; 5];
         let plain = plan(&base, 30.04, 31.24);
-        base.adhan_shift = 1.5;
+        // الفجر والظهر بس عليهم تصحيح
+        base.adhan_shift = vec![1.5, 1.5, 0.0, 0.0, 0.0];
         let shifted = plan(&base, 30.04, 31.24);
 
         type Key = (String, String);
@@ -298,23 +299,27 @@ mod tests {
         let a = group(&plain);
         let b = group(&shifted);
         assert!(!a.is_empty(), "the plan should not be empty");
+        let corrected = ["الفجر", "الظهر"];
         let mut compared = 0;
         for (key, ats) in &b {
             let before = a
                 .get(key)
                 .unwrap_or_else(|| panic!("{key:?} is missing from the unshifted plan"));
+            let want = if corrected.contains(&key.0.as_str()) { 90_000 } else { 0 };
             for (now_at, before_at) in ats.iter().zip(before.iter()) {
                 assert_eq!(
                     now_at - before_at,
-                    90_000,
-                    "{key:?} moved by {} ms, not by a minute and a half",
+                    want,
+                    "{key:?} moved by {} ms, expected {want}",
                     now_at - before_at
                 );
                 compared += 1;
             }
         }
         assert!(compared > 100, "only {compared} entries were compared");
-        // والتنبيه والأذان الاتنين اتحركوا، مش واحد بس
+        // والتنبيه والأذان بتوع الصلاة اللي عليها تصحيح اتحركوا، واللي مالهمش تصحيح لأ
+        assert!(b.contains_key(&("الفجر".to_string(), "adhan".to_string())));
+        assert!(b.contains_key(&("الفجر".to_string(), "approach".to_string())));
         assert!(b.contains_key(&("العصر".to_string(), "adhan".to_string())));
         assert!(b.contains_key(&("العصر".to_string(), "approach".to_string())));
     }

@@ -17,10 +17,10 @@ pub struct Settings {
     pub adhan_on: Vec<bool>,
     #[serde(default)]
     pub adhan_voice: Vec<String>,
-    /// تصحيح الأذان: دقايق (بخطوات نص دقيقة) تتزاد أو تتخصم من وقت الصلاة،
-    /// فالموذن يرفع بعد الوقت أو قبله زي ما مسجد البلد بيعمل.
-    #[serde(default)]
-    pub adhan_shift: f64,
+    /// تصحيح الأذان لكل صلاة لوحدها: دقايق (بخطوات نص دقيقة) تتزاد أو تتخصم
+    /// من وقت الصلاة، فالمؤذن يرفع بعد الوقت أو قبله زي ما مسجد البلد بيعمل.
+    #[serde(default, deserialize_with = "shift_list")]
+    pub adhan_shift: Vec<f64>,
     #[serde(default)]
     pub tasbih_dhikr: usize,
     #[serde(default = "tasbih_default_target")]
@@ -114,7 +114,7 @@ impl Default for Settings {
             custom_adhkar: Vec::new(),
             adhan_on: vec![false; 5],
             adhan_voice: vec!["adhan_alafasy".to_string(); 5],
-            adhan_shift: 0.0,
+            adhan_shift: vec![0.0; 5],
             tasbih_dhikr: 0,
             tasbih_target: 33,
             tasbih_goal: 100,
@@ -154,10 +154,25 @@ pub fn clamp_shift(v: f64) -> f64 {
     ((v * 2.0).round() / 2.0).clamp(-SHIFT_LIMIT, SHIFT_LIMIT)
 }
 
+/// تصحيح الأذان بيتقرا من قايمة (صلاة بصلاة). الرقم الواحد اللي كان في
+/// التصميم القديم بيتشال، وكل صلاة تبدأ من صفر بدل ما التصحيح يتطبق عليهم كلهم.
+fn shift_list<'de, D>(d: D) -> Result<Vec<f64>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    use serde::Deserialize;
+    let v = serde_json::Value::deserialize(d)?;
+    Ok(match v {
+        serde_json::Value::Array(items) => items.iter().filter_map(|x| x.as_f64()).collect(),
+        _ => Vec::new(),
+    })
+}
+
 impl Settings {
-    /// تصحيح الأذان بالميلي ثانية — هو اللي بيتزاد على وقت الصلاة في الجدول
-    pub fn shift_ms(&self) -> i64 {
-        (clamp_shift(self.adhan_shift) * 60_000.0).round() as i64
+    /// تصحيح صلاة واحدة بالميلي ثانية — هو اللي بيتزاد على وقتها في الجدول
+    pub fn shift_ms(&self, i: usize) -> i64 {
+        let minutes = self.adhan_shift.get(i).copied().unwrap_or(0.0);
+        (clamp_shift(minutes) * 60_000.0).round() as i64
     }
 
     /// توقيت المكان اللي المستخدم فيه، وإلا توقيت مصر.
@@ -208,7 +223,10 @@ impl Settings {
                     s.approach_lead = 5;
                 }
                 s.adhan_voice.resize(5, "adhan_alafasy".to_string());
-                s.adhan_shift = clamp_shift(s.adhan_shift);
+                s.adhan_shift.resize(5, 0.0);
+                for v in s.adhan_shift.iter_mut() {
+                    *v = clamp_shift(*v);
+                }
                 if s.tasbih_target == 0 {
                     s.tasbih_target = 33;
                 }
@@ -317,19 +335,43 @@ mod tests {
         assert_eq!(clamp_shift(f64::NAN), 0.0);
         assert_eq!(clamp_shift(f64::INFINITY), 0.0);
         let mut s = Settings::default();
-        s.adhan_shift = 1.5;
-        assert_eq!(s.shift_ms(), 90_000);
-        s.adhan_shift = -0.5;
-        assert_eq!(s.shift_ms(), -30_000);
+        s.adhan_shift = vec![0.0, 1.5, 0.0, -0.5, 0.0];
+        assert_eq!(s.shift_ms(1), 90_000);
+        assert_eq!(s.shift_ms(3), -30_000);
+        assert_eq!(s.shift_ms(0), 0);
+        assert_eq!(s.shift_ms(9), 0, "صلاة مش موجودة = مفيش تصحيح");
     }
 
     #[test]
-    fn the_adhan_correction_survives_a_save_and_load() {
+    fn the_adhan_correction_is_saved_per_prayer() {
         let dir = temp_dir("shift");
         let mut s = Settings::default();
-        s.adhan_shift = 1.5;
+        s.adhan_shift = vec![0.0, 1.5, 0.0, -1.0, 2.5];
         s.save(&dir);
-        assert_eq!(Settings::load(&dir).adhan_shift, 1.5);
+        let back = Settings::load(&dir);
+        assert_eq!(back.adhan_shift, vec![0.0, 1.5, 0.0, -1.0, 2.5]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// التصميم القديم كان رقم واحد للخمس صلوات: مايتطبقش على الكل، ويبدأوا صفر
+    #[test]
+    fn one_old_number_does_not_become_five() {
+        let dir = temp_dir("old-shift");
+        Settings::default().save(&dir);
+        let path = dir.join("settings.json");
+        let text = std::fs::read_to_string(&path).unwrap();
+        let mut v: serde_json::Value = serde_json::from_str(&text).unwrap();
+        v["adhan_shift"] = serde_json::json!(1.5);
+        std::fs::write(&path, serde_json::to_string_pretty(&v).unwrap()).unwrap();
+
+        let back = Settings::load(&dir);
+        assert_eq!(
+            back.adhan_shift,
+            vec![0.0; 5],
+            "الرقم القديم مايتوزعش على الصلوات الخمس"
+        );
+        assert_eq!(back.shift_ms(0), 0);
+        assert_eq!(back.shift_ms(4), 0);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -15,8 +15,8 @@ export component AdhanSheet inherits Rectangle {
     in property <int> voice-playing;
     in property <int> voice-selected;
     in property <string> voice-title;
-    in property <string> shift-value;
-    in property <string> shift-word;
+    in property <[string]> shift-values;
+    in property <[string]> shift-words;
     /// مساحة شريط التنقل السفلي في النظام، عشان الصف الأخير ما يقعدش تحته
     in property <length> insets-bottom;
     callback close-adhan();
@@ -26,8 +26,8 @@ export component AdhanSheet inherits Rectangle {
     callback stop-voice();
     callback toggle-adhan(int);
     callback voice-back();
-    callback shift-down();
-    callback shift-up();
+    callback shift-down(int);
+    callback shift-up(int);
 
     visible: open;
 
@@ -56,136 +56,123 @@ export component AdhanSheet inherits Rectangle {
                 top-pad: 0px;
                 side-pad: 0px;
                 title: voice-level == 1 ? voice-title : "الأذان";
-                sub: voice-level == 1 ? "اختر الصوت" : "لكل صلاة صوتها";
+                sub: voice-level == 1 ? "اختر الصوت" : "لكل صلاة صوتها وتصحيحها";
                 show-back: voice-level == 1;
                 back => { voice-back(); }
             }
             if voice-level == 0: ListView {
                 for p[i] in adhan-prayers: Rectangle {
-                    height: 62px;
-                    HorizontalLayout {
-                        alignment: space-between;
-                        spacing: 8px;
-                        Rectangle {
-                            width: 48px;
-                            height: 28px;
-                            border-radius: 14px;
-                            background: adhan-on[i] ? T.green : T.line;
+                    height: 96px;
+                    // السطر الأول: المفتاح، اسم المؤذن، واسم الصلاة
+                    Rectangle {
+                        height: 52px;
+                        HorizontalLayout {
+                            alignment: space-between;
+                            spacing: 8px;
                             Rectangle {
-                                x: adhan-on[i] ? 22px : 2px;
-                                y: 2px;
-                                width: 24px;
-                                height: 24px;
-                                border-radius: 12px;
-                                background: #FFFFFF;
-                                animate x { duration: 140ms; }
+                                width: 48px;
+                                height: 28px;
+                                border-radius: 14px;
+                                background: adhan-on[i] ? T.green : T.line;
+                                Rectangle {
+                                    x: adhan-on[i] ? 22px : 2px;
+                                    y: 2px;
+                                    width: 24px;
+                                    height: 24px;
+                                    border-radius: 12px;
+                                    background: #FFFFFF;
+                                    animate x { duration: 140ms; }
+                                }
+                                TouchArea { clicked => { toggle-adhan(i); } }
                             }
-                            TouchArea { clicked => { toggle-adhan(i); } }
+                            Text {
+                                text: adhan-labels[i] + " ‹";
+                                font-family: T.ui;
+                                font-size: 13px;
+                                color: T.green;
+                                vertical-alignment: center;
+                                horizontal-alignment: left;
+                            }
+                            Text {
+                                text: p;
+                                font-family: T.ui;
+                                font-size: 16px;
+                                font-weight: 700;
+                                color: T.text;
+                                vertical-alignment: center;
+                                horizontal-alignment: right;
+                            }
                         }
-                        Text {
-                            text: adhan-labels[i] + " ‹";
-                            font-family: T.ui;
-                            font-size: 13px;
-                            color: T.green;
-                            vertical-alignment: center;
-                            horizontal-alignment: left;
-                        }
-                        Text {
-                            text: p;
-                            font-family: T.ui;
-                            font-size: 16px;
-                            font-weight: 700;
-                            color: T.text;
-                            vertical-alignment: center;
-                            horizontal-alignment: right;
+                        // اسم الشيخ بس هو اللي بيفتح اختيار المؤذن، مش الزرار
+                        TouchArea {
+                            x: 56px;
+                            width: parent.width - 56px;
+                            clicked => { open-voices(i); }
                         }
                     }
-                    // اسم الشيخ بس هو اللي بيفتح اختيار المؤذن، مش الزرار
-                    TouchArea {
-                        x: 56px;
-                        width: parent.width - 56px;
-                        clicked => { open-voices(i); }
-                    }
-                }
-            }
-            // تصحيح الأذان: بنص دقيقة، والأذان وتنبيه «اقتربت صلاة» بيتحركوا مع بعض
-            if voice-level == 0: Rectangle {
-                height: 1px;
-                background: T.line;
-            }
-            if voice-level == 0: Rectangle {
-                height: 44px;
-                HorizontalLayout {
-                    alignment: space-between;
-                    spacing: 8px;
+                    // السطر التاني: تصحيح الأذان بتاع الصلاة دي لوحدها
+                    // (الرقم في النص، والكلمة اللي تحته: تأخير / تقديم)
                     HorizontalLayout {
+                        y: 52px;
+                        height: 40px;
                         alignment: start;
                         spacing: 6px;
                         Rectangle {
-                            width: 38px;
-                            height: 32px;
+                            width: 34px;
+                            height: 30px;
                             border-radius: 10px;
                             background: T.green-soft;
                             Text {
                                 text: "-";
                                 font-family: T.ui;
-                                font-size: 18px;
+                                font-size: 17px;
                                 color: T.green;
                                 horizontal-alignment: center;
                                 vertical-alignment: center;
                             }
-                            TouchArea { clicked => { shift-down(); } }
+                            TouchArea { clicked => { shift-down(i); } }
                         }
-                        // الرقم في النص، والكلمة اللي تحته: تأخير / تقديم
                         Rectangle {
                             width: 96px;
                             VerticalLayout {
                                 alignment: center;
                                 spacing: 0px;
                                 Text {
-                                    text: shift-value;
+                                    text: shift-values[i];
                                     font-family: T.ui;
-                                    font-size: 14px;
+                                    font-size: 13px;
                                     font-weight: 700;
                                     color: T.text;
                                     horizontal-alignment: center;
                                 }
                                 Text {
-                                    text: shift-word;
+                                    text: shift-words[i];
                                     font-family: T.ui;
-                                    font-size: 11px;
+                                    font-size: 10px;
                                     color: T.green;
                                     horizontal-alignment: center;
                                 }
                             }
                         }
                         Rectangle {
-                            width: 38px;
-                            height: 32px;
+                            width: 34px;
+                            height: 30px;
                             border-radius: 10px;
                             background: T.green-soft;
                             Text {
                                 text: "+";
                                 font-family: T.ui;
-                                font-size: 18px;
+                                font-size: 17px;
                                 color: T.green;
                                 horizontal-alignment: center;
                                 vertical-alignment: center;
                             }
-                            TouchArea { clicked => { shift-up(); } }
+                            TouchArea { clicked => { shift-up(i); } }
                         }
-                    }
-                    Text {
-                        text: "تصحيح الأذان";
-                        font-family: T.ui;
-                        font-size: 14px;
-                        font-weight: 600;
-                        color: T.text;
-                        horizontal-alignment: right;
-                        vertical-alignment: center;
                     }
                 }
             }
+
             if voice-level == 1: ListView {
                 for v[i] in voice-list: Rectangle {
                     height: 56px;

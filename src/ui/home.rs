@@ -98,6 +98,18 @@ pub fn refresh_home(ui: &App, core: &Rc<RefCell<Core>>) {
     }
 }
 
+/// نصوص «تصحيح الأذان» لخمس الصلوات
+pub fn push_shift(ui: &App, settings: &Settings) {
+    let values: Vec<SharedString> = (0..5)
+        .map(|i| SharedString::from(shift_value(settings.adhan_shift.get(i).copied().unwrap_or(0.0))))
+        .collect();
+    let words: Vec<SharedString> = (0..5)
+        .map(|i| SharedString::from(shift_word(settings.adhan_shift.get(i).copied().unwrap_or(0.0))))
+        .collect();
+    ui.set_adhan_shift_values(ModelRc::from(Rc::new(VecModel::from(values))));
+    ui.set_adhan_shift_words(ModelRc::from(Rc::new(VecModel::from(words))));
+}
+
 pub fn push_adhan(ui: &App, core: &Rc<RefCell<Core>>) {
     let c = core.borrow();
     let on: Vec<bool> = (0..5)
@@ -118,6 +130,7 @@ pub fn push_adhan(ui: &App, core: &Rc<RefCell<Core>>) {
     let enabled = on.iter().filter(|v| **v).count();
     ui.set_adhan_on(ModelRc::from(Rc::new(VecModel::from(on))));
     ui.set_adhan_labels(ModelRc::from(Rc::new(VecModel::from(labels))));
+    push_shift(ui, &c.settings);
     ui.set_adhan_summary(SharedString::from(if enabled == 0 {
         "مقفول".to_string()
     } else {
