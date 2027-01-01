@@ -1,0 +1,140 @@
+name: Quick checks
+
+# فحص سريع على المحاكي لثلاث حاجات بس: اهتزاز الأذكار، السبحة، و«أكمل القراءة».
+# الشغل الكامل (كل اللقطات) في android.yml وبياخد حوالي ٤٥ دقيقة؛ ده بيخلص في
+# أقل من ربع ساعة عشان نتأكد من الإصلاحات بسرعة.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  NDK_VERSION: "30.0.16248370"
+
+jobs:
+  quick:
+    name: Haptics, tasbih and «أكمل القراءة»
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust Android target
+        run: rustup target add x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: x86_64
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-34 build-tools;34.0.0 ndk;${{ env.NDK_VERSION }}"
+
+      - name: Install cargo-apk2
+        run: cargo install cargo-apk2 --locked
+
+      - name: Build a debug APK for the emulator
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ env.NDK_VERSION }}
+          ANDROID_NDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ env.NDK_VERSION }}
+          RUSTFLAGS: "-C link-arg=-static-libstdc++"
+        run: |
+          cargo apk2 build --lib --target x86_64-linux-android
+          mkdir -p out
+          f=$(ls -t $(find target -name "*.apk" -type f) | head -1)
+          echo "apk: $f"
+          cp "$f" out/noor-x86_64.apk
+          ls -la out/
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the three checks
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            mkdir -p shots
+            adb shell settings put global hide_error_dialogs 1 || true
+            adb install -r out/noor-x86_64.apk
+            adb shell dumpsys deviceidle whitelist +com.waleed.noor || true
+            adb shell pm grant com.waleed.noor android.permission.POST_NOTIFICATIONS || true
+            adb shell pm grant com.waleed.noor android.permission.ACCESS_FINE_LOCATION || true
+            adb shell pm grant com.waleed.noor android.permission.ACCESS_COARSE_LOCATION || true
+            adb shell am force-stop com.waleed.noor; sleep 2
+            adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
+            sleep 16
+            adb exec-out screencap -p > shots/q0-home.png
+
+            # ============ ١) اهتزاز الأذكار ============
+            adb logcat -c || true
+            adb shell input tap 324 2230; sleep 4          # تبويب الأذكار
+            adb exec-out screencap -p > shots/q1-adhkar.png
+            adb shell input tap 280 1335; sleep 5          # كارت «أذكار الصباح» (فيه كروت أذكار)
+            adb exec-out screencap -p > shots/q2-chapter.png
+            # الدوس في نص كارت الذكر (ثلاث نقط مختلفة عشان نضمن إننا جوّه الكارت)
+            adb shell input tap 540 800; sleep 1
+            adb shell input tap 540 1000; sleep 1
+            adb shell input tap 540 1200; sleep 1
+            adb exec-out screencap -p > shots/q3-dhikr-tapped.png
+            adb logcat -d -s NoorHaptics > shots/q-haptics-adhkar.txt || true
+            echo "--- haptics on adhkar taps ---"
+            cat shots/q-haptics-adhkar.txt
+            echo "--- count ---"
+            grep -c "vibrate" shots/q-haptics-adhkar.txt || echo 0
+
+            # ============ ٢) السبحة ============
+            # بداية نضيفة: شاشة الأذكار بتكون مفتوحة فوق التطبيق، فبنقفل ونفتح من الأول
+            adb shell am force-stop com.waleed.noor; sleep 2
+            adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
+            sleep 12
+            adb logcat -c || true
+            adb shell input tap 540 2230; sleep 4          # تبويب السبحة
+            adb exec-out screencap -p > shots/q4-tasbih-zero.png
+            sh scripts/check-tasbih.sh 33
+            adb exec-out screencap -p > shots/q5-tasbih-33.png
+            sh scripts/check-tasbih.sh 3
+            adb exec-out screencap -p > shots/q6-tasbih-36.png
+            adb logcat -d -s NoorHaptics > shots/q-haptics-tasbih.txt || true
+            echo "--- haptics on the tasbih counter ---"
+            cat shots/q-haptics-tasbih.txt
+            # نزوّح شوية عشان المربع الأخضر يبان كامل (الرقم جوّاه تحت اسم الذكر)
+            adb shell input swipe 540 1800 540 1400 900; sleep 3
+            adb exec-out screencap -p > shots/q7-tasbih-box.png
+
+            # ============ ٣) «أكمل القراءة» ============
+            adb shell am force-stop com.waleed.noor; sleep 2
+            adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
+            sleep 14
+            adb shell input tap 756 2230; sleep 4          # تبويب القرآن
+            adb shell input tap 540 675; sleep 6           # سورة البقرة
+            adb shell input swipe 540 1800 540 500 300; sleep 2
+            adb shell input swipe 540 1800 540 500 300; sleep 2
+            adb shell input swipe 540 1800 540 500 300; sleep 3
+            adb exec-out screencap -p > shots/q8-reader-scrolled.png
+            adb shell input tap 540 1000; sleep 3          # علّم الآية اللي في النص
+            adb exec-out screencap -p > shots/q9-verse-marked.png
+            adb shell "cat /data/data/com.waleed.noor/files/settings.json" > shots/q-saved.json || true
+            echo "saved position: $(jq -c '{last_surah,last_ayah}' shots/q-saved.json 2>/dev/null)"
+            adb shell input tap 1000 294; sleep 3          # اقفل القارئ
+            adb shell input tap 880 2230; sleep 4          # الرئيسية
+            adb exec-out screencap -p > shots/q10-home.png
+            adb shell input tap 540 1082; sleep 7          # أكمل القراءة
+            adb exec-out screencap -p > shots/q11-after-resume.png
+
+      - name: Upload the shots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: noor-quick
+          path: shots/
+          if-no-files-found: warn
