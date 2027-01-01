@@ -183,6 +183,8 @@ export component App inherits Window {
     in-out property <int> voice-level: 0;
     in-out property <[string]> voice-list: [];
     in-out property <string> voice-title: "";
+    /// تصحيح الأذان: «تأخير ١٫٥ دقيقة» أو «زي الوقت»
+    in-out property <string> adhan-shift-label: "زي الوقت";
     in-out property <int> voice-selected: 0;
     /// الصوت اللي بيتجرب دلوقتي (-1 = مفيش صوت شغال)
     in-out property <int> voice-playing: -1;
@@ -248,6 +250,8 @@ export component App inherits Window {
     callback preview-voice(int);
     callback stop-voice();
     callback voice-back();
+    callback shift-down();
+    callback shift-up();
     callback mark-ayah(int);
     callback load-earlier();
     callback open-method();
@@ -590,6 +594,7 @@ export component App inherits Window {
         voice-playing: root.voice-playing;
         voice-selected: root.voice-selected;
         voice-title: root.voice-title;
+        shift-label: root.adhan-shift-label;
         close-adhan() => { root.close-adhan(); }
         open-voices(a0) => { root.open-voices(a0); }
         pick-voice(a0) => { root.pick-voice(a0); }
@@ -597,6 +602,8 @@ export component App inherits Window {
         stop-voice() => { root.stop-voice(); }
         toggle-adhan(a0) => { root.toggle-adhan(a0); }
         voice-back() => { root.voice-back(); }
+        shift-down() => { root.shift-down(); }
+        shift-up() => { root.shift-up(); }
     }
 
     // ---------------- تحديد المدينة تلقائيًا ----------------

@@ -21,6 +21,22 @@ pub fn ar(s: impl AsRef<str>) -> String {
         .collect()
 }
 
+/// تصحيح الأذان -> "تأخير ١٫٥ دقيقة" / "تقديم ٠٫٥ دقيقة" / "زي الوقت"
+pub fn shift_label(shift: f64) -> String {
+    let v = crate::settings::clamp_shift(shift);
+    if v == 0.0 {
+        return "زي الوقت".to_string();
+    }
+    let abs = v.abs();
+    let num = if (abs - abs.round()).abs() < 0.01 {
+        format!("{}", abs.round() as i64)
+    } else {
+        format!("{:.1}", abs).replace('.', "٫")
+    };
+    let word = if v > 0.0 { "تأخير" } else { "تقديم" };
+    format!("{word} {} دقيقة", ar(num))
+}
+
 /// 14.25 -> "٢:١٥ م"
 pub fn fmt_clock(hours: f64) -> String {
     let total = (hours * 60.0).round() as i64;

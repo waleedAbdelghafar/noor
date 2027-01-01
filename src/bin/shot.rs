@@ -44,6 +44,11 @@ fn main() {
             ui.set_tab(3);
             ui.invoke_open_city();
         }
+        // شاشة الأذان: الصلوات الخمس وتصحيح الأذان تحتهم
+        "adhan" => {
+            ui.set_tab(3);
+            ui.invoke_open_adhan();
+        }
         // شاشة اختيار المؤذن: نفس اللي بتفتح من الإعدادات ← الأذان ← اسم الشيخ
         "voices" => {
             ui.set_tab(3);

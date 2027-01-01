@@ -17,6 +17,10 @@ pub struct Settings {
     pub adhan_on: Vec<bool>,
     #[serde(default)]
     pub adhan_voice: Vec<String>,
+    /// تصحيح الأذان: دقايق (بخطوات نص دقيقة) تتزاد أو تتخصم من وقت الصلاة،
+    /// فالموذن يرفع بعد الوقت أو قبله زي ما مسجد البلد بيعمل.
+    #[serde(default)]
+    pub adhan_shift: f64,
     #[serde(default)]
     pub tasbih_dhikr: usize,
     #[serde(default = "tasbih_default_target")]
@@ -110,6 +114,7 @@ impl Default for Settings {
             custom_adhkar: Vec::new(),
             adhan_on: vec![false; 5],
             adhan_voice: vec!["adhan_alafasy".to_string(); 5],
+            adhan_shift: 0.0,
             tasbih_dhikr: 0,
             tasbih_target: 33,
             tasbih_goal: 100,
@@ -138,7 +143,23 @@ impl Default for Settings {
     }
 }
 
+/// أقصى تصحيح للأذان: ±٣٠ دقيقة
+pub const SHIFT_LIMIT: f64 = 30.0;
+
+/// يقرّب تصحيح الأذان لأقرب نص دقيقة ويحشره في المدى، وأي قيمة غريبة تبقى صفر
+pub fn clamp_shift(v: f64) -> f64 {
+    if !v.is_finite() {
+        return 0.0;
+    }
+    ((v * 2.0).round() / 2.0).clamp(-SHIFT_LIMIT, SHIFT_LIMIT)
+}
+
 impl Settings {
+    /// تصحيح الأذان بالميلي ثانية — هو اللي بيتزاد على وقت الصلاة في الجدول
+    pub fn shift_ms(&self) -> i64 {
+        (clamp_shift(self.adhan_shift) * 60_000.0).round() as i64
+    }
+
     /// توقيت المكان اللي المستخدم فيه، وإلا توقيت مصر.
     pub fn tz(&self) -> chrono_tz::Tz {
         self.tz
@@ -187,6 +208,7 @@ impl Settings {
                     s.approach_lead = 5;
                 }
                 s.adhan_voice.resize(5, "adhan_alafasy".to_string());
+                s.adhan_shift = clamp_shift(s.adhan_shift);
                 if s.tasbih_target == 0 {
                     s.tasbih_target = 33;
                 }
@@ -280,6 +302,34 @@ mod tests {
         let back = Settings::load(&dir);
         assert_eq!(back.city, "الإسكندرية", "لازم ترجع النسخة الاحتياطية");
         assert!(dir.join("settings.corrupt.json").exists(), "الملف الخرب بيتحفظ للتشخيص");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_adhan_correction_is_half_minute_steps_within_thirty_minutes() {
+        assert_eq!(clamp_shift(0.0), 0.0);
+        assert_eq!(clamp_shift(1.5), 1.5);
+        assert_eq!(clamp_shift(-1.5), -1.5);
+        assert_eq!(clamp_shift(1.3), 1.5);
+        assert_eq!(clamp_shift(1.2), 1.0);
+        assert_eq!(clamp_shift(44.0), 30.0);
+        assert_eq!(clamp_shift(-44.0), -30.0);
+        assert_eq!(clamp_shift(f64::NAN), 0.0);
+        assert_eq!(clamp_shift(f64::INFINITY), 0.0);
+        let mut s = Settings::default();
+        s.adhan_shift = 1.5;
+        assert_eq!(s.shift_ms(), 90_000);
+        s.adhan_shift = -0.5;
+        assert_eq!(s.shift_ms(), -30_000);
+    }
+
+    #[test]
+    fn the_adhan_correction_survives_a_save_and_load() {
+        let dir = temp_dir("shift");
+        let mut s = Settings::default();
+        s.adhan_shift = 1.5;
+        s.save(&dir);
+        assert_eq!(Settings::load(&dir).adhan_shift, 1.5);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -97,6 +97,9 @@ pub fn plan(settings: &Settings, lat: f64, lon: f64) -> String {
     let tz: chrono_tz::Tz = settings.tz();
     let now = chrono::Utc::now().with_timezone(&tz);
     let method = prayer::method(&settings.method);
+    // تصحيح الأذان: بيتزاد على وقت الصلاة نفسه، فالأذان وتنبيه «اقتربت صلاة»
+    // الاتنين بيتحركوا بنفس المقدار
+    let shift = settings.shift_ms();
     let mut out: Vec<String> = Vec::new();
 
     for day in 0..30i64 {
@@ -123,18 +126,17 @@ pub fn plan(settings: &Settings, lat: f64, lon: f64) -> String {
             let hh = ((total / 60).clamp(0, 23)) as u32;
             let mm = ((total % 60).clamp(0, 59)) as u32;
             if let Some(dt) = prayer::local_dt(&tz, date, hh, mm) {
-                if dt.timestamp_millis() > now.timestamp_millis() + 5_000 {
+                let prayer_at = dt.timestamp_millis() + shift;
+                if prayer_at > now.timestamp_millis() + 5_000 {
                     out.push(format!(
                         "{{\"at\":{},\"voice\":\"{}\",\"label\":\"{}\"}}",
-                        dt.timestamp_millis(),
-                        voice,
-                        name
+                        prayer_at, voice, name
                     ));
                 }
                 // تنبيه «اقتربت صلاة كذا» قبل الوقت بخمس دقايق
                 if settings.approach_on {
                     let lead = settings.approach_lead.clamp(1, 30) as i64 * 60_000;
-                    let at = dt.timestamp_millis() - lead;
+                    let at = prayer_at - lead;
                     if at > now.timestamp_millis() + 5_000 {
                         out.push(format!(
                             "{{\"at\":{},\"kind\":\"approach\",\"voice\":\"{}\",\"label\":\"{}\",\"lead\":{}}}",
@@ -259,6 +261,55 @@ mod tests {
             }
         }
         assert!(extra.is_empty(), "adhan audio that is not in the list: {extra:?}");
+    }
+
+    /// التصحيح بيحرّك كل أذان وكل تنبيه اقتراب بنفس المقدار بالظبط
+    #[test]
+    fn the_correction_moves_the_adhan_and_the_approach_alert_together() {
+        let mut base = Settings::default();
+        base.tz = "Africa/Cairo".to_string();
+        base.adhan_on = vec![true; 5];
+        base.approach_on = true;
+        base.approach_lead = 5;
+        base.adhan_shift = 0.0;
+        let plain = plan(&base, 30.04, 31.24);
+        base.adhan_shift = 1.5;
+        let shifted = plan(&base, 30.04, 31.24);
+
+        let read = |json: &str| -> Vec<(String, String, i64)> {
+            let v: serde_json::Value = serde_json::from_str(json).expect("plan is JSON");
+            v.as_array()
+                .expect("array")
+                .iter()
+                .map(|e| {
+                    (
+                        e["label"].as_str().unwrap_or_default().to_string(),
+                        e.get("kind").and_then(|k| k.as_str()).unwrap_or("adhan").to_string(),
+                        e["at"].as_i64().unwrap_or_default(),
+                    )
+                })
+                .collect()
+        };
+        let a = read(&plain);
+        let b = read(&shifted);
+        assert!(!a.is_empty(), "the plan should not be empty");
+        // بنقارن اللي بعيد عن دلوقتي بس، عشان حد الـ٥ ثواني ما يبقاش هو اللي بيفرق
+        let far = chrono::Utc::now().timestamp_millis() + 60 * 60 * 1000;
+        let mut compared = 0;
+        for (label, kind, at) in b.iter().filter(|(_, _, at)| *at > far) {
+            let found = a
+                .iter()
+                .find(|(l, k, _)| l == label && k == kind)
+                .unwrap_or_else(|| panic!("{label}/{kind} is missing from the unshifted plan"));
+            assert_eq!(
+                at - found.2,
+                90_000,
+                "{label}/{kind} moved by {} ms, not by a minute and a half",
+                at - found.2
+            );
+            compared += 1;
+        }
+        assert!(compared > 20, "only {compared} entries were compared");
     }
 
     /// الإعدادات المحفوظة بأسماء قديمة لازم تتترجم للجديد

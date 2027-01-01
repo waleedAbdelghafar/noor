@@ -10,6 +10,20 @@ fn stop_preview(ui: &App) {
     }
 }
 
+/// يزوّد أو ينقص تصحيح الأذان بنص دقيقة، ويحفظه، ويعيد جدولة الأذان
+/// وتنبيه «اقتربت صلاة» على الوقت الجديد.
+fn nudge_shift(ui: &App, core: &Rc<RefCell<Core>>, delta: f64) {
+    {
+        let mut c = core.borrow_mut();
+        c.settings.adhan_shift = settings::clamp_shift(c.settings.adhan_shift + delta);
+        c.settings.save(&c.dir);
+    }
+    let label = shift_label(core.borrow().settings.adhan_shift);
+    ui.set_adhan_shift_label(SharedString::from(label));
+    refresh_home(ui, core);
+    adhan::ensure_alarms_ok();
+}
+
 /// توصيل أزرار الشاشة بالكود.
 pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
     {
@@ -114,6 +128,24 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
             if let Some(ui) = weak.upgrade() {
                 stop_preview(&ui);
                 ui.set_voice_level(0);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_shift_down(move || {
+            if let Some(ui) = weak.upgrade() {
+                nudge_shift(&ui, &core, -0.5);
+            }
+        });
+    }
+    {
+        let core = core.clone();
+        let weak = ui.as_weak();
+        ui.on_shift_up(move || {
+            if let Some(ui) = weak.upgrade() {
+                nudge_shift(&ui, &core, 0.5);
             }
         });
     }

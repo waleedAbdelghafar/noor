@@ -662,6 +662,7 @@ jobs:
             logcat.txt
             start.txt
             /tmp/voices.png
+            /tmp/adhan.png
           if-no-files-found: warn
 
   tests:
@@ -681,8 +682,10 @@ jobs:
       - name: Render the muezzin picker
         run: |
           cargo run --bin shot -- /tmp/voices.ppm voices
+          cargo run --bin shot -- /tmp/adhan.ppm adhan
           python3 scripts/ppm2png.py /tmp/voices.ppm /tmp/voices.png
-          ls -l /tmp/voices.png
+          python3 scripts/ppm2png.py /tmp/adhan.ppm /tmp/adhan.png
+          ls -l /tmp/voices.png /tmp/adhan.png
 
   cpu_before:
     name: CPU before (0.5.7)

@@ -15,6 +15,7 @@ export component AdhanSheet inherits Rectangle {
     in property <int> voice-playing;
     in property <int> voice-selected;
     in property <string> voice-title;
+    in property <string> shift-label;
     callback close-adhan();
     callback open-voices(int);
     callback pick-voice(int);
@@ -22,6 +23,8 @@ export component AdhanSheet inherits Rectangle {
     callback stop-voice();
     callback toggle-adhan(int);
     callback voice-back();
+    callback shift-down();
+    callback shift-up();
 
     visible: open;
 
@@ -99,6 +102,69 @@ export component AdhanSheet inherits Rectangle {
                         x: 56px;
                         width: parent.width - 56px;
                         clicked => { open-voices(i); }
+                    }
+                }
+            }
+            // تصحيح الأذان: بنص دقيقة، والأذان وتنبيه «اقتربت صلاة» بيتحركوا مع بعض
+            if voice-level == 0: Rectangle {
+                height: 1px;
+                background: T.line;
+            }
+            if voice-level == 0: Rectangle {
+                height: 44px;
+                HorizontalLayout {
+                    alignment: space-between;
+                    spacing: 8px;
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 6px;
+                        Rectangle {
+                            width: 38px;
+                            height: 32px;
+                            border-radius: 10px;
+                            background: T.green-soft;
+                            Text {
+                                text: "-";
+                                font-family: T.ui;
+                                font-size: 18px;
+                                color: T.green;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                            TouchArea { clicked => { shift-down(); } }
+                        }
+                        Text {
+                            text: shift-label;
+                            font-family: T.ui;
+                            font-size: 13px;
+                            color: T.text;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        Rectangle {
+                            width: 38px;
+                            height: 32px;
+                            border-radius: 10px;
+                            background: T.green-soft;
+                            Text {
+                                text: "+";
+                                font-family: T.ui;
+                                font-size: 18px;
+                                color: T.green;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                            TouchArea { clicked => { shift-up(); } }
+                        }
+                    }
+                    Text {
+                        text: "تصحيح الأذان";
+                        font-family: T.ui;
+                        font-size: 14px;
+                        font-weight: 600;
+                        color: T.text;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
                     }
                 }
             }
