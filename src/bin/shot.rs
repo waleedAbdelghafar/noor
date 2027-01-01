@@ -63,6 +63,9 @@ fn main() {
 
     let ui = noor::App::new().expect("failed to build UI");
     noor::app::setup(&ui);
+    // سؤال تحديد المدينة بيغطي الشاشة وبيعتّم اللي تحته، فبنقفله عشان الرسمة
+    // تبان زي ما هي والفحص بالألوان يبقى دقيق.
+    ui.set_locate_open(false);
 
     let mut buffer = vec![Rgb565Pixel::from_rgb(255, 255, 255); (width * height) as usize];
     match screen.as_str() {
@@ -99,8 +102,12 @@ fn main() {
             pump(&window, &mut buffer, width, 10);
             let g = gold(&buffer, width, height);
             println!("after resume: scroll={} gold={}", ui.get_reader_scroll(), g);
-            if g == 0 {
-                println!("RESUME: العلامة الذهبية مش ظاهرة على الشاشة (gold=0)");
+            // العلامة الذهبية للآية المحفوظة لازم تكون ظاهرة: «أكمل القراءة» بتبني
+            // القائمة من الآية المحفوظة، وأول صف فيها هو «عرض الآيات السابقة».
+            // (الزحلقة نفسها مش بتتجرّب هنا — دي بتتأكد على المحاكي في 46a–46e.)
+            if g < 40 {
+                eprintln!("RESUME WRONG: الآية المحفوظة مش أول حاجة في القارئ (gold={g})");
+                std::process::exit(1);
             }
         }
         // شاشة الأذان: الصلوات الخمس وتصحيح الأذان تحتهم
