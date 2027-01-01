@@ -41,7 +41,7 @@ public class AdhanService extends Service {
         String kind = intent != null ? intent.getStringExtra("kind") : null;
         boolean silent = intent != null && intent.getBooleanExtra("silent", false);
         if (kind == null || kind.isEmpty()) kind = "adhan";
-        if (voice == null || voice.isEmpty()) voice = "adhan_1";
+        if (voice == null || voice.isEmpty()) voice = "adhan_makkah";
         boolean salawat = "salawat".equals(kind);
         android.util.Log.i("NoorAdhan", "service start kind=" + kind + " voice=" + voice
                 + " silent=" + silent + " salawat=" + salawat);
@@ -150,7 +150,7 @@ public class AdhanService extends Service {
         stopPlayer();
         try {
             int id = getResources().getIdentifier(voice, "raw", getPackageName());
-            if (id == 0) id = getResources().getIdentifier("adhan_1", "raw", getPackageName());
+            if (id == 0) id = getResources().getIdentifier("adhan_makkah", "raw", getPackageName());
             AssetFileDescriptor afd = getResources().openRawResourceFd(id);
             AudioAttributes attrs = new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ALARM)

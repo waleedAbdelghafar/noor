@@ -93,7 +93,7 @@ public final class AdhanScheduler {
                 if (at <= now + 2000) continue;
                 armed++;
                 Intent intent = new Intent(ctx, AdhanReceiver.class);
-                intent.putExtra("voice", o.optString("voice", "adhan_1"));
+                intent.putExtra("voice", o.optString("voice", "adhan_makkah"));
                 intent.putExtra("label", o.optString("label", ""));
                 intent.putExtra("kind", o.optString("kind", "adhan"));
                 intent.putExtra("silent", o.optBoolean("silent", false));

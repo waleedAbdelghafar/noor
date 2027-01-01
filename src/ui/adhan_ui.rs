@@ -70,7 +70,9 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                 ui.set_voice_title(SharedString::from(name));
                 let sel = {
                     let c = core.borrow();
-                    let cur = c.settings.adhan_voice.get(idx).cloned().unwrap_or_default();
+                    let cur = adhan::known_voice(
+                        &c.settings.adhan_voice.get(idx).cloned().unwrap_or_default(),
+                    );
                     adhan::VOICES.iter().position(|(id, _)| *id == cur).unwrap_or(0) as i32
                 };
                 ui.set_voice_selected(sel);
@@ -126,7 +128,7 @@ pub fn wire(ui: &App, core: &Rc<RefCell<Core>>) {
                     let picked = adhan::VOICES
                         .get(idx)
                         .map(|(id, _)| id.to_string())
-                        .unwrap_or_else(|| "adhan_1".to_string());
+                        .unwrap_or_else(|| adhan::VOICES[0].0.to_string());
                     let p = c.voice_prayer.min(4);
                     if let Some(slot) = c.settings.adhan_voice.get_mut(p) {
                         *slot = picked.clone();

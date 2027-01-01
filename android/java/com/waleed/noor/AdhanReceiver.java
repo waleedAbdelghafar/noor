@@ -206,7 +206,7 @@ public class AdhanReceiver extends BroadcastReceiver {
             boolean salawat = "salawat".equals(kind);
             boolean silent = intent != null && intent.getBooleanExtra("silent", false);
             String voice = intent != null ? intent.getStringExtra("voice") : null;
-            if (voice == null || voice.isEmpty()) voice = "adhan_1";
+            if (voice == null || voice.isEmpty()) voice = "adhan_makkah";
             String channel = channelFor(ctx, nm, salawat, silent, voice);
             Notification.Builder b = Build.VERSION.SDK_INT >= 26
                     ? new Notification.Builder(ctx, channel)
@@ -258,7 +258,7 @@ public class AdhanReceiver extends BroadcastReceiver {
             ch.enableVibration(false);
         } else {
             int res = ctx.getResources().getIdentifier(voice, "raw", ctx.getPackageName());
-            if (res == 0) res = ctx.getResources().getIdentifier("adhan_1", "raw", ctx.getPackageName());
+            if (res == 0) res = ctx.getResources().getIdentifier("adhan_makkah", "raw", ctx.getPackageName());
             Uri sound = Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE + "://"
                     + ctx.getPackageName() + "/" + res);
             AudioAttributes attrs = new AudioAttributes.Builder()

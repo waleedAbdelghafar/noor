@@ -105,12 +105,13 @@ pub fn push_adhan(ui: &App, core: &Rc<RefCell<Core>>) {
         .collect();
     let labels: Vec<SharedString> = (0..5)
         .map(|i| {
-            let id = c
-                .settings
-                .adhan_voice
-                .get(i)
-                .cloned()
-                .unwrap_or_else(|| "adhan_1".to_string());
+            let id = adhan::known_voice(
+                &c.settings
+                    .adhan_voice
+                    .get(i)
+                    .cloned()
+                    .unwrap_or_else(|| adhan::VOICES[0].0.to_string()),
+            );
             SharedString::from(adhan::voice_label(&id))
         })
         .collect();

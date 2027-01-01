@@ -17,7 +17,7 @@ use std::time::Duration;
 /// Western digits -> Arabic-Indic digits.
 
 /// رقم النسخة اللي بنقارن بيه ملف version.json — لازم يطابق اللي في المانيفست.
-pub const VERSION_CODE: i32 = 56;
+pub const VERSION_CODE: i32 = 57;
 
 pub struct Core {
     pub dir: std::path::PathBuf,

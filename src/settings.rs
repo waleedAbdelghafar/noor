@@ -109,7 +109,7 @@ impl Default for Settings {
             last_ayah: 1,
             custom_adhkar: Vec::new(),
             adhan_on: vec![false; 5],
-            adhan_voice: vec!["adhan_mishary".to_string(); 5],
+            adhan_voice: vec!["adhan_alafasy".to_string(); 5],
             tasbih_dhikr: 0,
             tasbih_target: 33,
             tasbih_goal: 100,
@@ -186,7 +186,7 @@ impl Settings {
                 if s.approach_lead < 1 || s.approach_lead > 30 {
                     s.approach_lead = 5;
                 }
-                s.adhan_voice.resize(5, "adhan_mishary".to_string());
+                s.adhan_voice.resize(5, "adhan_alafasy".to_string());
                 if s.tasbih_target == 0 {
                     s.tasbih_target = 33;
                 }

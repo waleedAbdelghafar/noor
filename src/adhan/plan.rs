@@ -10,14 +10,20 @@ use crate::{prayer, settings::Settings};
 use chrono::{Datelike, Offset, TimeZone, Timelike};
 
 pub const VOICES: [(&str, &str); 8] = [
-    ("adhan_mishary", "مشاري راشد العفاسي"),
-    ("adhan_sobhi", "إسلام صبحي"),
     ("adhan_minshawi", "محمد صديق المنشاوي"),
-    ("adhan_sohagy", "محمد عبد الرؤوف السوهاجي — مسجد النور بالعباسية"),
-    ("adhan_1", "الحرم المكي"),
-    ("adhan_4", "الشيخ صباح فخري — حلب"),
-    ("adhan_6", "مسجد الحسن الثاني — الدار البيضاء"),
-    ("adhan_7", "أذان — عاقب عزيز"),
+    ("adhan_sobhi", "إسلام صبحي"),
+    ("adhan_sohagy", "عبدالرؤوف السوهاجي"),
+    ("adhan_abdulbasit", "عبدالباسط عبدالصمد"),
+    ("adhan_makkah", "الحرم المكي"),
+    ("adhan_madinah", "الحرم النبوي"),
+    ("adhan_alafasy", "مشاري راشد العفاسي"),
+    ("adhan_naqshabandi", "سيد النقشبندي"),
+];
+
+/// أسماء الأصوات في النسخ القديمة — بنحوّلها للاسم الجديد بدل ما إعداد المستخدم يضيع
+const LEGACY_VOICES: [(&str, &str); 2] = [
+    ("adhan_1", "adhan_makkah"),
+    ("adhan_mishary", "adhan_alafasy"),
 ];
 
 /// أصوات «اقتربت صلاة …» — ملف لكل صلاة، عشان أي واحد يتغيّر لوحده
@@ -29,8 +35,11 @@ pub const APPROACH_VOICES: [&str; 5] = [
     "approach_isha",
 ];
 
-/// يرجّع صوت موجود فعلاً — لو المحفوظ اتشال، نرجع للحرم المكي
+/// يرجّع صوت موجود فعلاً — لو المحفوظ اتشال، نرجع لأول صوت في القائمة
 pub fn known_voice(id: &str) -> String {
+    if let Some((_, new)) = LEGACY_VOICES.iter().find(|(old, _)| *old == id) {
+        return new.to_string();
+    }
     if VOICES.iter().any(|(v, _)| *v == id) {
         id.to_string()
     } else {
@@ -43,7 +52,7 @@ pub fn voice_label(id: &str) -> &'static str {
         .iter()
         .find(|(v, _)| *v == id)
         .map(|(_, l)| *l)
-        .unwrap_or("الحرم المكي")
+        .unwrap_or(VOICES[0].1)
 }
 
 
@@ -194,3 +203,72 @@ pub fn sync_plan_async(settings: Settings, lat: f64, lon: f64) {
 /// على الويب مفيش جدولة أذان، فمش بنحسب الجدول اصلا.
 #[cfg(target_arch = "wasm32")]
 pub fn sync_plan_async(_settings: Settings, _lat: f64, _lon: f64) {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::{Path, PathBuf};
+
+    /// القايمة النهائية اللي المستخدم طلبها، بالترتيب
+    const WANTED: [(&str, &str); 8] = [
+        ("adhan_minshawi", "محمد صديق المنشاوي"),
+        ("adhan_sobhi", "إسلام صبحي"),
+        ("adhan_sohagy", "عبدالرؤوف السوهاجي"),
+        ("adhan_abdulbasit", "عبدالباسط عبدالصمد"),
+        ("adhan_makkah", "الحرم المكي"),
+        ("adhan_madinah", "الحرم النبوي"),
+        ("adhan_alafasy", "مشاري راشد العفاسي"),
+        ("adhan_naqshabandi", "سيد النقشبندي"),
+    ];
+
+    fn raw_dir() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("android/res/raw")
+    }
+
+    #[test]
+    fn the_voice_list_is_exactly_the_eight_he_asked_for() {
+        assert_eq!(VOICES, WANTED);
+    }
+
+    /// كل مؤذن في القايمة لازم يكون ملفه موجود فعلاً في res/raw
+    #[test]
+    fn every_voice_has_its_audio_file() {
+        for (id, _) in VOICES.iter() {
+            let p = raw_dir().join(format!("{id}.mp3"));
+            let len = std::fs::metadata(&p)
+                .unwrap_or_else(|_| panic!("missing audio for {id}: {}", p.display()))
+                .len();
+            assert!(len > 100_000, "{} is only {len} bytes", p.display());
+        }
+    }
+
+    /// مفيش صوت أذان تاني مرفوع مع التطبيق غير الثمانية
+    #[test]
+    fn no_other_adhan_audio_is_bundled() {
+        let mut extra = Vec::new();
+        for e in std::fs::read_dir(raw_dir()).expect("res/raw is missing") {
+            let name = e.expect("dir entry").file_name().to_string_lossy().to_string();
+            // adhan_salawat هو تذكير الصلاة على النبي، مش أذان
+            if name == "adhan_salawat.mp3" || !name.starts_with("adhan_") || !name.ends_with(".mp3") {
+                continue;
+            }
+            let id = name.trim_end_matches(".mp3");
+            if !VOICES.iter().any(|(v, _)| *v == id) {
+                extra.push(name);
+            }
+        }
+        assert!(extra.is_empty(), "adhan audio that is not in the list: {extra:?}");
+    }
+
+    /// الإعدادات المحفوظة بأسماء قديمة لازم تتترجم للجديد
+    #[test]
+    fn legacy_ids_still_resolve() {
+        assert_eq!(known_voice("adhan_1"), "adhan_makkah");
+        assert_eq!(known_voice("adhan_mishary"), "adhan_alafasy");
+        assert_eq!(known_voice("adhan_4"), VOICES[0].0);
+        assert_eq!(known_voice("adhan_6"), VOICES[0].0);
+        assert_eq!(known_voice("adhan_7"), VOICES[0].0);
+        assert_eq!(known_voice("adhan_makkah"), "adhan_makkah");
+        assert_eq!(voice_label("adhan_1"), "الحرم المكي");
+    }
+}

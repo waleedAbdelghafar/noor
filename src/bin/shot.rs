@@ -44,6 +44,12 @@ fn main() {
             ui.set_tab(3);
             ui.invoke_open_city();
         }
+        // شاشة اختيار المؤذن: نفس اللي بتفتح من الإعدادات ← الأذان ← اسم الشيخ
+        "voices" => {
+            ui.set_tab(3);
+            ui.invoke_open_adhan();
+            ui.invoke_open_voices(0);
+        }
         _ => ui.set_tab(0),
     }
 

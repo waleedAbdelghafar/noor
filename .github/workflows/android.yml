@@ -66,6 +66,17 @@ jobs:
           # الملف المرفوع لازم يكون النسخة اللي في Cargo.toml، وإلا الران بيفشل
           "$ANDROID_SDK_ROOT/build-tools/34.0.0/aapt2" dump badging out/noor-arm64.apk | grep -q "versionName='$VER'" || { echo "::error::APK versionName is not $VER - stale build"; exit 1; }
           echo "apk version check: $VER ok"
+          # الأصوات اللي جوه الـAPK: لازم تكون الثمانية بس + تذكير الصلاة على النبي
+          unzip -l out/noor-arm64.apk | awk '{print $4}' | grep -E '^res/raw/adhan_.*\.mp3$' \
+            | sed 's|res/raw/||; s|\.mp3$||' | sort > /tmp/apk-adhan.txt
+          echo "--- adhan audio inside the APK ---"; cat /tmp/apk-adhan.txt
+          printf '%s\n' adhan_abdulbasit adhan_alafasy adhan_madinah adhan_makkah \
+            adhan_minshawi adhan_naqshabandi adhan_salawat adhan_sobhi adhan_sohagy \
+            | sort > /tmp/wanted-adhan.txt
+          if ! diff -u /tmp/wanted-adhan.txt /tmp/apk-adhan.txt; then
+            echo "::error::the adhan audio inside the APK is not the eight voices + salawat"; exit 1
+          fi
+          echo "adhan audio in the APK: the eight voices + salawat only"
           ls -la out/
 
       - name: Upload APK
@@ -169,6 +180,38 @@ jobs:
             adb exec-out screencap -p > shots/01-home.png
             # uid بدري قبل أي adb root، عشان قياس الـCPU بعد كده
             adb shell ps -A | grep com.waleed.noor > shots/51-ps.txt || true
+            # ================= أصوات الأذان الثمانية: صورة الاختيار + إثبات التشغيل =================
+            adb shell am force-stop com.waleed.noor; sleep 2
+            adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
+            sleep 18
+            adb shell input tap 108 2230; sleep 4
+            adb exec-out screencap -p > shots/50a-settings-for-voices.png
+            adb shell input tap 540 903; sleep 4
+            adb exec-out screencap -p > shots/50b-adhan-sheet.png
+            # اسم الشيخ بيفتح اختيار المؤذن (أول صلاة: الفجر)
+            adb shell input tap 540 1068; sleep 4
+            adb exec-out screencap -p > shots/50c-voices-all.png
+            adb shell input swipe 540 1600 540 900 400; sleep 3
+            adb exec-out screencap -p > shots/50d-voices-scrolled.png
+            # كل صوت بيتشغّل من نفس مسار الأذان الحقيقي (AdhanService) وبناخد اللوج
+            for v in adhan_minshawi adhan_sobhi adhan_sohagy adhan_abdulbasit adhan_makkah adhan_madinah adhan_alafasy adhan_naqshabandi; do
+              adb logcat -c || true
+              adb shell am start-foreground-service -n com.waleed.noor/.AdhanService --es voice "$v" --es label "اختبار الصوت" \
+                || adb shell am startservice -n com.waleed.noor/.AdhanService --es voice "$v" --es label "اختبار الصوت" || true
+              sleep 4
+              adb logcat -d -s NoorAdhan > "shots/50e-voice-$v.txt" || true
+              if grep -q "playing voice=$v" "shots/50e-voice-$v.txt"; then
+                echo "PLAY OK  $v  $(grep -o 'duration=[0-9]*' "shots/50e-voice-$v.txt" | head -1)"
+              else
+                echo "PLAY FAIL $v"; cat "shots/50e-voice-$v.txt"
+              fi
+              adb shell am start-foreground-service -a com.waleed.noor.STOP -n com.waleed.noor/.AdhanService || true
+              sleep 2
+            done
+            # الإشعار البديل لكل صوت كمان: قناة باسم الصوت ومصدرها الملف بتاعه
+            adb shell am force-stop com.waleed.noor; sleep 2
+            adb shell am start -W -n com.waleed.noor/android.app.NativeActivity
+            sleep 12
             APPUID_EARLY=$(adb shell ps -A | awk '/com.waleed.noor/{print $2; exit}' | tr -d '\r')
             echo "APPUID_EARLY=[$APPUID_EARLY]" > shots/50-uid-cpu.txt
             # home quick cards are a 2x2 grid: [0] top-right, [1] top-left, [2] bottom-right, [3] bottom-left
@@ -628,6 +671,7 @@ jobs:
             shots/
             logcat.txt
             start.txt
+            /tmp/voices.png
           if-no-files-found: warn
 
   tests:
@@ -642,6 +686,13 @@ jobs:
           key: host
       - name: Run the library tests
         run: cargo test --lib
+
+      # صورة شاشة اختيار المؤذن من غير محاكي: نفس واجهة Slint بترسم على طول
+      - name: Render the muezzin picker
+        run: |
+          cargo run --bin shot -- /tmp/voices.ppm voices
+          ffmpeg -hide_banner -loglevel error -y -i /tmp/voices.ppm /tmp/voices.png
+          ls -l /tmp/voices.png
 
   cpu_before:
     name: CPU before (0.5.7)
