@@ -270,6 +270,8 @@ export component App inherits Window {
     callback tasbih-remind-toggle();
     callback tasbih-reset();
     callback tasbih-reset-dhikr();
+    /// زرار الرجوع في الموبايل (بييجي من Slint لما الشاشة تقبل مفتاح Back)
+    callback back-requested();
     callback salawat-toggle();
     callback salawat-pick(int);
     callback salawat-sound-toggle();
@@ -756,5 +758,21 @@ export component App inherits Window {
         close-favs() => { root.close-favs(); }
         open-fav(a0) => { root.open-fav(a0); }
         unfav(a0) => { root.unfav(a0); }
+    }
+
+    // ---------------- زرار الرجوع ----------------
+    // Slint على أندرويد بيحوّل مفتاح الرجوع لـ Key.Back وبيبعته للعنصر اللي
+    // واخد الفوكس. لو قبلناه هنا، النظام مابيقفلش التطبيق وبنرجع خطوة بنفسنا.
+    back-scope := FocusScope {
+        width: 0px;
+        height: 0px;
+        init => { self.focus(); }
+        key-pressed(event) => {
+            if (event.text == Key.Back) {
+                root.back-requested();
+                return accept;
+            }
+            return reject;
+        }
     }
 }

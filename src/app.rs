@@ -490,28 +490,6 @@ fn start_minute_tick(weak: slint::Weak<App>, core: Rc<RefCell<Core>>) {
     MINUTE_TIMER.with(|t| *t.borrow_mut() = Some(timer));
 }
 
-/// زرار الرجوع في الموبايل: بيرجع خطوة لورا بدل ما يقفل التطبيق.
-///
-/// النداء بييجي من ثريد جافا، فبنرميه على حلقة أحداث الواجهة عن طريق
-/// `invoke_from_event_loop`، وبعدين بننفّذ اللي في الهوك (اللي بيتظبط في `run`).
-thread_local! {
-    static BACK_HOOK: std::cell::RefCell<Option<Box<dyn Fn()>>> =
-        const { std::cell::RefCell::new(None) };
-}
-
-/// تطلب رجوع خطوة (بتتنادى من `NoorActivity.onBackPressed` على أندرويد).
-pub fn request_back() {
-    #[cfg(not(target_arch = "wasm32"))]
-    crate::adhan::log_tag("back requested");
-    let _ = slint::invoke_from_event_loop(|| {
-        BACK_HOOK.with(|h| {
-            if let Some(f) = h.borrow().as_ref() {
-                f();
-            }
-        });
-    });
-}
-
 /// خطوة لورا: تقفل الأوفرلاي المفتوح، وبعده ترجع للرئيسية، وبعده تقفل التطبيق.
 fn go_back(ui: &App, core: &Rc<RefCell<Core>>) {
     // الأوفرلايات بالترتيب اللي بتترسم بيه، من اللي فوق لتحت
@@ -563,12 +541,10 @@ pub fn run() -> Result<(), slint::PlatformError> {
     {
         let weak = ui.as_weak();
         let core = core.clone();
-        BACK_HOOK.with(|h| {
-            *h.borrow_mut() = Some(Box::new(move || {
-                if let Some(ui) = weak.upgrade() {
-                    go_back(&ui, &core);
-                }
-            }))
+        ui.on_back_requested(move || {
+            if let Some(ui) = weak.upgrade() {
+                go_back(&ui, &core);
+            }
         });
     }
 

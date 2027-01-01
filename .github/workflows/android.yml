@@ -164,7 +164,7 @@ jobs:
             # cold start timing
             adb shell am force-stop com.waleed.noor
             sleep 2
-            adb shell am start -W -n com.waleed.noor/com.waleed.noor.NoorActivity | tee start.txt
+            adb shell am start -W -n com.waleed.noor/android.app.NativeActivity | tee start.txt
             sleep 18
             adb exec-out screencap -p > shots/01-home.png
             # uid بدري قبل أي adb root، عشان قياس الـCPU بعد كده

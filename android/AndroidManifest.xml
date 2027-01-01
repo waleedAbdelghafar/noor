@@ -27,7 +27,7 @@
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
 
         <activity
-            android:name="com.waleed.noor.NoorActivity"
+            android:name="android.app.NativeActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode">
             <meta-data android:name="android.app.lib_name" android:value="noor" />
